@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ExternalLink, CalendarClock, Grid2x2Check, ChevronRight } from 'lucide-react'
+import { ExternalLink, CalendarClock, Grid2x2Check, ChevronRight, Cake } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import PageHeader from '../components/PageHeader'
 import SectionLabel from '../components/SectionLabel'
@@ -8,7 +8,7 @@ import { NEUTRAL_AVATAR_COLOR } from '../lib/color'
 import StatusChangeConfirmModal from '../components/StatusChangeConfirmModal'
 import LogoutIcon from '../components/icons/LogoutIcon'
 import { ROLE_LABELS } from '../lib/usePendingApprovalReview'
-import { CATEGORY_LABELS, NOTIFICATION_ORDER, birthdayToDayMonth } from './accountSettings/accountSettingsHelpers'
+import { CATEGORY_LABELS, NOTIFICATION_ORDER, birthdayToDayMonth, formatBirthdayDisplay } from './accountSettings/accountSettingsHelpers'
 import AvatarCropModal from './accountSettings/AvatarCropModal'
 import { useAccountTarget } from './accountSettings/useAccountTarget'
 import { useProfileForm } from './accountSettings/useProfileForm'
@@ -47,7 +47,7 @@ export default function AccountSettingsPage() {
   const targetId = routeId || user?.id
   const isOwnAccount = !routeId || routeId === user?.id
 
-  const { targetProfile, targetLoadError, targetEmail, setTargetEmail, reloadTarget, isOnLeave } =
+  const { targetProfile, targetLoadError, targetEmail, setTargetEmail, reloadTarget, isOnLeave, onLeaveUntil } =
     useAccountTarget({ isOwnAccount, targetId, refreshProfile })
 
   const profile = isOwnAccount ? myProfile : targetProfile
@@ -172,10 +172,22 @@ export default function AccountSettingsPage() {
         <ProfileHeaderCard
           profile={profile} isOwnAccount={isOwnAccount} isAdmin={isAdmin} avatarError={avatarError}
           deleteAvatar={deleteAvatar} handleAvatarSelect={handleAvatarSelect} adminIsActive={adminIsActive}
-          isOnLeave={isOnLeave} roleCategoryLabel={roleCategoryLabel} permissionLabel={permissionLabel} form={form}
+          isOnLeave={isOnLeave} onLeaveUntil={onLeaveUntil} roleCategoryLabel={roleCategoryLabel} permissionLabel={permissionLabel} form={form}
           setForm={setForm} setBirthdayPart={setBirthdayPart} saveProfile={saveProfile} savingProfile={savingProfile}
           profileDirty={profileDirty} profileJustSaved={profileJustSaved} profileMsg={profileMsg}
         />
+
+        {/* ── Their birthday: someone else's account only (your own is in
+            your profile details). Nothing when they haven't saved one. ── */}
+        {!isOwnAccount && formatBirthdayDisplay(profile?.birthday) && (
+          <div data-testid="account-birthday">
+            <SectionLabel>{`${profile.name || profile.surname}’s birthday`}</SectionLabel>
+            <div className="card flex items-center gap-3 px-5 py-3">
+              <span className="flex-shrink-0 text-ink-light" aria-hidden="true"><Cake className="h-5 w-5" /></span>
+              <span className="px-3 py-1 text-sm text-ink">{formatBirthdayDisplay(profile.birthday)}</span>
+            </div>
+          </div>
+        )}
 
         {/* ── Contact details ───────────────────────────────────── */}
         <ContactDetailsSection
@@ -209,7 +221,10 @@ export default function AccountSettingsPage() {
           </div>
         )}
 
-        {/* ── Security & access ─────────────────────────────────── */}
+        {/* ── Security & access ───────────────────────────────────
+            Nothing in it for a non-admin on someone else's account, so
+            no title over an empty panel there. */}
+        {(isOwnAccount || isAdmin) && (
         <div>
         <SectionLabel>Security &amp; Access</SectionLabel>
         <div className="card overflow-hidden divide-y divide-slate-line">
@@ -291,6 +306,7 @@ export default function AccountSettingsPage() {
           )}
         </div>
         </div>
+        )}
 
         {/* ── Preferences (own account only — nothing here for an admin viewing someone else) ── */}
         {isOwnAccount && (

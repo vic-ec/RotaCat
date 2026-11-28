@@ -5,13 +5,19 @@ import SelectMenu from '../../components/SelectMenu'
 import { useDismissablePopover } from '../../lib/useDismissablePopover'
 import { DAY_OPTIONS, MONTH_OPTIONS, formatBirthdayDisplay } from './accountSettingsHelpers'
 import EditIconButton from './EditIconButton'
+import { parseLocalDate } from '../../lib/dateRange'
+
+// "Fri 5 Dec"
+function formatWeekdayShortDate(date) {
+  return parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
 
 // The profile header (see the comment where AccountSettingsPage renders it):
 // avatar with its photo menu and status, name, role and status line, and
 // the name / birthday form it opens. Its open/closed state is its own.
 // Moved out of AccountSettingsPage as it was.
 export default function ProfileHeaderCard({
-  profile, isOwnAccount, isAdmin, avatarError, deleteAvatar, handleAvatarSelect, adminIsActive, isOnLeave,
+  profile, isOwnAccount, isAdmin, avatarError, deleteAvatar, handleAvatarSelect, adminIsActive, isOnLeave, onLeaveUntil,
   roleCategoryLabel, permissionLabel, form, setForm, setBirthdayPart, saveProfile, savingProfile, profileDirty,
   profileJustSaved, profileMsg,
 }) {
@@ -123,7 +129,7 @@ export default function ProfileHeaderCard({
                 Active/On leave/Inactive wording used on the Staff list. */}
             {' · '}
             <span className={`font-medium ${!adminIsActive ? 'text-flagRed' : isOnLeave ? 'text-ink-muted' : 'text-success'}`}>
-              {!adminIsActive ? 'Inactive' : isOnLeave ? 'On leave' : 'Active'}
+              {!adminIsActive ? 'Inactive' : isOnLeave ? (onLeaveUntil ? `On leave until ${formatWeekdayShortDate(onLeaveUntil)}` : 'On leave') : 'Active'}
             </span>
           </p>
         </div>

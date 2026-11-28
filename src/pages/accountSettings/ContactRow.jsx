@@ -9,8 +9,12 @@ import { PencilIcon } from './icons'
 // no separate panel or duplicate label for fields that only ever hold one
 // value (a phone number or email address). Padding matches SectionRow's
 // exactly so a collapsed Contact row is the same height as the rows below it.
-export default function ContactRow({ icon, value, placeholder = 'Not set', editLabel, editing, onToggle, editable = true, href, note, verified, children }) {
+// `onValueTap(valueEl, rowEl)`: the value opens a menu instead of following `href`
+// (a colleague's mobile: Mobile or WhatsApp). On a row that isn't
+// editable, a tap anywhere on the row (icon included) opens it too.
+export default function ContactRow({ icon, value, placeholder = 'Not set', editLabel, editing, onToggle, editable = true, href, note, verified, onValueTap, children }) {
   const rowRef = useRef(null)
+  const valueRef = useRef(null)
   // Dismissing here calls the same onToggle the Cancel/pencil button uses,
   // which resets the field and closes it while editing=true — an outside
   // click behaves exactly like tapping Cancel.
@@ -21,12 +25,13 @@ export default function ContactRow({ icon, value, placeholder = 'Not set', editL
   // a form, and a click inside it must not toggle the field shut (an
   // outside click already does, via useDismissablePopover above).
   const rowOpensEditor = editable && !editing
+  const rowOpensMenu = !editable && Boolean(onValueTap && value)
   return (
     <div
       ref={rowRef}
-      onClick={rowOpensEditor ? onToggle : undefined}
+      onClick={rowOpensEditor ? onToggle : rowOpensMenu ? () => onValueTap(valueRef.current, rowRef.current) : undefined}
       className={`px-5 py-3 transition-colors ${
-        rowOpensEditor ? 'cursor-pointer hover:bg-canvas-sunken active:bg-canvas-sunken' : ''
+        rowOpensEditor || rowOpensMenu ? 'cursor-pointer hover:bg-canvas-sunken active:bg-canvas-sunken' : ''
       }`}
     >
       {/* Centered when just displaying the value (icon and single-line text
@@ -58,7 +63,17 @@ export default function ContactRow({ icon, value, placeholder = 'Not set', editL
                   entering edit mode. Don't reintroduce per-field padding
                   here — the icon's mt-[5px] above is derived from that same
                   4px padding-top too. */}
-              {value && href ? (
+              {value && onValueTap ? (
+                <button
+                  ref={valueRef}
+                  type="button"
+                  aria-haspopup="menu"
+                  onClick={e => { e.stopPropagation(); onValueTap(e.currentTarget, rowRef.current) }}
+                  className="flex max-w-full items-center gap-1.5 truncate rounded border border-transparent px-3 py-1 text-left text-sm text-ink hover:underline"
+                >
+                  <span className="truncate">{value}</span>
+                </button>
+              ) : value && href ? (
                 <a
                   href={href}
                   onClick={e => e.stopPropagation()}

@@ -170,7 +170,7 @@ export default function SpecialMonthWorkspace({
           <PlannerRequestPanel
             eyebrow="Special leave · Month"
             // The legend on the panel's own label row (every planner view).
-            aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />}
+            aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} showMonths={false} />}
             stepper={<DateStepper unit="month" year={year} month={month} onChange={onMonthChange} showToday={false} centered />}
             capacityBar={<CapacityBar buckets={monthBuckets} labels={specialCapacityBarLabels()} max={SPECIAL_LEAVE_SOFT_CAP} />}
             actionLabel="Request special leave"

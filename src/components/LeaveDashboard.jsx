@@ -109,17 +109,19 @@ export default function LeaveDashboard() {
       </section>
 
       {/* The rest of the record — other leave types, past leave, shifts,
-          public holidays, attendance — lives on My year. */}
-      <Link
-        to="/my-year"
-        className="card flex min-h-[44px] items-center gap-3 px-4 py-3 transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-ink">My year</span>
-          <span className="mt-0.5 block text-xs text-ink-muted">Full leave record, shifts, public holidays and attendance</span>
-        </span>
-        <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
-      </Link>
+          public holidays, attendance — lives on My year. Titled like the
+          sections above it, with the link panel under the title. */}
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-ink">My Year</h2>
+        <Link
+          to="/my-year"
+          aria-label="My Year: Leave, shifts & attendance record"
+          className="card flex min-h-[44px] items-center gap-3 px-4 py-3 transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
+        >
+          <span className="min-w-0 flex-1 text-sm text-ink">Leave, shifts &amp; attendance record</span>
+          <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+        </Link>
+      </section>
 
       {/* Centered on every viewport, not the usual bottom sheet — this one
           is opened deliberately from a button and then filled in, rather

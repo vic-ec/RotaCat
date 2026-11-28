@@ -45,7 +45,7 @@ export function StatusPicker({ active, onLeave, size = 16, interactive = false, 
   }, [open])
 
   const offset = -Math.round(size * 0.15)
-  const badge = <StatusBadge active={active} onLeave={onLeave} size={size} className="border-[1.5px] border-white" />
+  const badge = <StatusBadge active={active} onLeave={onLeave} size={size} className="border-[1.5px] border-[rgb(var(--color-badge-ring))]" />
 
   // `flex` (not the default inline/block) on every wrapper here: a plain
   // span/button around an inline-flex child sizes to its *line box*, not the

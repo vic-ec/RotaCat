@@ -45,6 +45,14 @@ const WEEKEND_COLUMNS = shiftColumns(['WE_08', 'WE_13', 'WE_20'], shiftTimeRange
 // as the ordinary Weekday/Weekend sections above, just for PH days.
 const PH_WEEKDAY_COLUMNS = shiftColumns(['PHW_08', 'PHW_12', 'PHW_15', 'PHW_22'], shiftTimeRange)
 const PH_WEEKEND_COLUMNS = shiftColumns(['PH_08', 'PH_13', 'PH_20'], shiftTimeRange)
+const SHIFT_COLUMN_CODES = [...WEEKDAY_COLUMNS, ...WEEKEND_COLUMNS, ...PH_WEEKDAY_COLUMNS, ...PH_WEEKEND_COLUMNS].map(c => c.code)
+// Column widths (px). Target holds "64–72" over "min 61 this month";
+// a shift column its "08h-18h" heading.
+const TARGET_COL_PX = 116
+const COUNT_COL_PX = 64
+const SHIFT_COL_PX = 68
+const LIEU_COL_PX = 76
+const BREAKDOWN_COL_PX = 260
 
 // Why this month's minimum differs from the contract — the hover text on
 // "min N this month".
@@ -174,6 +182,8 @@ export default function RosterSummaryPage() {
   // The Doctor column is All Leave's (DOCTOR_NAME_COL_PX), so the tables
   // read alike; a longer name truncates in its pill (full name on hover/tap).
   const doctorColWidth = DOCTOR_NAME_COL_PX
+  const tableMinWidth = doctorColWidth + TARGET_COL_PX + 2 * COUNT_COL_PX + SHIFT_COLUMN_CODES.length * SHIFT_COL_PX
+    + 2 * LIEU_COL_PX + (leaveOpen ? LIEU_COL_PX + BREAKDOWN_COL_PX : 0)
 
   const availableCategories = CATEGORY_ORDER.filter(c => rows.some(r => r.category === c))
   const filtersActive = selectedCategories.size > 0 || selectedContractTypes.size > 0 || selectedHours.size > 0
@@ -357,7 +367,27 @@ export default function RosterSummaryPage() {
               drawn exactly once, by one cell, with nothing shared across
               the sticky boundary. Verified pixel-identical to the
               collapsed rendering at 2x, 2.625x, 2.75x and 3x. */}
-          <table className="w-full min-w-[1400px] border-separate border-spacing-0 text-xs">
+          {/* Fixed column widths (table-fixed + colgroup), as All Leave's
+              tables: with auto widths, the longest name pill and the
+              "min N this month" line set their columns, so folding the
+              section that held them shifted every column and left the
+              header out of step with the body. */}
+          <table className="w-full table-fixed border-separate border-spacing-0 text-xs" style={{ minWidth: tableMinWidth }}>
+            <colgroup>
+              <col style={{ width: doctorColWidth }} />
+              <col style={{ width: TARGET_COL_PX }} />
+              <col style={{ width: COUNT_COL_PX }} />
+              <col style={{ width: COUNT_COL_PX }} />
+              {SHIFT_COLUMN_CODES.map(code => <col key={code} style={{ width: SHIFT_COL_PX }} />)}
+              <col style={{ width: LIEU_COL_PX }} />
+              <col style={{ width: LIEU_COL_PX }} />
+              {leaveOpen && (
+                <>
+                  <col style={{ width: LIEU_COL_PX }} />
+                  <col style={{ width: BREAKDOWN_COL_PX }} />
+                </>
+              )}
+            </colgroup>
             <thead className="sticky top-0 z-10">
               {/* bg-canvas-sunken on every th (not just the tr) — border-
                   collapse plus sticky positioning otherwise leaves a thin

@@ -218,6 +218,27 @@ describe('MyYearPage', () => {
     expect(within(table).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Leave type', 'Status', 'Period', 'Shifts affected', 'Notes', 'Actions'])
   })
 
+  it('opens the list of shifts behind "n shifts affected", each linking to the roster', async () => {
+    const st = { code: 'WD_12', label: '12h00', day_type: 'weekday', is_night_shift: false, start_time: '12:00:00', end_time: '22:00:00' }
+    mockTables.roster_entries = [
+      ...mockTables.roster_entries,
+      { id: 'v1', roster_month_id: 'm11', date: '2026-11-18', profile_id: null, is_locum: true, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+      { id: 'v2', roster_month_id: 'm11', date: '2026-11-19', profile_id: ADA, is_locum: false, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+    ]
+    renderAt('/my-year?tab=leave')
+    const table = await screen.findByTestId('leave-table')
+    const sick = within(table).getAllByRole('row').find(r => /Sick leave/.test(r.textContent))
+    expect(sick.textContent).toMatch(/1 of 2 not covered/)
+    expect(screen.queryByTestId('affected-shifts')).not.toBeInTheDocument()
+    await userEvent.click(within(sick).getByRole('button', { name: /2 shifts affected/ }))
+    const lines = within(screen.getByTestId('affected-shifts')).getAllByRole('listitem')
+    expect(lines.map(l => l.textContent)).toEqual([
+      'Wed, 18 Nov · 12h–22hNot coveredRoster ›',
+      'Thu, 19 Nov · 12h–22hCovered by Ada ZephyrRoster ›',
+    ])
+    expect(within(lines[0]).getByRole('link')).toHaveAttribute('href', '/roster/m11?date=2026-11-18&entry=v1&mark=1')
+  })
+
   it('sends an admin\'s View request to Team Leave › All Leave with that request open', async () => {
     mockAuth = { profile: doctor(ME, 'Maurice'), isAdmin: true, canSubmitLeave: true }
     renderAt('/my-year?tab=leave')

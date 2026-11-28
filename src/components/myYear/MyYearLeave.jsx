@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Calendar, NotebookTabs, FileText } from 'lucide-react'
+import { Calendar, ChevronDown, NotebookTabs, FileText } from 'lucide-react'
+import { useDismissablePopover } from '../../lib/useDismissablePopover'
+import { formatWeekdayDateShort } from '../../lib/dateRange'
 import Tag from '../Tag'
 import LeaveCodeBox from './LeaveCodeBox'
 import LeaveRequestRow from '../LeaveRequestRow'
@@ -13,7 +15,7 @@ import { formatShortDateRange } from '../../lib/dateRange'
 import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
 import { totalLeaveDays } from '../../lib/leaveMatrix'
 import { reviewStatusLabel } from '../../lib/statusLabels'
-import { coverForRequest, coverSummary, coverNote, shiftsAffected, isCountedLeave } from '../../lib/myYear'
+import { coverForRequest, coverSummary, coverNote, shiftsAffected, affectedShiftLines, isCountedLeave } from '../../lib/myYear'
 import { rosterLinkForDate } from '../../lib/myYearData'
 import { leaveDestination, requestLink, teamLeaveLink } from '../../lib/myYearLinks'
 import { plural } from '../../lib/text'
@@ -33,6 +35,62 @@ function rowActions(r, { isAdmin, rosterTo }) {
     planner: planner ? { to: planner.to, label: `View in ${planner.label}` } : null,
     request: { to: isAdmin ? teamLeaveLink(r) : `/leave?tab=requests&request=${r.id}`, label: isAdmin ? 'View request in All Leave' : 'View request in My Requests' },
   }
+}
+
+// "3 shifts affected" opens a list of the shifts: day, times, and who (if
+// anyone) covered it, each linking to that shift on the roster. One shift
+// needs no list — its times are the cell.
+function AffectedShifts({ label, lines, monthIds, profileId }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const triggerRef = useRef(null)
+  useDismissablePopover(open, () => setOpen(false), ref, [triggerRef])
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = e => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+  if (lines.length < 2) return label
+  return (
+    <span className="relative inline-block">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(o => !o)}
+        className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-dark"
+      >
+        {label}
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div ref={ref} role="dialog" aria-label="Shifts affected" className="absolute left-0 top-full z-30 mt-1 w-80 rounded-lg border border-edge bg-canvas-raised p-1 shadow-raised">
+          <ul className="divide-y divide-slate-line" data-testid="affected-shifts">
+            {lines.map(l => {
+              const to = rosterLinkForDate(monthIds, l.date, { entry: l.entryId, doctor: profileId, mark: true })
+              const body = (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{formatWeekdayDateShort(l.date).replace(/ \d{4}$/, '')} · {l.time}</span>
+                    <span className={`block text-xs ${l.note === 'Not covered' ? 'font-medium text-ink' : 'text-ink-muted'}`}>{l.note}</span>
+                  </span>
+                  {to && <span className="text-xs font-medium text-accent">Roster ›</span>}
+                </>
+              )
+              return (
+                <li key={l.entryId}>
+                  {to
+                    ? <Link to={to} className="flex items-center gap-3 rounded px-2.5 py-2 hover:bg-canvas-sunken">{body}</Link>
+                    : <span className="flex items-center gap-3 px-2.5 py-2">{body}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+    </span>
+  )
 }
 
 function ActionLink({ to, icon, label }) {
@@ -106,7 +164,7 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
         days: Number(totalLeaveDays(r)),
         ...(() => {
           const c = r.status === 'approved' ? coverForRequest(r, data.entries, { profileId, publishedMonths: data.publishedMonths, today }) : null
-          return { cover: c ? coverSummary(c) : '—', shifts: c ? shiftsAffected(c) : '—', note: c ? coverNote(c) : '—' }
+          return { cover: c ? coverSummary(c) : '—', shifts: c ? shiftsAffected(c) : '—', note: c ? coverNote(c) : '—', lines: c ? affectedShiftLines(c, data.names) : [] }
         })(),
         rosterTo: rosterLinkForDate(data.monthIds, r.date_from, { doctor: profileId, mark: true }),
         // The request where it is shown (see leaveDestination); none for
@@ -179,7 +237,7 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
                         <span className="block font-medium text-ink">{item.dates}</span>
                         <span className="block text-xs text-ink-muted">{plural(item.days, 'day')}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-ink">{item.shifts}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-ink"><AffectedShifts label={item.shifts} lines={item.lines} monthIds={data.monthIds} profileId={profileId} /></td>
                       <td className={`px-4 py-2.5 ${/not covered/i.test(item.note) ? 'font-medium text-ink' : 'text-ink-light'}`}>{item.note}</td>
                       <td className="px-2 py-1">
                         <span className="flex items-center justify-end gap-0.5">

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   readMyYearSettings, leaveBucket, leaveDaysByMonth, buildMonthRow, leaveTotals, breakRanges, breakSummary,
   lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord,
-  coverForRequest, coverSummary, shiftsAffected, coverNote, buildYearDays, yearWeekColumns, daysByMonth,
+  coverForRequest, coverSummary, shiftsAffected, coverNote, affectedShiftLines, buildYearDays, yearWeekColumns, daysByMonth,
 } from './myYear'
 
 let seq = 0
@@ -320,5 +320,26 @@ describe('Leave tab columns: shifts affected and cover note', () => {
     expect(coverNote(notCovered)).toBe('Not covered')
     expect(coverNote(coverForRequest(leave('annual', '2026-11-10', '2026-11-12'), [], opts))).toBe('Off roster')
     expect(coverNote(coverForRequest(leave('annual', '2026-12-14', '2026-12-18'), [], opts))).toBe('Not yet rostered')
+  })
+})
+
+describe('affectedShiftLines', () => {
+  it('lists each affected shift with its times and who covered it', () => {
+    const opts = { profileId: 'p1', publishedMonths: new Set(['2026-11']), today: '2026-11-24' }
+    const ST12 = { code: 'WD_12', start_time: '12:00:00', end_time: '22:00:00' }
+    const r = leave('sick', '2026-11-24', '2026-11-27')
+    const v = (date, extra) => ({ id: `v-${date}`, roster_month_id: 'm', date, shift_types: ST12, profile_id: null, vacated_profile_id: 'p1', vacated_leave_request_id: r.id, ...extra })
+    const cover = coverForRequest(r, [
+      v('2026-11-24'),
+      v('2026-11-25', { profile_id: 'p2' }),
+      v('2026-11-26', { is_locum: true, locum_name: '[Dr Smith]' }),
+    ], opts)
+    expect(shiftsAffected(cover)).toBe('3 shifts affected')
+    expect(coverNote(cover)).toBe('1 of 3 not covered')
+    expect(affectedShiftLines(cover, { p2: 'Bo Adams' })).toEqual([
+      { entryId: 'v-2026-11-24', rosterMonthId: 'm', date: '2026-11-24', time: '12h–22h', note: 'Not covered' },
+      { entryId: 'v-2026-11-25', rosterMonthId: 'm', date: '2026-11-25', time: '12h–22h', note: 'Covered by Bo Adams' },
+      { entryId: 'v-2026-11-26', rosterMonthId: 'm', date: '2026-11-26', time: '12h–22h', note: 'Locum · Dr Smith' },
+    ])
   })
 })

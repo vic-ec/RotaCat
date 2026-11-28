@@ -441,6 +441,24 @@ export function shiftsAffected(cover) {
   return `${cover.shifts.length} shifts affected`
 }
 
+// One line per affected shift, for the Leave tab's list behind
+// "3 shifts affected": { entryId, rosterMonthId, date, time, note }, where
+// note is "Not covered", "Covered by {name}" or "Locum · {name}".
+// `names` maps profile id -> full name.
+export function affectedShiftLines(cover, names = {}) {
+  return (cover?.shifts || []).map(s => ({
+    entryId: s.entryId,
+    rosterMonthId: s.rosterMonthId,
+    date: s.date,
+    time: s.timeRange || s.startLabel,
+    note: s.cover === 'not_covered' || s.cover === 'open_locum'
+      ? 'Not covered'
+      : s.cover === 'locum'
+        ? `Locum${s.locumName || names[s.coverProfileId] ? ` · ${String(s.locumName || names[s.coverProfileId]).replace(/^\[\s*|\s*\]$/g, '')}` : ''}`
+        : `Covered${names[s.coverProfileId] ? ` by ${names[s.coverProfileId]}` : ''}`,
+  }))
+}
+
 export function coverNote(cover) {
   if (!cover) return '—'
   if (cover.kind === 'not_rostered') return 'Not yet rostered'

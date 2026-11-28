@@ -174,6 +174,8 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
     return (
       <PlannerRequestPanel
         eyebrow="Weekends · Overview"
+        // The legend on the panel's own label row (every planner view).
+        aside={legend}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request weekend off"
         onAction={() => setRequestOpen(true)}
@@ -196,10 +198,7 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
           its sticky inspector below stay on desktop, where there's room for
           both at once. ── */}
       <div data-testid="my-weekend-month-finder" className="lg:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold text-ink">Weekend Planner</h2>
-          {legend}
-        </div>
+        <h2 className="font-display text-lg font-semibold text-ink">Weekend Planner</h2>
         {/* Above the months, not beside the title: it changes what every
             tile below means, so it reads as the heading for the list. */}
         <div className="mt-3">{renderRequestPanel('weekend-scope-mobile')}</div>
@@ -237,10 +236,7 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
           Showing picker both live in the rail panel below, beside the
           action they frame — one control each, not one per viewport plus
           one in the toolbar. ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Weekend Planner</h2>
-        {legend}
-      </div>
+      <h2 className="font-display text-lg font-semibold text-ink">Weekend Planner</h2>
 
       {/* ── Main workspace: 3x4 month grid + sticky inspector ── */}
       <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start">

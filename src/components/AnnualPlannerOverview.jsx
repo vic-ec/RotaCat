@@ -152,6 +152,9 @@ export default function AnnualPlannerOverview({
     return (
       <PlannerRequestPanel
         eyebrow="Annual leave · Overview"
+        // The legend in one place on every planner view: the panel's own
+        // label row, beside what it explains.
+        aside={<AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request annual leave"
         onAction={() => setRequestOpen(true)}
@@ -179,10 +182,7 @@ export default function AnnualPlannerOverview({
           on desktop for everyone, where there's room for it. */}
       {!isAdmin && (
         <div className="lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
-            <AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />
-          </div>
+          <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
 
           {/* Above the months, not beside the title: it changes what every
               tile below means, so it reads as the heading for the list. */}
@@ -228,10 +228,7 @@ export default function AnnualPlannerOverview({
 
       <div className={isAdmin ? '' : 'hidden lg:block'}>
       {/* ── Toolbar ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
-        <AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />
-      </div>
+      <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
 
       {/* ── Main workspace: 3x4 month grid + sticky rail ── */}
       {/* Mobile (<lg, admins only — doctors get the finder above): stacked,

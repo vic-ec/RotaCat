@@ -147,8 +147,9 @@ describe('MyWeekendYearOverview', () => {
       const stepper = within(panel).getByRole('button', { name: `${YEAR}, jump to year` }).parentElement
       expect(stepper).toHaveClass('btn-utility', 'w-full')
       expect(stepper.compareDocumentPosition(scope) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      // The toolbar is the title and Legend only.
-      expect(view.getByRole('heading', { name: 'Weekend Planner' }).parentElement).not.toContainElement(stepper)
+      // The title stands alone; the legend is on the panel's label row.
+      expect(view.getByRole('heading', { name: 'Weekend Planner' })).not.toContainElement(stepper)
+      expect(within(panel).getByRole('button', { name: 'Legend' })).toBeInTheDocument()
       expect(view.getAllByRole('button', { name: 'Previous year' })).toHaveLength(1)
     }
   })

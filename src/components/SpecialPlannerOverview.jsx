@@ -107,6 +107,8 @@ export default function SpecialPlannerOverview({
     return (
       <PlannerRequestPanel
         eyebrow="Special leave · Overview"
+        // The legend on the panel's own label row (every planner view).
+        aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request special leave"
         onAction={() => setRequestOpen(true)}
@@ -130,10 +132,7 @@ export default function SpecialPlannerOverview({
           it remains on desktop for everyone. ── */}
       {!isAdmin && (
         <div data-testid="special-month-finder" className="lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
-            <SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />
-          </div>
+          <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
 
           {/* Above the months, not beside the title: it changes what every
               tile below counts, so it reads as the heading for the list. */}
@@ -173,10 +172,7 @@ export default function SpecialPlannerOverview({
       )}
 
       <div className={isAdmin ? '' : 'hidden lg:block'}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
-        <SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />
-      </div>
+      <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
 
       {/* Mobile (<lg, admins only — doctors get the finder above): stacked,
           rail first so the request panel and the selected month's detail

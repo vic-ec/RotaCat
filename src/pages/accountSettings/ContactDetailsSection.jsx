@@ -4,6 +4,9 @@ import PhoneIcon from '../../components/icons/PhoneIcon'
 import EmailIcon from '../../components/icons/EmailIcon'
 import { formatPhoneDisplay, formatPhoneProgressive, phoneTelHref } from '../../lib/phone'
 import { TEMP_PASSWORD_VALIDITY_DAYS } from '../../lib/tempPassword'
+import { useCallback, useRef, useState } from 'react'
+import { ContactFlyout } from '../../components/ContactQuickMenu'
+import { useDismissablePopover } from '../../lib/useDismissablePopover'
 import ContactRow from './ContactRow'
 
 // Contact Details: the mobile number and email rows. Moved out of AccountSettingsPage as it was.
@@ -13,6 +16,19 @@ export default function ContactDetailsSection({
   adminEmailDialog, canAdminChangeEmail, askAdminEmailChange, newEmail, setNewEmail, adminEmailSend,
   setAdminEmailSend, adminEmailDirty, emailMsg, changeEmail, emailSaving, emailDirty,
 }) {
+  // Someone else's mobile opens a small menu (Mobile or WhatsApp), the same
+  // one the Staff list's Call opens, rather than dialling straight away.
+  const [phoneMenu, setPhoneMenu] = useState(null) // anchor DOMRect
+  const phoneTriggerRef = useRef(null)
+  const phoneMenuRef = useRef(null)
+  const closePhoneMenu = useCallback(() => { setPhoneMenu(null); phoneTriggerRef.current = null }, [])
+  useDismissablePopover(Boolean(phoneMenu), closePhoneMenu, phoneMenuRef, [phoneTriggerRef])
+  const openPhoneMenu = (el, rowEl) => {
+    if (phoneMenu) { closePhoneMenu(); return }
+    phoneTriggerRef.current = rowEl || el
+    setPhoneMenu(el.getBoundingClientRect())
+  }
+  const phoneHasMenu = !isOwnAccount && Boolean(profile.phone)
   return (
     <div>
       <SectionLabel>Contact Details</SectionLabel>
@@ -28,6 +44,7 @@ export default function ContactDetailsSection({
           icon={<PhoneIcon className="h-5 w-5" />}
           value={formatPhoneDisplay(profile.phone)}
           href={!isOwnAccount ? phoneTelHref(profile.phone) : null}
+          onValueTap={phoneHasMenu ? openPhoneMenu : undefined}
           editLabel="Edit mobile number"
           editing={phoneEditing}
           onToggle={() => (phoneEditing ? cancelPhoneEdit() : setPhoneEditing(true))}
@@ -141,6 +158,9 @@ export default function ContactDetailsSection({
           )}
         </ContactRow>
       </div>
+      {phoneMenu && (
+        <ContactFlyout section="call" anchor={phoneMenu} phone={profile.phone} menuRef={phoneMenuRef} onPicked={closePhoneMenu} />
+      )}
     </div>
   )
 }

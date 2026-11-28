@@ -208,7 +208,21 @@ export default function RosterDashboardPage() {
       setLoading(false)
       return
     }
-    setRosters(data)
+    // A non-admin's Archive is their own: the months they've archived
+    // (roster_month_personal_archives) sit in their Archive tab, and no
+    // one else's list or the roster itself changes. Rosters an admin
+    // archived for everyone are there too, as before.
+    let rows = data
+    if (!isAdmin) {
+      const { data: mine } = await supabase
+        .from('roster_month_personal_archives')
+        .select('roster_month_id, archived_at')
+      const archivedAt = new Map((mine || []).map(a => [a.roster_month_id, a.archived_at]))
+      rows = data.map(r => (r.status === 'published' && archivedAt.has(r.id)
+        ? { ...r, status: 'archived', archived_at: archivedAt.get(r.id), personallyArchived: true }
+        : r))
+    }
+    setRosters(rows)
 
     // Published rosters only — a draft has no "was this edited after
     // going live" question to answer, and archived/bin keep their own
@@ -277,15 +291,18 @@ export default function RosterDashboardPage() {
   const restoreFromBin = (ids) => runAction(() =>
     supabase.from('roster_months').update({ deleted_at: null }).in('id', ids))
 
-  // Archive/unarchive go through an RPC rather than a direct table update —
-  // it's the one write non-admins are allowed (published <-> archived only,
-  // see the set_roster_months_archived migration), so routing admins
-  // through the same call keeps this to one code path for both roles.
-  const archiveRosters = (ids) => runAction(() =>
-    supabase.rpc('set_roster_months_archived', { p_ids: ids, p_archived: true }))
+  // Archive/unarchive. An admin's changes the roster's status for everyone
+  // (set_roster_months_archived, admin-only). Anyone else archives for
+  // themselves alone: a row each in roster_month_personal_archives.
+  const archiveRosters = (ids) => runAction(() => (isAdmin
+    ? supabase.rpc('set_roster_months_archived', { p_ids: ids, p_archived: true })
+    : supabase.from('roster_month_personal_archives').insert(ids.map(id => ({ roster_month_id: id })))))
 
-  const unarchiveRosters = (ids) => runAction(() =>
-    supabase.rpc('set_roster_months_archived', { p_ids: ids, p_archived: false }))
+  // A non-admin can only take back their own archiving: a month an admin
+  // archived for everyone stays in Archive.
+  const unarchiveRosters = (ids) => runAction(() => (isAdmin
+    ? supabase.rpc('set_roster_months_archived', { p_ids: ids, p_archived: false })
+    : supabase.from('roster_month_personal_archives').delete().in('roster_month_id', ids)))
 
   const deletePermanently = (ids) => {
     if (!window.confirm(`Permanently delete ${ids.length} roster${ids.length !== 1 ? 's' : ''}? This cannot be undone.`)) return

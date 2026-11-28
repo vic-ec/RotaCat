@@ -29,7 +29,7 @@ const OTHER = {
 }
 
 // Every write is recorded as [table, payload, filters].
-const { writes } = vi.hoisted(() => ({ writes: [] }))
+const { writes, fixture } = vi.hoisted(() => ({ writes: [], fixture: { other: null, leave: [] } }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: {
@@ -48,12 +48,12 @@ vi.mock('../lib/supabase', () => ({
         get(_, prop) {
           if (prop === 'then') {
             if (payload) writes.push([table, payload, filters])
-            return (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject)
+            return (resolve, reject) => Promise.resolve({ data: table === 'leave_requests' ? fixture.leave : [], error: null }).then(resolve, reject)
           }
           if (prop === 'update' || prop === 'insert' || prop === 'upsert') return p => { payload = p; return builder }
           if (prop === 'eq') return (col, val) => { filters.push([col, val]); return builder }
           if (prop === 'maybeSingle' || prop === 'single') {
-            return () => Promise.resolve(table === 'profiles' ? { data: OTHER, error: null } : { data: null, error: null })
+            return () => Promise.resolve(table === 'profiles' ? { data: fixture.other || OTHER, error: null } : { data: null, error: null })
           }
           return () => builder
         },
@@ -83,7 +83,7 @@ function renderPage(path = '/account') {
   )
 }
 
-beforeEach(() => { writes.length = 0 })
+beforeEach(() => { writes.length = 0; fixture.other = null; fixture.leave = [] })
 
 describe('AccountSettingsPage — your own account', () => {
   it('loads with your name, contact details and every section', async () => {
@@ -157,5 +157,27 @@ describe('AccountSettingsPage — someone else’s account', () => {
     expect(screen.queryByRole('button', { name: /Role & Access/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Danger Zone')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit mobile number' })).not.toBeInTheDocument()
+    // Nothing in Security & Access for them, so no title over an empty panel.
+    expect(screen.queryByText('Security & Access')).not.toBeInTheDocument()
+    // No birthday saved: no birthday panel.
+    expect(screen.queryByTestId('account-birthday')).not.toBeInTheDocument()
+  })
+
+  it('a non-admin sees when a colleague is back, their birthday, and a Mobile / WhatsApp menu on their number', async () => {
+    signInAs()
+    fixture.other = { ...OTHER, phone: '0821112222', birthday: '2000-03-14' }
+    fixture.leave = [
+      { date_from: '2020-01-01', date_to: '2999-12-04', leave_type: 'annual' },
+      { date_from: '2999-12-05', date_to: '2999-12-05', leave_type: 'study' },
+    ]
+    const user = userEvent.setup()
+    renderPage('/account/p2')
+    expect(await screen.findByText(/On leave until Thu 5 Dec/)).toBeInTheDocument()
+    expect(screen.getByText('Olu’s birthday')).toBeInTheDocument()
+    expect(screen.getByText('14 March')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /111/ }))
+    const menu = screen.getByRole('menu', { name: 'Call' })
+    expect(menu).toHaveTextContent('Mobile')
+    expect(menu).toHaveTextContent('WhatsApp')
   })
 })

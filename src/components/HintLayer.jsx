@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom'
 // Mouse: shown after a short pause (so sweeping across a toolbar doesn't
 // flicker), hidden on leave, click, scroll or a key. Touch: shown on a tap
 // and kept until the next tap, a scroll or a key — the tap still does
-// whatever it does. A tap that opens a menu, sheet or dialog shows none. Under sheets and modals (z-40) so a menu the tap opened
+// whatever it does. A tap that opens a menu, sheet or dialog shows none, and nor does a tap on anything marked `data-hint-hover-only`. Under sheets and modals (z-40) so a menu the tap opened
 // covers it.
 //
 // A lifted finger fires pointerout with no relatedTarget, which for a
@@ -101,7 +101,8 @@ export default function HintLayer() {
       if (e.pointerType === 'mouse') { if (current) { clearTimeout(timer); setHint(null) } return }
       const el = hintTarget(e.target)
       clear()
-      if (!el || opensSomething(el)) return
+      // Marked hover-only: a desktop label, nothing on a tap.
+      if (!el || opensSomething(el) || el.hasAttribute('data-hint-hover-only')) return
       current = el
       park(el)
       timer = setTimeout(() => {

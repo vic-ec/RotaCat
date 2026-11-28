@@ -111,14 +111,19 @@ function UpcomingShiftRow({ entry, coworkers, holidayName, doctorId, consultant,
           {date.toLocaleDateString('en-GB', { month: 'short' })}
         </span>
       </div>
-      <div className="pointer-events-none relative min-w-0 flex-1 px-3 py-2">
+      <div className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2">
+      <div className="min-w-0 flex-1">
         <p className="truncate text-base font-semibold text-ink">
           {st?.label || 'Shift'}
         </p>
         {line2 && <p className="truncate text-[13px] text-ink-light">{line2}</p>}
         {consultant && (
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px]" data-testid="upcoming-on-call" title="Consultant on call">
-            <Phone className="h-3.5 w-3.5 flex-shrink-0 text-accent" aria-label="Consultant on call" role="img" />
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px]" data-testid="upcoming-on-call">
+            {/* Hover-only label: on a phone a tap on the line opens the
+                contact menu, with no explainer on top. */}
+            <span className="pointer-events-auto flex flex-shrink-0" title="Consultant on call" data-hint-hover-only="">
+              <Phone className="h-3.5 w-3.5 text-accent" aria-label="Consultant on call" role="img" />
+            </span>
             {self ? (
               <span className="truncate font-semibold text-ink">You</span>
             ) : consultant.id ? (
@@ -136,6 +141,8 @@ function UpcomingShiftRow({ entry, coworkers, holidayName, doctorId, consultant,
             )}
           </p>
         )}
+      </div>
+      {rosterTo && <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />}
       </div>
     </li>
   )

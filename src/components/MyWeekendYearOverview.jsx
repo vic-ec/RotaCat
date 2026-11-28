@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import SectionBar from './SectionBar'
 import { Link } from 'react-router-dom'
-import { ChevronRight, ExternalLink } from 'lucide-react'
+import { Check, ChevronRight, ExternalLink } from 'lucide-react'
 import { monthsForYear } from '../lib/leaveYearGrid'
 import { todayStr, formatShortDate } from '../lib/dateRange'
 import {
@@ -89,12 +89,19 @@ const HEALTH_STYLE = {
 const STATE_STYLE = {
   working: { square: 'bg-accent-tint', swatch: 'bg-accent', label: 'Working' },
   pending: { square: 'bg-flagAmber-bg ring-1 ring-inset ring-flagAmber/45', swatch: 'bg-flagAmber', label: 'Weekend off pending' },
-  // Approved is a settled roster state, the resolved half of the same
-  // pending flag above — success, the same pairing every other request read
-  // in the app uses, rather than a fourth neutral tone that would leave
-  // "approved" looking indistinguishable from "never asked".
-  approvedOff: { square: 'bg-success-bg ring-1 ring-inset ring-success/45', swatch: 'bg-success', label: 'Weekend off approved' },
+  // An approved weekend off is an off weekend that has been confirmed: the
+  // "off" fill with a green outline and a tick. UPDATED (2026-11-28): was a
+  // solid green fill, too close to the teal "working" fill (on dark above
+  // all, and for colour-blind staff) — the outline and tick tell it apart by
+  // shape as well as colour.
+  approvedOff: { square: 'bg-canvas-sunken ring-[1.5px] ring-inset ring-success', swatch: 'bg-canvas-sunken ring-[1.5px] ring-inset ring-success', label: 'Weekend off approved', tick: true },
   off: { square: 'bg-canvas-sunken', swatch: 'bg-canvas-sunken', label: 'Off' },
+}
+
+// The tick inside an approved-off marker, sized to the marker it sits in.
+function StateTick({ style, className }) {
+  if (!style?.tick) return null
+  return <Check className={`${className} text-success`} strokeWidth={3.5} aria-hidden="true" />
 }
 
 // The Weekend Planner's year-overview landing page for a doctor — same
@@ -361,9 +368,11 @@ function MyWeekendMonthTile({ month, scope, onOpen }) {
             return (
               <span
                 key={m.saturday}
-                className={`h-2.5 flex-1 rounded-sm ${style.swatch}`}
+                className={`flex h-2.5 flex-1 items-center justify-center rounded-sm ${style.swatch}`}
                 title={`${formatShortDate(m.saturday)} — ${style.label}`}
-              />
+              >
+                <StateTick style={style} className="h-2 w-2" />
+              </span>
             )
           })}
         </div>
@@ -392,7 +401,7 @@ function WeekendLegendTrigger({ states }) {
       <div data-testid="weekend-year-legend" className="flex flex-col gap-1.5 text-sm text-ink-muted">
         {states.map(state => (
           <span key={state.label} className="flex items-center gap-2">
-            <span className={`h-3 w-3 rounded-sm ${state.swatch}`} /> {state.label}
+            <span className={`flex h-3 w-3 items-center justify-center rounded-sm ${state.swatch}`}><StateTick style={state} className="h-2.5 w-2.5" /></span> {state.label}
           </span>
         ))}
       </div>
@@ -427,7 +436,7 @@ function MyWeekendMonthCard({ month, isSelected, onSelect, scope }) {
           const style = all ? HEALTH_STYLE[m.state] : STATE_STYLE[m.state]
           return (
             <span key={m.saturday} className="h-8 w-8 lg:h-9 lg:w-12" title={`${formatShortDate(m.saturday)} — ${style.label}`}>
-              <span className={`block h-8 w-8 rounded-md lg:h-9 lg:w-12 ${style.square}`} />
+              <span className={`flex h-8 w-8 items-center justify-center rounded-md lg:h-9 lg:w-12 ${style.square}`}><StateTick style={style} className="h-4 w-4" /></span>
             </span>
           )
         })}

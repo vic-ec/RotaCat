@@ -95,7 +95,8 @@ function MonthBars({ requests, year, month, onOpen, twoLanes = false }) {
 // pointer to them would close it) and a hint says to click the month.
 // `onClose` puts an × in the corner (the desktop popover once pinned; the
 // phone sheet has its own).
-function MonthBreakdown({ row, month, year, rosterTo, pinned = true, onClose = null, onCancelLeave = null }) {
+// `onOpenLeave(request, rect)`: a tap on a leave opens its Leave details.
+function MonthBreakdown({ row, month, year, rosterTo, pinned = true, onClose = null, onCancelLeave = null, onOpenLeave = null }) {
   const linkClass = 'flex min-h-[44px] items-center font-medium md:min-h-0'
   const live = `${linkClass} text-accent hover:text-accent-dark`
   const greyed = `${linkClass} cursor-default text-ink-muted`
@@ -115,29 +116,44 @@ function MonthBreakdown({ row, month, year, rosterTo, pinned = true, onClose = n
         <p className="mt-3 text-ink-muted">No leave this month.</p>
       ) : (
         <ul className="mt-3 space-y-2">
-          {entries.map(({ request, days }) => (
-            <li key={request.id} className="flex items-start gap-2">
-              <LeaveCodeBox leaveType={request.leave_type} className="mt-0.5" />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium text-ink">{LEAVE_TYPE_LABELS[request.leave_type] || request.leave_type}</span>
-                <span className="block text-xs text-ink-muted">{formatShortDateRange(request.date_from, request.date_to)}</span>
-              </span>
-              <span className="flex-shrink-0 font-semibold text-ink">{plural(days, 'day')}</span>
-              {pinned && onCancelLeave && CANCELLABLE_STATUSES.includes(request.status) && (
-                // Pulled up so the icon sits level with the first line of
-                // text (the button's 36px tap box is taller than that line).
-                <span className="-my-2 -mr-2 flex-shrink-0 self-start">
-                <RowActionIcon
-                  icon={<CalendarX2 className="h-4 w-4" />}
-                  title="Cancel leave"
-                  label={`Cancel ${LEAVE_TYPE_LABELS[request.leave_type] || 'leave'}, ${formatShortDateRange(request.date_from, request.date_to)}`}
-                  onClick={() => onCancelLeave(request)}
-                  tone="danger"
-                />
-                </span>
-              )}
-            </li>
-          ))}
+          {entries.map(({ request, days }) => {
+            const label = LEAVE_TYPE_LABELS[request.leave_type] || request.leave_type
+            const dates = formatShortDateRange(request.date_from, request.date_to)
+            const canCancel = pinned && onCancelLeave && CANCELLABLE_STATUSES.includes(request.status)
+            return (
+              <li key={request.id} className="flex items-center gap-2">
+                {/* The leave itself: a tap opens its Leave details. */}
+                <button
+                  type="button"
+                  disabled={!pinned || !onOpenLeave}
+                  onClick={e => onOpenLeave?.(request, e.currentTarget.getBoundingClientRect())}
+                  aria-label={`${label}, ${dates}, ${plural(days, 'day')}. Leave details`}
+                  className="-mx-1 flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-0.5 text-left enabled:hover:bg-canvas-sunken disabled:cursor-default"
+                >
+                  <LeaveCodeBox leaveType={request.leave_type} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="truncate font-medium text-ink">{label}</span>
+                      <span className="flex-shrink-0 font-semibold text-ink">{plural(days, 'day')}</span>
+                    </span>
+                    <span className="block text-xs text-ink-muted">{dates}</span>
+                  </span>
+                </button>
+                {canCancel && (
+                  // Level with the leave's first line (its name and days).
+                  <span className="-mr-2 flex-shrink-0 self-start">
+                    <RowActionIcon
+                      icon={<CalendarX2 className="h-4 w-4" />}
+                      title="Cancel leave"
+                      label={`Cancel ${label}, ${dates}`}
+                      onClick={() => onCancelLeave(request)}
+                      tone="danger"
+                    />
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
       <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-slate-line pt-2 text-xs text-ink-muted">
@@ -206,7 +222,7 @@ export default function LeaveAuditByMonth({
 
   const hasRows = sections.some(s => s.rows.length > 0)
   const popoverStyle = open && isDesktop ? (() => {
-    const width = 288
+    const width = 340
     const left = Math.max(8, Math.min(open.rect.left, window.innerWidth - width - 8))
     const below = window.innerHeight - open.rect.bottom > 260
     return below
@@ -356,14 +372,14 @@ export default function LeaveAuditByMonth({
           style={popoverStyle}
           className={`fixed z-50 popup ${open.pinned ? '' : 'pointer-events-none'}`}
         >
-          <MonthBreakdown row={open.row} month={open.month} year={year} rosterTo={rosterLink(open.month)} pinned={open.pinned} onClose={open.pinned ? () => setOpen(null) : null} onCancelLeave={onCancelLeave ? r => { setOpen(null); onCancelLeave(r) } : null} />
+          <MonthBreakdown row={open.row} month={open.month} year={year} rosterTo={rosterLink(open.month)} pinned={open.pinned} onClose={open.pinned ? () => setOpen(null) : null} onCancelLeave={onCancelLeave ? r => { setOpen(null); onCancelLeave(r) } : null} onOpenLeave={(r, rect) => { setOpen(null); onOpenRequest(r, rect) }} />
         </div>,
         document.body,
       )}
       {open && !isDesktop && (
         <ActionSheet title="Month" onClose={() => setOpen(null)}>
           <div className="px-3 pb-3 pt-1">
-            <MonthBreakdown row={open.row} month={open.month} year={year} rosterTo={rosterLink(open.month)} onCancelLeave={onCancelLeave ? r => { setOpen(null); onCancelLeave(r) } : null} />
+            <MonthBreakdown row={open.row} month={open.month} year={year} rosterTo={rosterLink(open.month)} onCancelLeave={onCancelLeave ? r => { setOpen(null); onCancelLeave(r) } : null} onOpenLeave={r => { setOpen(null); onOpenRequest(r, null) }} />
           </div>
         </ActionSheet>
       )}
@@ -374,8 +390,8 @@ export default function LeaveAuditByMonth({
 // Under the table: the four shades, and what "Long" means.
 export function ByMonthLegend({ longBreakDays }) {
   return (
-    <div className="mt-3 space-y-1.5 text-xs text-ink-muted" data-testid="by-month-legend">
-      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label="Legend">
+    <div className="space-y-2 text-sm text-ink" data-testid="by-month-legend">
+      <ul className="flex flex-col gap-2" aria-label="Legend">
         {LEAVE_GROUP_OPTIONS.map(o => (
           <li key={o.key} className="flex items-center gap-1.5"><LeaveTypeIcon groupKey={o.key} size="sm" />{o.label}</li>
         ))}

@@ -5,7 +5,7 @@ import ExpandAllButton from './ExpandAllButton'
 import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, CalendarX2, List, Shapes } from 'lucide-react'
+import { ArrowUpDown, CalendarX2, ChartGantt, List, Shapes } from 'lucide-react'
 import LegendSheet from './LegendSheet'
 import RowActionIcon from './RowActionIcon'
 import CancelLeaveModal from './CancelLeaveModal'
@@ -68,9 +68,10 @@ const TABLE_SECTIONS = [
 // leave type. Kept in the URL (?by=, ?lyear=) so a link or a reload lands
 // on the same one.
 const VIEW_OPTIONS = [
-  // "Month" / "Leave type" on a wide desktop; "M" and the shapes icon on
-  // anything narrower, each named on hover or tap.
+  // "Month" / "Timeline" / "Leave type" on a wide desktop; "M", the
+  // timeline icon and the shapes icon on anything narrower.
   { key: 'month', label: 'Month', ariaLabel: 'By month', title: 'By month', shortLabel: 'M' },
+  { key: 'timeline', label: 'Timeline', ariaLabel: 'Timeline', title: 'Timeline', icon: ChartGantt },
   { key: 'type', label: 'Leave type', ariaLabel: 'By leave type', title: 'By leave type', icon: Shapes },
 ]
 
@@ -161,8 +162,12 @@ export default function LeaveAuditReport({ leading = null }) {
   const [tableRef, tableFill] = useFillToViewport(32, { fit: true })
   const swatch = useSwatch()
   const [searchParams, setSearchParams] = useSearchParams()
-  const view = searchParams.get('by') === 'type' ? 'type' : 'month'
-  const byMonth = view === 'month'
+  const requestedView = searchParams.get('by')
+  const view = requestedView === 'type' || requestedView === 'timeline' ? requestedView : 'month'
+  // Month and Timeline share the rows and totals; Timeline draws the leave
+  // instead of the day counts.
+  const timeline = view === 'timeline'
+  const byMonth = view === 'month' || timeline
   // Leave being cancelled from All Leave (the month breakdown or the
   // request list under a doctor): every date, every screen size.
   const [cancelTarget, setCancelTarget] = useState(null)
@@ -288,7 +293,22 @@ export default function LeaveAuditReport({ leading = null }) {
     ? leaveRequests
     : leaveRequests.filter(lr => leaveTypeFilter.has(lr.leave_type))
 
-  // Leave details for a leave tapped in a month's breakdown: a card beside it on a desktop, a window
+  // Timeline's bars: approved and pending leave, by doctor (after the leave
+  // type filter). Weekend off isn't time away.
+  const requestsByProfile = useMemo(() => {
+    const map = new Map()
+    if (!timeline) return map
+    for (const r of typeFilteredRequests) {
+      if (r.status !== 'approved' && r.status !== 'pending') continue
+      if (r.leave_type === 'weekend_exception') continue
+      if (!map.has(r.profile_id)) map.set(r.profile_id, [])
+      map.get(r.profile_id).push(r)
+    }
+    return map
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- typeFilteredRequests is rebuilt every render; its inputs are listed
+  }, [timeline, leaveRequests, leaveTypeFilter])
+
+  // Leave details for a leave tapped in a month's breakdown or a Timeline bar: a card beside it on a desktop, a window
   // on a phone or when opened from a link (?lrequest=, e.g. My year's "Open
   // in Team Leave").
   const [detail, setDetail] = useState(null) // { request, rect }
@@ -399,7 +419,7 @@ export default function LeaveAuditReport({ leading = null }) {
           phone search, Sort and Filter move to the FAB, and "+ Capture",
           the year and the view switch stay on the row. The year is what
           the report is *of*, so it never leaves the row. */}
-      <div className="flex flex-nowrap items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
         {leading && <div className="flex-shrink-0">{leading}</div>}
         <div className="hidden min-w-0 flex-1 items-center gap-2 md:flex">
           <div className="min-w-[7rem] max-w-[20rem] flex-1">
@@ -420,22 +440,29 @@ export default function LeaveAuditReport({ leading = null }) {
             </button>
           )}
         </div>
-        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-shrink-0 items-center gap-1.5 sm:gap-2">
           <DateStepper unit="year" year={year} onChange={y => setParam('lyear', y)} nowrap showToday={false} />
           {/* The key behind one icon (both views), as the planners keep theirs. */}
-          <LegendSheet
-            title="Legend"
-            trigger={onClick => (
-              <button type="button" onClick={onClick} aria-label="Legend" title="Legend" className="btn-utility h-[30px] w-[30px] flex-shrink-0 p-0"><List className="h-4 w-4" /></button>
-            )}
-          >
-            <ByMonthLegend longBreakDays={longBreakDays} />
-          </LegendSheet>
-          <ViewToggle view={view} onChange={key => setParam('by', key)} options={VIEW_OPTIONS} labelFrom="xl" />
+          {/* From md; on a phone the legend is the floating button's. */}
+          <span className="hidden md:inline-flex">
+            <LegendSheet
+              title="Legend"
+              trigger={onClick => (
+                <button type="button" onClick={onClick} aria-label="Legend" title="Legend" className="btn-utility h-[30px] w-[30px] flex-shrink-0 p-0"><List className="h-4 w-4" /></button>
+              )}
+            >
+              <ByMonthLegend longBreakDays={longBreakDays} />
+            </LegendSheet>
+          </span>
+          {/* Icons only on a phone (the three must fit beside + Capture and
+              the year). */}
+          <span className="sm:hidden"><ViewToggle view={view} onChange={key => setParam('by', key)} options={VIEW_OPTIONS} iconOnly /></span>
+          <span className="hidden sm:inline-flex"><ViewToggle view={view} onChange={key => setParam('by', key)} options={VIEW_OPTIONS} labelFrom="xl" tight /></span>
         </div>
       </div>
 
       <FloatingActionMenu
+        legend={{ title: 'Legend', children: <ByMonthLegend longBreakDays={longBreakDays} /> }}
         search={{ value: q, onChange: setQ, placeholder: 'Search by surname or first name…' }}
         sort={{ facets: [sortFacet], active: sortMode !== DEFAULT_DOCTOR_SORT }}
         filter={{
@@ -483,6 +510,8 @@ export default function LeaveAuditReport({ leading = null }) {
                 tableRef={tableRef}
                 tableFill={tableFill}
                 onOpenRequest={(request, rect) => setDetail(d => (d?.request.id === request.id ? null : { request, rect }))}
+                timeline={timeline}
+                requestsByProfile={requestsByProfile}
               />
             </>
           )}

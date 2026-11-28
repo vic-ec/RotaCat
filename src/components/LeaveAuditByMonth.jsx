@@ -5,7 +5,8 @@ import { CalendarX2, ChevronRight, X } from 'lucide-react'
 import RowActionIcon from './RowActionIcon'
 import { CANCELLABLE_STATUSES } from '../lib/leaveCancellation'
 import { MONTH_ABBR, formatShortDateRange, todayStr } from '../lib/dateRange'
-import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
+import { LEAVE_TYPE_LABELS, leaveTypeCode, leaveTypeLabelWithCode } from '../lib/leaveRequests'
+import { leaveGroupInk, leaveTypeGroupKey } from '../lib/leaveMatrix'
 import { MONTH_SHADES, monthShadeStep, sinceLastBreakText } from '../lib/leaveAuditByMonth'
 import { myYearPath } from '../lib/myYearLinks'
 import { fullDoctorName, DOCTOR_NAME_COL_PX } from '../lib/doctorNames'
@@ -23,6 +24,72 @@ import { plural } from '../lib/text'
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const COLUMN_COUNT = 1 + 12 + 6 + 1
 const MONTH_COL_PX = 46
+// Timeline: a wider month, so a week reads as a bar.
+const TIMELINE_MONTH_PX = 64
+const STRIP_H = 36
+
+// Timeline: a doctor's whole year as ONE drawing (an SVG), not twelve boxes:
+// a bar per leave at its exact days, light leave-type colours, the code on
+// a bar wide enough, and the today line. Month lines are the cell's painted
+// background. A phone scrolls this smoothly; twelve positioned boxes a row
+// did not. Bars sit on the midline; a doctor with pending leave gets two
+// lanes (approved above, pending dashed and thin below).
+function dayX(dateStr, year, { end = false } = {}) {
+  const y = Number(dateStr.slice(0, 4))
+  if (y < year) return 0
+  if (y > year) return 12 * TIMELINE_MONTH_PX
+  const m = Number(dateStr.slice(5, 7)) - 1
+  const d = Number(dateStr.slice(8, 10))
+  const dim = new Date(year, m + 1, 0).getDate()
+  return m * TIMELINE_MONTH_PX + ((end ? d : d - 1) / dim) * TIMELINE_MONTH_PX
+}
+
+function YearStrip({ requests, year, name, onOpen }) {
+  const width = 12 * TIMELINE_MONTH_PX
+  const twoLanes = (requests || []).some(r => r.status === 'pending')
+  const today = todayStr()
+  const todayX = today.startsWith(`${year}-`) ? (dayX(today, year) + dayX(today, year, { end: true })) / 2 : null
+  const open = (e, request) => { e.stopPropagation(); onOpen(request, e.currentTarget.getBoundingClientRect()) }
+  return (
+    <svg width={width} height={STRIP_H} viewBox={`0 0 ${width} ${STRIP_H}`} className="block" role="group" aria-label={`${name}, leave in ${year}`} data-testid="year-strip">
+      {(requests || []).map(r => {
+        const x = dayX(r.date_from, year)
+        const w = Math.max(3, dayX(r.date_to, year, { end: true }) - x)
+        if (dayX(r.date_to, year, { end: true }) <= 0 || x >= width) return null
+        const ink = leaveGroupInk(leaveTypeGroupKey(r.leave_type))
+        const pending = r.status === 'pending'
+        const y = pending ? 25 : twoLanes ? 5 : 9.5
+        const h = pending ? 8 : 17
+        const label = `${LEAVE_TYPE_LABELS[r.leave_type] || 'Leave'}${pending ? ', pending' : ''}, ${formatShortDateRange(r.date_from, r.date_to)}`
+        return (
+          <g
+            key={r.id}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            data-testid="leave-bar"
+            data-request-id={r.id}
+            className="cursor-pointer focus:outline-none"
+            onClick={e => open(e, r)}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e, r) } }}
+          >
+            <title>{`${leaveTypeLabelWithCode(r.leave_type)}${pending ? ' (pending)' : ''}: ${formatShortDateRange(r.date_from, r.date_to)}`}</title>
+            <rect
+              x={x + 0.5} y={y} width={w - 1} height={h} rx={3}
+              fill={`color-mix(in srgb, ${ink} ${pending ? 8 : 14}%, transparent)`}
+              stroke={pending ? ink : `color-mix(in srgb, ${ink} 45%, transparent)`}
+              strokeDasharray={pending ? '3 2' : undefined}
+            />
+            {!pending && w >= 22 && (
+              <text x={x + w / 2} y={y + 12} textAnchor="middle" fontSize="9" fontWeight="700" fill={ink} pointerEvents="none">{leaveTypeCode(r.leave_type)}</text>
+            )}
+          </g>
+        )
+      })}
+      {todayX != null && <line x1={todayX} x2={todayX} y1={0} y2={STRIP_H} stroke="rgb(var(--color-accent))" strokeWidth={2} pointerEvents="none" />}
+    </svg>
+  )
+}
 // A month's day count in the shade of how much leave it holds.
 const shadeStyle = step => (step > 0 ? { backgroundColor: `var(--month-shade-${step})` } : undefined)
 
@@ -129,6 +196,9 @@ export default function LeaveAuditByMonth({
   // What a leave in a month's breakdown opens: onOpenRequest(request, rect)
   // (its Leave details).
   onOpenRequest = () => {},
+  // Timeline: each doctor's year as one strip of bars (requestsByProfile:
+  // their approved and pending leave) instead of the day counts.
+  timeline = false, requestsByProfile = new Map(),
   // A "Cancel" icon beside each leave in the month breakdown (admins; it
   // opens CancelLeaveModal) — so leave on any date can be cancelled here.
   onCancelLeave = null,
@@ -170,10 +240,10 @@ export default function LeaveAuditByMonth({
   return (
     <>
       <div ref={tableRef} style={tableFill} className="mt-4 overflow-auto rounded-lg border border-slate-line">
-        <table className="w-full min-w-[1180px] table-fixed border-separate border-spacing-0 text-xs" data-testid="all-leave-by-month">
+        <table className={`w-full ${timeline ? 'min-w-[1400px]' : 'min-w-[1180px]'} table-fixed border-separate border-spacing-0 text-xs`} data-testid="all-leave-by-month">
           <colgroup>
             <col style={{ width: DOCTOR_NAME_COL_PX }} />
-            {MONTH_ABBR.map(m => <col key={m} style={{ width: MONTH_COL_PX }} />)}
+            {MONTH_ABBR.map(m => <col key={m} style={{ width: timeline ? TIMELINE_MONTH_PX : MONTH_COL_PX }} />)}
             <col className="w-[66px]" /><col className="w-[66px]" /><col className="w-[52px]" /><col className="w-[52px]" /><col className="w-[60px]" />
             <col className="w-[150px]" />
             <col />
@@ -236,7 +306,21 @@ export default function LeaveAuditByMonth({
                         </Link>
                         <p className="mt-0.5 truncate text-[10px] text-ink-muted">{underName}</p>
                       </td>
-                      {row.months.map((days, month) => (
+                      {timeline ? (
+                        <td
+                          colSpan={12}
+                          className={`border-b border-b-slate-hairline p-0 align-middle ${selectedId === row.profileId ? 'bg-accent-tint/50' : ''}`}
+                          // Month lines painted once, not a border per cell.
+                          style={{ backgroundImage: `repeating-linear-gradient(90deg, transparent 0, transparent ${TIMELINE_MONTH_PX - 1}px, rgb(var(--color-slate-line)) ${TIMELINE_MONTH_PX - 1}px, rgb(var(--color-slate-line)) ${TIMELINE_MONTH_PX}px)`, backgroundPosition: '-1px 0' }}
+                        >
+                          <YearStrip
+                            requests={requestsByProfile.get(row.profileId)}
+                            year={year}
+                            name={fullName}
+                            onOpen={(request, rect) => { setSelectedId(row.profileId); onOpenRequest(request, rect) }}
+                          />
+                        </td>
+                      ) : row.months.map((days, month) => (
                         <td key={month} className={`border-b border-b-slate-hairline p-0.5 ${month > 0 ? 'border-l border-l-slate-line' : ''} ${selectedId === row.profileId ? 'bg-accent-tint/50' : ''}`}>
                           {/* The month's days, shaded by how many; hover or
                               tap for the leave behind them. A plain number:

@@ -312,8 +312,8 @@ describe('LeaveAuditReport — By month', () => {
     render(<LeaveAuditReport />, { url: '/' })
     await screen.findByTestId('all-leave-by-month')
     expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
-    const legend = screen.getByRole('button', { name: 'Legend' })
-    const byType = screen.getByRole('button', { name: 'By leave type' })
+    const legend = screen.getAllByRole('button', { name: 'Legend' })[0]
+    const byType = screen.getAllByRole('button', { name: 'By leave type' })[0]
     expect(legend.compareDocumentPosition(byType) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -325,6 +325,21 @@ describe('LeaveAuditReport — By month', () => {
     const dialog = screen.getByRole('dialog', { name: 'March 2026, Ada Zephyr' })
     fireEvent.click(within(dialog).getByRole('button', { name: /Annual leave, .*Leave details/ }))
     expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
+  })
+
+  it('Timeline draws each doctor\'s year as one strip of bars; a bar opens Leave details', async () => {
+    render(<LeaveAuditReport />, { url: '/?by=timeline' })
+    await screen.findByTestId('all-leave-by-month')
+    const ada = rowFor('Ada Zephyr')
+    // One strip for the year, no month cells.
+    expect(within(ada).getAllByTestId('year-strip')).toHaveLength(1)
+    expect(within(ada).queryByTestId('month-cell')).not.toBeInTheDocument()
+    const bars = within(ada).getAllByTestId('leave-bar')
+    expect(bars.length).toBeGreaterThan(0)
+    fireEvent.click(bars[0])
+    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
+    // The totals stay.
+    expect(cells(ada).slice(2, 7).map(Number)).toEqual([12, 10, 0, 2, 14])
   })
 
   it('a tap selects a doctor\'s row; a second tap clears it', async () => {
@@ -347,7 +362,7 @@ describe('LeaveAuditReport — By month', () => {
     expect(within(rowFor('Bo Adams')).queryByText('Long')).not.toBeInTheDocument()
     // The key is behind the Legend icon in the toolbar.
     expect(screen.queryByTestId('by-month-legend')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Legend' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Legend' })[0])
     expect(screen.getByTestId('by-month-legend').textContent).toMatch(/None.*1–2 days.*3–5 days.*6 or more.*More than 120 days/s)
   })
 
@@ -399,12 +414,12 @@ describe('LeaveAuditReport — By month', () => {
     const user = userEvent.setup()
     render(<LeaveAuditReport />, { url: '/' })
     await screen.findByTestId('all-leave-by-month')
-    await user.click(screen.getByRole('button', { name: 'By leave type' }))
+    await user.click(screen.getAllByRole('button', { name: 'By leave type' })[0])
     expect(screen.queryByTestId('all-leave-by-month')).not.toBeInTheDocument()
     // Both views take the year stepper; there are no From / To dates.
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Previous year/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'By month' }))
+    await user.click(screen.getAllByRole('button', { name: 'By month' })[0])
     expect(await screen.findByTestId('all-leave-by-month')).toBeInTheDocument()
   })
 })

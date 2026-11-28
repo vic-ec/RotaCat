@@ -267,6 +267,54 @@ describe('MyYearPage', () => {
     }
   })
 
+  it('opens one covered shift the same way, naming who covered it; one uncovered shift stays plain', async () => {
+    const st = { code: 'WD_12', label: '12h00', day_type: 'weekday', is_night_shift: false, start_time: '12:00:00', end_time: '22:00:00' }
+    mockTables.roster_entries = [
+      ...mockTables.roster_entries,
+      { id: 'v2', roster_month_id: 'm11', date: '2026-11-19', profile_id: ADA, is_locum: false, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+    ]
+    renderAt('/my-year?tab=leave')
+    const table = await screen.findByTestId('leave-table')
+    const sick = within(table).getAllByRole('row').find(r => /Sick leave/.test(r.textContent))
+    await userEvent.click(within(sick).getByRole('button', { name: /12h–22h/ }))
+    const lines = within(screen.getByTestId('affected-shifts')).getAllByRole('listitem')
+    expect(lines.map(l => l.textContent)).toEqual(['Thu, 19 Nov · 12h–22hCovered by Ada ZephyrRoster ›'])
+    expect(within(lines[0]).getByRole('link')).toHaveAttribute('href', '/roster/m11?date=2026-11-19&entry=v2&mark=1')
+  })
+
+  it('leaves a single uncovered shift as plain times', async () => {
+    const st = { code: 'WD_12', label: '12h00', day_type: 'weekday', is_night_shift: false, start_time: '12:00:00', end_time: '22:00:00' }
+    mockTables.roster_entries = [
+      ...mockTables.roster_entries,
+      { id: 'v1', roster_month_id: 'm11', date: '2026-11-18', profile_id: null, is_locum: true, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+    ]
+    renderAt('/my-year?tab=leave')
+    const table = await screen.findByTestId('leave-table')
+    const sick = within(table).getAllByRole('row').find(r => /Sick leave/.test(r.textContent))
+    expect(sick.textContent).toMatch(/12h–22h.*Not covered/)
+    expect(within(sick).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('on a phone, one covered shift reads "12h–22h · Covered by …" and opens the sheet', async () => {
+    const st = { code: 'WD_12', label: '12h00', day_type: 'weekday', is_night_shift: false, start_time: '12:00:00', end_time: '22:00:00' }
+    mockTables.roster_entries = [
+      ...mockTables.roster_entries,
+      { id: 'v2', roster_month_id: 'm11', date: '2026-11-19', profile_id: ADA, is_locum: false, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+    ]
+    const original = window.matchMedia
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    try {
+      renderAt('/my-year?tab=leave')
+      await screen.findByTestId('leave-record-summary')
+      const sick = [...document.querySelectorAll('[data-request-id]')].find(r => /Sick leave/.test(r.textContent))
+      await userEvent.click(within(sick).getByRole('button', { name: /12h–22h · Covered by Ada Zephyr/ }))
+      expect(within(screen.getByRole('dialog', { name: /Sick leave · 18–19 Nov 2026/ })).getByRole('link', { name: /Thu, 19 Nov/ }))
+        .toHaveAttribute('href', '/roster/m11?date=2026-11-19&entry=v2&mark=1')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('sends an admin\'s View request to Team Leave › All Leave with that request open', async () => {
     mockAuth = { profile: doctor(ME, 'Maurice'), isAdmin: true, canSubmitLeave: true }
     renderAt('/my-year?tab=leave')

@@ -41,6 +41,12 @@ function rowActions(r, { isAdmin, rosterTo }) {
 // The shifts behind "3 shifts affected": day, times, and who (if anyone)
 // covered it, each linking to that shift on the roster. Shown in a popover
 // from the desktop table and in a bottom sheet from a phone row.
+// Worth opening: more than one shift, or a single shift someone covered
+// (the list names who). A single uncovered shift has nothing more to say.
+function hasShiftList(lines) {
+  return lines.length > 1 || (lines.length === 1 && lines[0].note !== 'Not covered')
+}
+
 function ShiftLines({ lines, monthIds, profileId }) {
   return (
     <ul className="divide-y divide-slate-line" data-testid="affected-shifts">
@@ -67,8 +73,8 @@ function ShiftLines({ lines, monthIds, profileId }) {
   )
 }
 
-// Desktop: "3 shifts affected" opens the list in a popover. One shift needs
-// no list — its times are the cell.
+// Desktop: "3 shifts affected" — or one covered shift's times — opens the
+// list in a popover.
 function AffectedShifts({ label, lines, monthIds, profileId }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -80,7 +86,7 @@ function AffectedShifts({ label, lines, monthIds, profileId }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
-  if (lines.length < 2) return label
+  if (!hasShiftList(lines)) return label
   return (
     <span className="relative inline-block">
       <button
@@ -281,8 +287,10 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
                   request={item.request}
                   dates={item.dates}
                   days={item.days}
-                  detail={item.cover && item.cover !== '—' ? item.cover : ''}
-                  onDetail={item.lines.length > 1 ? () => setShiftsFor(item) : null}
+                  detail={item.lines.length === 1 && hasShiftList(item.lines)
+                    ? `${item.lines[0].time} · ${item.lines[0].note}`
+                    : (item.cover && item.cover !== '—' ? item.cover : '')}
+                  onDetail={hasShiftList(item.lines) ? () => setShiftsFor(item) : null}
                   rosterTo={item.rosterTo}
                   open={item.open}
                   focused={focusId === item.request.id}

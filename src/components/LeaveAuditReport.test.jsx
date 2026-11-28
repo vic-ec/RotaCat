@@ -298,7 +298,6 @@ describe('LeaveAuditReport — By month', () => {
     await screen.findByTestId('all-leave-by-month')
     const ada = cells(rowFor('Ada Zephyr'))
     // Doctor, 12 months, Annual booked, Annual left, Sick, Other, Total, Since last break, arrow.
-    // A month cell draws the leave as bars; its day count is what hover or a tap shows.
     const months = [...rowFor('Ada Zephyr').querySelectorAll('[data-testid="month-cell"]')].map(b => Number(b.dataset.days))
     expect(months).toEqual([0, 0, 5, 2, 0, 2, 5, 0, 0, 0, 0, 0])
     expect(ada.slice(13, 18).map(Number)).toEqual([12, 10, 0, 2, 14])
@@ -307,15 +306,6 @@ describe('LeaveAuditReport — By month', () => {
 
     const bo = cells(rowFor('Bo Adams'))
     expect(bo.slice(13, 18).map(Number)).toEqual([0, 22, 2, 0, 2])
-  })
-
-  it('draws each leave as a bar in its months; a bar opens Leave details', async () => {
-    render(<LeaveAuditReport />, { url: '/' })
-    await screen.findByTestId('all-leave-by-month')
-    const bars = within(rowFor('Ada Zephyr')).getAllByTestId('leave-bar')
-    expect(bars.length).toBeGreaterThan(0)
-    fireEvent.click(bars[0])
-    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
   })
 
   it('has no Today button; the Legend icon sits between the year and the view switch', async () => {
@@ -358,7 +348,7 @@ describe('LeaveAuditReport — By month', () => {
     // The key is behind the Legend icon in the toolbar.
     expect(screen.queryByTestId('by-month-legend')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Legend' }))
-    expect(screen.getByTestId('by-month-legend').textContent).toMatch(/Annual.*Sick.*Pending.*Today.*More than 120 days/s)
+    expect(screen.getByTestId('by-month-legend').textContent).toMatch(/None.*1–2 days.*3–5 days.*6 or more.*More than 120 days/s)
   })
 
   it('opens a doctor\'s year from the name and the arrow, never from a month cell', async () => {

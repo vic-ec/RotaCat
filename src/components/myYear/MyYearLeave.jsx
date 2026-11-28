@@ -291,8 +291,15 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
                     ? `${item.lines[0].time} · ${item.lines[0].note}`
                     : (item.cover && item.cover !== '—' ? item.cover : '')}
                   onDetail={hasShiftList(item.lines) ? () => setShiftsFor(item) : null}
-                  rosterTo={item.rosterTo}
-                  open={item.open}
+                  menu={(() => {
+                    // The desktop row's three ways out, in one menu.
+                    const a = rowActions(item.request, { isAdmin, rosterTo: item.rosterTo })
+                    return [
+                      a.roster && { kind: 'roster', label: 'View roster', to: a.roster },
+                      a.planner && { kind: 'planner', label: a.planner.label, to: a.planner.to },
+                      { kind: 'request', label: 'View request', to: a.request.to },
+                    ].filter(Boolean)
+                  })()}
                   focused={focusId === item.request.id}
                 />
               ))}

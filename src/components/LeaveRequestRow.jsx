@@ -1,5 +1,11 @@
-import { Link } from 'react-router-dom'
-import { Calendar, NotebookTabs } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { Calendar, FileText, NotebookTabs } from 'lucide-react'
+import { QuickActionRow } from './ContactQuickMenu'
+import { KebabIcon } from '../pages/staffList/icons'
+import { computeAnchoredPosition } from '../lib/popoverPosition'
+import { useDismissablePopover } from '../lib/useDismissablePopover'
 import Tag from './Tag'
 import LeaveCodeBox from './myYear/LeaveCodeBox'
 import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
@@ -14,8 +20,61 @@ const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger
 // leaveDestination) — with an empty slot keeping the icons lined up.
 // `dates`: the period as words; `days`: a count; `focused` tints the row.
 // `onDetail` makes the detail a button (My year: tap "3 shifts · …" for
-// the list of shifts).
-export default function LeaveRequestRow({ request, dates, days, detail = '', onDetail = null, rosterTo = null, open = null, focused = false }) {
+// the list of shifts); it stays on the dates line and wraps rather than
+// being cut off.
+// `menu` (My year on a phone): [{ kind, label, to }] — the links go into
+// one quick-actions menu behind a kebab, as on the Staff list, in place of
+// the icons. kind: 'roster' | 'planner' | 'request', for the icon.
+const MENU_ICON = { roster: Calendar, planner: NotebookTabs, request: FileText }
+
+function RowMenu({ items }) {
+  const navigate = useNavigate()
+  const [anchor, setAnchor] = useState(null)
+  const menuRef = useRef(null)
+  const triggerRef = useRef(null)
+  useDismissablePopover(Boolean(anchor), () => setAnchor(null), menuRef, [triggerRef])
+  const width = 224
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Quick actions"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        title="Quick actions"
+        onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setAnchor(a => (a ? null : r)) }}
+        className="relative flex-shrink-0 rounded p-1.5 text-ink-muted transition-colors after:absolute after:-inset-2 after:content-[''] hover:bg-canvas-sunken hover:text-ink active:bg-canvas-sunken active:text-ink"
+      >
+        <KebabIcon className="h-4 w-4" />
+      </button>
+      {anchor && createPortal(
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label="Quick actions"
+          style={{ ...computeAnchoredPosition(anchor, width), width }}
+          className="fixed z-50 overflow-hidden rounded-xl border border-edge bg-canvas-raised py-1 shadow-raised"
+        >
+          {items.map(item => {
+            const Icon = MENU_ICON[item.kind] || FileText
+            return (
+              <QuickActionRow
+                key={item.label}
+                icon={<Icon className="h-[18px] w-[18px]" />}
+                label={item.label}
+                onClick={() => { setAnchor(null); navigate(item.to) }}
+              />
+            )
+          })}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
+export default function LeaveRequestRow({ request, dates, days, detail = '', onDetail = null, rosterTo = null, open = null, menu = null, focused = false }) {
   return (
     <li
       data-request-id={request.id}
@@ -27,18 +86,25 @@ export default function LeaveRequestRow({ request, dates, days, detail = '', onD
           <span className="truncate">{LEAVE_TYPE_LABELS[request.leave_type] || request.leave_type}</span>
           <Tag variant="status" tone={STATUS_TONE[request.status] || 'neutral'}>{reviewStatusLabel(request.status)}</Tag>
         </p>
-        <p className="mt-0.5 truncate text-xs text-ink-muted">
-          {dates} · {days} day{days === 1 ? '' : 's'}{detail && !onDetail ? ` · ${detail}` : ''}
-        </p>
-        {/* A tappable detail gets its own line, so a long date never pushes
-            it off the end of the row. */}
-        {detail && onDetail && (
-          <button type="button" onClick={onDetail} className="-my-1 flex min-h-[32px] items-center gap-1 text-xs font-medium text-accent">
-            {detail}
-            <span aria-hidden="true">›</span>
-          </button>
+        {detail && onDetail ? (
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-ink-muted">
+            <span className="whitespace-nowrap">{dates} · {days} day{days === 1 ? '' : 's'} ·</span>
+            <button type="button" onClick={onDetail} className="-my-1.5 inline-flex min-h-[32px] items-center gap-0.5 whitespace-nowrap font-medium text-accent">
+              {detail}
+              <span aria-hidden="true">›</span>
+            </button>
+          </p>
+        ) : (
+          <p className="mt-0.5 truncate text-xs text-ink-muted">
+            {dates} · {days} day{days === 1 ? '' : 's'}{detail ? ` · ${detail}` : ''}
+          </p>
         )}
       </div>
+      {menu ? (
+        <div className="flex flex-shrink-0 items-center pr-1.5">
+          {menu.length > 0 && <RowMenu items={menu} />}
+        </div>
+      ) : (
       <div className="flex flex-shrink-0 items-center gap-0.5">
         {rosterTo
           ? <RowActionLink to={rosterTo} icon={<Calendar className="h-4 w-4" />} label="Roster" />
@@ -47,6 +113,7 @@ export default function LeaveRequestRow({ request, dates, days, detail = '', onD
           ? <RowActionLink to={open.to} icon={<NotebookTabs className="h-4 w-4" />} label={open.label} />
           : <span className="h-9 w-9" aria-hidden="true" />}
       </div>
+      )}
     </li>
   )
 }

@@ -259,9 +259,9 @@ describe('MyYearPage', () => {
         'Wed, 18 Nov · 12h–22hNot coveredRoster ›',
         'Thu, 19 Nov · 12h–22hCovered by Ada ZephyrRoster ›',
       ])
-      // A request with no shifts has nothing to tap.
+      // A request with no shifts has nothing to tap but its menu.
       const annual = [...document.querySelectorAll('[data-request-id]')].find(r => /Annual leave/.test(r.textContent))
-      expect(within(annual).queryByRole('button')).not.toBeInTheDocument()
+      expect(within(annual).queryByRole('button', { name: /shift/ })).not.toBeInTheDocument()
     } finally {
       window.matchMedia = original
     }
@@ -310,6 +310,31 @@ describe('MyYearPage', () => {
       await userEvent.click(within(sick).getByRole('button', { name: /12h–22h · Covered by Ada Zephyr/ }))
       expect(within(screen.getByRole('dialog', { name: /Sick leave · 18–19 Nov 2026/ })).getByRole('link', { name: /Thu, 19 Nov/ }))
         .toHaveAttribute('href', '/roster/m11?date=2026-11-19&entry=v2&mark=1')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('on a phone, puts View roster, the planner and View request in one quick-actions menu', async () => {
+    const original = window.matchMedia
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    try {
+      renderAt('/my-year?tab=leave')
+      await screen.findByTestId('leave-record-summary')
+      const sick = [...document.querySelectorAll('[data-request-id]')].find(r => /Sick leave/.test(r.textContent))
+      // No separate link icons on the row: one kebab.
+      expect(within(sick).queryAllByRole('link')).toHaveLength(0)
+      await userEvent.click(within(sick).getByRole('button', { name: 'Quick actions' }))
+      const menu = screen.getByRole('menu', { name: 'Quick actions' })
+      expect(within(menu).getAllByRole('button').map(b => b.textContent)).toEqual(['View roster', 'View in Special planner', 'View request'])
+
+      // Pending leave: no planner, still the request.
+      await userEvent.keyboard('{Escape}')
+      document.body.click()
+      const pending = [...document.querySelectorAll('[data-request-id]')].find(r => /Pending/.test(r.textContent))
+      await userEvent.click(within(pending).getByRole('button', { name: 'Quick actions' }))
+      const menus = screen.getAllByRole('menu', { name: 'Quick actions' })
+      expect(within(menus[menus.length - 1]).getAllByRole('button').map(b => b.textContent)).toEqual(['View request'])
     } finally {
       window.matchMedia = original
     }

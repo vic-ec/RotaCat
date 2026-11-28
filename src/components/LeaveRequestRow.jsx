@@ -13,7 +13,9 @@ const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger
 // on its first day; notebook: the planner or the request itself (see
 // leaveDestination) — with an empty slot keeping the icons lined up.
 // `dates`: the period as words; `days`: a count; `focused` tints the row.
-export default function LeaveRequestRow({ request, dates, days, detail = '', rosterTo = null, open = null, focused = false }) {
+// `onDetail` makes the detail a button (My year: tap "3 shifts · …" for
+// the list of shifts).
+export default function LeaveRequestRow({ request, dates, days, detail = '', onDetail = null, rosterTo = null, open = null, focused = false }) {
   return (
     <li
       data-request-id={request.id}
@@ -25,7 +27,17 @@ export default function LeaveRequestRow({ request, dates, days, detail = '', ros
           <span className="truncate">{LEAVE_TYPE_LABELS[request.leave_type] || request.leave_type}</span>
           <Tag variant="status" tone={STATUS_TONE[request.status] || 'neutral'}>{reviewStatusLabel(request.status)}</Tag>
         </p>
-        <p className="mt-0.5 truncate text-xs text-ink-muted">{dates} · {days} day{days === 1 ? '' : 's'}{detail ? ` · ${detail}` : ''}</p>
+        <p className="mt-0.5 truncate text-xs text-ink-muted">
+          {dates} · {days} day{days === 1 ? '' : 's'}{detail && !onDetail ? ` · ${detail}` : ''}
+        </p>
+        {/* A tappable detail gets its own line, so a long date never pushes
+            it off the end of the row. */}
+        {detail && onDetail && (
+          <button type="button" onClick={onDetail} className="-my-1 flex min-h-[32px] items-center gap-1 text-xs font-medium text-accent">
+            {detail}
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
       </div>
       <div className="flex flex-shrink-0 items-center gap-0.5">
         {rosterTo

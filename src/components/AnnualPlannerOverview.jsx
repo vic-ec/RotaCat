@@ -17,6 +17,7 @@ import { daysBySlotsUsed } from '../lib/plannerCalendar'
 import { monthBounds, todayStr, dayOfWeek } from '../lib/dateRange'
 import SelectMenu from './SelectMenu'
 import LegendSheet from './LegendSheet'
+import CapacityLegend from './CapacityLegend'
 import DateStepper from './DateStepper'
 import { LegendIcon } from './PlannerIcons'
 
@@ -154,7 +155,7 @@ export default function AnnualPlannerOverview({
         eyebrow="Annual leave · Overview"
         // The legend in one place on every planner view: the panel's own
         // label row, beside what it explains.
-        aside={<AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />}
+        aside={<AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} showMonths={!isAdmin} />}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request annual leave"
         onAction={() => setRequestOpen(true)}
@@ -291,7 +292,7 @@ export default function AnnualPlannerOverview({
 // does, so there's nothing to surface inline the way MonthLegendTrigger
 // does), shared by both the non-admin mobile toolbar and the admin/desktop
 // one so neither carries a separate InlineRuleHint icon alongside it.
-function AnnualLegendTrigger({ ruleHintIntro, ruleHintBullets }) {
+function AnnualLegendTrigger({ ruleHintIntro, ruleHintBullets, showMonths = true }) {
   return (
     <LegendSheet
       trigger={onClick => (
@@ -302,14 +303,7 @@ function AnnualLegendTrigger({ ruleHintIntro, ruleHintBullets }) {
       ruleIntro={ruleHintIntro}
       ruleBullets={ruleHintBullets}
     >
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-muted">
-        {LEAVE_CAPACITY_STATES.map(state => (
-          <span key={state.key} className="flex items-center gap-1.5">
-            <span className={`h-2.5 w-2.5 rounded-sm ${state.fill}`} /> {state.label}
-          </span>
-        ))}
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-ink/10 ring-1 ring-inset ring-ink-muted" /> Public holiday</span>
-      </div>
+      <CapacityLegend showMonths={showMonths} />
     </LegendSheet>
   )
 }

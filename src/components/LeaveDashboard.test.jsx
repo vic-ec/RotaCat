@@ -153,11 +153,11 @@ describe('LeaveDashboard ("My leave" tab — doctor only, gated by the caller)',
     expect((await screen.findByText('Annual leave · 2026')).closest('section').textContent).toMatch(/Days left\s*22/)
     expect(screen.queryByText(/Other leave/)).not.toBeInTheDocument()
     expect(screen.queryByText(/request booked/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual(['Annual leave · 2026', 'Upcoming'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual(['Annual leave · 2026', 'Upcoming', 'My Year'])
 
-    const link = screen.getByRole('link', { name: /My year/ })
+    const link = screen.getByRole('link', { name: /My Year/ })
     expect(link).toHaveAttribute('href', '/my-year')
-    expect(link.textContent).toMatch(/Full leave record, shifts, public holidays and attendance/)
+    expect(link.textContent).toBe('Leave, shifts & attendance record')
   })
 
   it('shows the full balance and an empty Upcoming with no requests at all', async () => {

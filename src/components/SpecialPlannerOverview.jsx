@@ -19,6 +19,7 @@ import DateStepper from './DateStepper'
 import PlannerDetailsCard from './PlannerDetailsCard'
 import SpecialMonthSummary from './special/SpecialMonthSummary'
 import LegendSheet from './LegendSheet'
+import CapacityLegend from './CapacityLegend'
 import { LegendIcon } from './PlannerIcons'
 
 // The Special planner's 12-month landing view — the direct counterpart of
@@ -108,7 +109,7 @@ export default function SpecialPlannerOverview({
       <PlannerRequestPanel
         eyebrow="Special leave · Overview"
         // The legend on the panel's own label row (every planner view).
-        aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />}
+        aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} showMonths={!isAdmin} />}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request special leave"
         onAction={() => setRequestOpen(true)}
@@ -277,7 +278,7 @@ function chipForMonth(month) {
 
 // Same trigger the Annual planner uses, and the same single entry point to
 // both the colour key and the rules (see LegendSheet).
-export function SpecialLegendTrigger({ ruleIntro, ruleBullets }) {
+export function SpecialLegendTrigger({ ruleIntro, ruleBullets, showMonths = true }) {
   return (
     <LegendSheet
       ruleIntro={ruleIntro}
@@ -288,23 +289,7 @@ export function SpecialLegendTrigger({ ruleIntro, ruleBullets }) {
         </button>
       )}
     >
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-muted">
-        {/* Annual's state names, with the slot count each one stands for —
-            the names are what a doctor reads on both tabs, and the count is
-            what makes them concrete here, where the "cap" is one shared
-            guideline of SPECIAL_LEAVE_SOFT_CAP rather than a per-category
-            quota. The last state covers 3/3 and anything past it, since
-            nothing stops a day going over. */}
-        {LEAVE_CAPACITY_STATES.map((state, i) => (
-          <span key={state.key} className="flex items-center gap-1.5">
-            <span className={`h-2.5 w-2.5 rounded-sm ${state.fill}`} />
-            {i >= SPECIAL_LEAVE_SOFT_CAP
-              ? `${state.label} (${SPECIAL_LEAVE_SOFT_CAP}/${SPECIAL_LEAVE_SOFT_CAP} or more)`
-              : `${state.label} (${i}/${SPECIAL_LEAVE_SOFT_CAP})`}
-          </span>
-        ))}
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-ink/10 ring-1 ring-inset ring-ink-muted" /> Public holiday</span>
-      </div>
+      <CapacityLegend special softCap={SPECIAL_LEAVE_SOFT_CAP} showMonths={showMonths} />
     </LegendSheet>
   )
 }

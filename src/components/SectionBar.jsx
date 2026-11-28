@@ -19,20 +19,30 @@ const SURROUND = {
   card: 'rgb(var(--color-card))',
 }
 
+// The whole bar is the button (as Staff List's group headers): a tap
+// anywhere on it folds or opens the section, not only on the label. The
+// chevron sits at the bar's right end, pinned to the visible right edge
+// when a wide table has the bar's end scrolled off screen, so it stays in
+// line with the page. In a table the row around it may carry the click
+// instead (no onToggle): the button's click bubbles up to it.
 export default function SectionBar({ label, count, collapsed, onToggle, surround = 'canvas', className = '' }) {
   return (
-    <div className={`sheen-divider !items-stretch !p-0 ${className}`}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={!collapsed}
-        title={collapsed ? 'Expand' : 'Collapse'}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={!collapsed}
+      title={collapsed ? 'Expand' : 'Collapse'}
+      className={`sheen-divider !items-stretch !p-0 text-left transition-[filter] hover:brightness-110 active:brightness-110 ${className}`}
+    >
+      <span
         style={{ '--section-bar-surround': SURROUND[surround] ?? SURROUND.canvas }}
-        className="section-bar-cap sticky left-1 inline-flex items-center gap-2 py-1.5 pl-3 pr-2 text-left uppercase"
+        className="section-bar-cap sticky left-1 inline-flex items-center py-1.5 pl-3 pr-2 uppercase"
       >
         <span>{label} <span className="divider-meta ml-1 normal-case font-normal">{count}</span></span>
-        <ChevronDown className={`divider-meta h-3 w-3 flex-shrink-0 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-      </button>
-    </div>
+      </span>
+      <span className="sticky right-1 flex items-center pl-2 pr-3">
+        <ChevronDown className={`divider-meta h-3 w-3 flex-shrink-0 transition-transform ${collapsed ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </span>
+    </button>
   )
 }

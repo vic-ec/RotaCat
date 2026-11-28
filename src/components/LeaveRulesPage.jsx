@@ -1,14 +1,30 @@
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+
 const GITHUB_RULES_URL = 'https://github.com/vic-ec/RotaCat/blob/main/EC_LEAVE_PLANNER_RULES.md'
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1-6KyFaVamlzcf2CjZdrrZEDa9OUFOOQ_bPsTV7i_GqI/edit'
 
 // Each section title is a sheen divider (SPEC app-theme) with the body
-// text in a white card below it. Text unchanged.
+// text in a card below it. A tap anywhere on the bar folds or opens the
+// section (chevron at its right, as Staff List's group headers); every
+// section starts open. Text unchanged.
 function Section({ title, children }) {
+  const [collapsed, setCollapsed] = useState(false)
   return (
-    <div>
-      <h2 className="sheen-divider">{title}</h2>
-      <div className="card mt-2 space-y-2 p-5 text-sm text-ink-light">{children}</div>
-    </div>
+    <section>
+      <h2>
+        <button
+          type="button"
+          onClick={() => setCollapsed(c => !c)}
+          aria-expanded={!collapsed}
+          className="sheen-divider text-left transition-[filter] hover:brightness-110 active:brightness-110"
+        >
+          <span>{title}</span>
+          <ChevronDown className={`divider-meta h-3 w-3 flex-shrink-0 transition-transform ${collapsed ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </h2>
+      {!collapsed && <div className="card mt-2 space-y-2 p-5 text-sm text-ink-light">{children}</div>}
+    </section>
   )
 }
 

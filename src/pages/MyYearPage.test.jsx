@@ -239,6 +239,34 @@ describe('MyYearPage', () => {
     expect(within(lines[0]).getByRole('link')).toHaveAttribute('href', '/roster/m11?date=2026-11-18&entry=v1&mark=1')
   })
 
+  it('on a phone, taps "2 shifts · …" open into a sheet listing the shifts', async () => {
+    const st = { code: 'WD_12', label: '12h00', day_type: 'weekday', is_night_shift: false, start_time: '12:00:00', end_time: '22:00:00' }
+    mockTables.roster_entries = [
+      ...mockTables.roster_entries,
+      { id: 'v1', roster_month_id: 'm11', date: '2026-11-18', profile_id: null, is_locum: true, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+      { id: 'v2', roster_month_id: 'm11', date: '2026-11-19', profile_id: ADA, is_locum: false, vacated_profile_id: ME, vacated_leave_request_id: 'k1', shift_types: st },
+    ]
+    const original = window.matchMedia
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    try {
+      renderAt('/my-year?tab=leave')
+      await screen.findByTestId('leave-record-summary')
+      expect(screen.queryByTestId('leave-table')).not.toBeInTheDocument()
+      const sick = [...document.querySelectorAll('[data-request-id]')].find(r => /Sick leave/.test(r.textContent))
+      await userEvent.click(within(sick).getByRole('button', { name: /2 shifts · 1 not covered/ }))
+      const sheet = screen.getByRole('dialog', { name: /Sick leave · 18–19 Nov 2026/ })
+      expect(within(sheet).getAllByRole('listitem').map(l => l.textContent)).toEqual([
+        'Wed, 18 Nov · 12h–22hNot coveredRoster ›',
+        'Thu, 19 Nov · 12h–22hCovered by Ada ZephyrRoster ›',
+      ])
+      // A request with no shifts has nothing to tap.
+      const annual = [...document.querySelectorAll('[data-request-id]')].find(r => /Annual leave/.test(r.textContent))
+      expect(within(annual).queryByRole('button')).not.toBeInTheDocument()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('sends an admin\'s View request to Team Leave › All Leave with that request open', async () => {
     mockAuth = { profile: doctor(ME, 'Maurice'), isAdmin: true, canSubmitLeave: true }
     renderAt('/my-year?tab=leave')

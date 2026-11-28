@@ -105,7 +105,11 @@ function useDayFacts(day, { data, profileId, isAdmin, own }) {
   const shiftLabel = shift?.shift_types?.label || shift?.shift_types?.code || 'Shift'
   const rosterTo = rosterLinkForDate(data.monthIds, day.date, shift ? { entry: shift.id, mark: true } : { doctor: profileId, mark: true })
   const dest = leave && leaveDestination(leave, { isAdmin, own, wide: teamLeaveFits, profileId, teamLeave: true })
-  const link = dest ? { to: dest.to, label: `${dest.label} ›`, aria: `Open in ${dest.label}` }
+  // "Planner ›" whichever planner it is: the link still opens the one the
+  // leave belongs on (Annual or Special), and the short label fits on the
+  // line beside the leave.
+  const shortLabel = /planner/i.test(dest?.label || '') ? 'Planner' : dest?.label
+  const link = dest ? { to: dest.to, label: `${shortLabel} ›`, aria: `Open in ${dest.label}` }
     : rosterTo ? { to: rosterTo, label: 'Roster ›', aria: 'Open this day on the roster' } : null
   const capturedBy = leave?.submitted_by && leave.submitted_by !== leave.profile_id ? data.names[leave.submitted_by] : null
   const coverText = kind ? (COVER_LINE[kind] ? COVER_LINE[kind].toLowerCase() : `covered by ${coverName}`) : ''
@@ -156,9 +160,14 @@ function DayCard({ day, data, profileId, isAdmin, own, heading = true }) {
           {link}
         </div>
       ) : (
-        link && <div className="flex justify-end">{link}</div>
+        // The sheet (its title is the date): what the day holds, with the
+        // link on the same line at the right.
+        <div className="flex items-start justify-between gap-3">
+          <DayWhat day={day} facts={facts} />
+          {link}
+        </div>
       )}
-      <div className={heading ? 'mt-1' : ''}><DayWhat day={day} facts={facts} /></div>
+      {heading && <div className="mt-1"><DayWhat day={day} facts={facts} /></div>}
     </div>
   )
 }

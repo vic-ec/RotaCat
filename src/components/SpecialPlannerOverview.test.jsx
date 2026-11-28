@@ -215,13 +215,13 @@ describe('SpecialPlannerOverview', () => {
       // Defaults to the viewer's own group — one MO of the three people out.
       expect(august().getByText('1 on leave')).toBeInTheDocument()
       // The chip reads the true shared count (all 3), not the filtered one.
-      expect(august().getByText('No capacity')).toBeInTheDocument()
+      expect(august().getByText('Some days full')).toBeInTheDocument()
 
       // The picker's trigger is named by its current value (SelectMenu).
       await user.click(tiles().getByRole('button', { name: 'Showing' }))
       await user.click(await screen.findByRole('option', { name: 'Registrar' }))
       expect(august().getByText('2 on leave')).toBeInTheDocument()
-      expect(august().getByText('No capacity')).toBeInTheDocument()
+      expect(august().getByText('Some days full')).toBeInTheDocument()
     })
 
     // The chip names the same states the Annual tab's month tiles do, plus
@@ -236,11 +236,11 @@ describe('SpecialPlannerOverview', () => {
       empty.unmount()
 
       const one = renderOverview({ leaveByDate: dayWith(['p1']) })
-      expect(august().getByText('Limited capacity')).toBeInTheDocument()
+      expect(august().getByText('Limited')).toBeInTheDocument()
       one.unmount()
 
       const three = renderOverview({ leaveByDate: dayWith(['p1', 'p2', 'p3']) })
-      expect(august().getByText('No capacity')).toBeInTheDocument()
+      expect(august().getByText('Some days full')).toBeInTheDocument()
       three.unmount()
 
       // A fourth doctor on the same day: past the guideline, not merely at it.

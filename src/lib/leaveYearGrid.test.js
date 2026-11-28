@@ -4,6 +4,7 @@ import {
   buildLeaveByDate, countByColumnPerDate, LEAVE_CAPACITY_COLUMNS,
   totalLeaveSlotsForDate, capacityStateForCount, totalLeaveCeiling, LEAVE_CAPACITY_STATES,
 } from './leaveYearGrid'
+import { monthCapacityChip } from './leaveYearGrid'
 
 describe('columnForLeaveCategory', () => {
   it('keeps MO and Registrar as separate columns', () => {
@@ -191,5 +192,17 @@ describe('capacityStateForCount', () => {
   it('clamps 3 and anything above it to at_capacity', () => {
     expect(capacityStateForCount(3)).toBe(LEAVE_CAPACITY_STATES[3])
     expect(capacityStateForCount(4)).toBe(LEAVE_CAPACITY_STATES[3])
+  })
+})
+
+describe('monthCapacityChip', () => {
+  const st = k => ({ capacityState: { key: k } })
+  it('says how much of the month is open, leaving public holidays out', () => {
+    expect(monthCapacityChip([st('available'), st('available')]).label).toBe('Available')
+    expect(monthCapacityChip([st('available'), st('limited')]).label).toBe('Limited')
+    expect(monthCapacityChip([st('available'), st('near_capacity')]).label).toBe('Limited')
+    expect(monthCapacityChip([st('available'), st('at_capacity')]).label).toBe('Some days full')
+    expect(monthCapacityChip([st('at_capacity'), st('at_capacity')]).label).toBe('Fully booked')
+    expect(monthCapacityChip([st('at_capacity'), { ...st('available'), publicHolidayName: 'Christmas Day' }]).label).toBe('Fully booked')
   })
 })

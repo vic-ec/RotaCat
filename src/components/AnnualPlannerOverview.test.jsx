@@ -84,13 +84,15 @@ describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
     expect(within(previousGroup).queryByText('August')).not.toBeInTheDocument()
   })
 
-  it('the chip names the month\'s worst state in plain words, with no day count and no "N pressure days" line', () => {
+  it('the chip says how much of the month is open, in plain words, with no day count and no "N pressure days" line', () => {
     const { container } = renderOverview({ myCategory: 'MO' })
     const mobile = within(mobileBlock(container))
 
-    // 2026-08-10 is the only MO-at-cap date in the fixture -> "No capacity".
+    // 2026-08-10 is the only MO-at-cap date in the fixture: one full day
+    // with room on the others -> "Some days full", not "No capacity".
     const currentGroup = mobile.getByText('Current month').closest('div')
-    expect(within(currentGroup).getByText('No capacity')).toBeInTheDocument()
+    expect(within(currentGroup).getByText('Some days full')).toBeInTheDocument()
+    expect(within(currentGroup).queryByText('No capacity')).not.toBeInTheDocument()
     expect(within(currentGroup).queryByText(/No capacity on/)).not.toBeInTheDocument()
     expect(within(currentGroup).queryByText('At capacity')).not.toBeInTheDocument()
     expect(mobile.queryByText(/pressure day/)).not.toBeInTheDocument()

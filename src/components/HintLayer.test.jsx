@@ -66,6 +66,18 @@ describe('HintLayer', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
+  it('a hover-only label shows for a mouse but not on a tap', () => {
+    vi.useFakeTimers()
+    render(<><span title="Consultant on call" data-hint-hover-only="">☎</span><HintLayer /></>)
+    const icon = screen.getByTitle('Consultant on call')
+    pointer('pointerup', icon, 'touch')
+    act(() => { vi.advanceTimersByTime(100) })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    pointer('pointerover', icon, 'mouse')
+    act(() => { vi.advanceTimersByTime(400) })
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Consultant on call')
+  })
+
   it('a mouse leaving the window clears its label', () => {
     vi.useFakeTimers()
     render(<><button title="Legend">L</button><HintLayer /></>)

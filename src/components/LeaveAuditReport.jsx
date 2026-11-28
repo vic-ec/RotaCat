@@ -288,21 +288,7 @@ export default function LeaveAuditReport({ leading = null }) {
     ? leaveRequests
     : leaveRequests.filter(lr => leaveTypeFilter.has(lr.leave_type))
 
-  // The Month view's bars: approved and pending leave, by doctor (after
-  // the leave type filter). Weekend off isn't time away.
-  const requestsByProfile = useMemo(() => {
-    const map = new Map()
-    for (const r of typeFilteredRequests) {
-      if (r.status !== 'approved' && r.status !== 'pending') continue
-      if (r.leave_type === 'weekend_exception') continue
-      if (!map.has(r.profile_id)) map.set(r.profile_id, [])
-      map.get(r.profile_id).push(r)
-    }
-    return map
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- typeFilteredRequests is rebuilt every render; its inputs are listed
-  }, [leaveRequests, leaveTypeFilter])
-
-  // Leave details for a tapped bar: a card beside it on a desktop, a window
+  // Leave details for a leave tapped in a month's breakdown: a card beside it on a desktop, a window
   // on a phone or when opened from a link (?lrequest=, e.g. My year's "Open
   // in Team Leave").
   const [detail, setDetail] = useState(null) // { request, rect }
@@ -496,7 +482,6 @@ export default function LeaveAuditReport({ leading = null }) {
                 onCancelLeave={request => setCancelTarget(withDoctorName(request))}
                 tableRef={tableRef}
                 tableFill={tableFill}
-                requestsByProfile={requestsByProfile}
                 onOpenRequest={(request, rect) => setDetail(d => (d?.request.id === request.id ? null : { request, rect }))}
               />
             </>

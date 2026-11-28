@@ -174,7 +174,8 @@ describe('MyWeekendYearOverview', () => {
 
   it('lists months as single lines of weekend blocks, current month first', () => {
     renderOverview()
-    const headings = finder().getAllByText(/^(Current month|Coming months|Previous months)$/).map(n => n.textContent)
+    // Coming and Previous are section bars now (label plus a count).
+    const headings = finder().getAllByText(/^(Current month|Coming months|Previous months)( \d+)?$/).map(n => n.textContent.replace(/ \d+$/, ''))
     expect(headings).toEqual(['Current month', 'Coming months', 'Previous months'])
 
     // August is the current month, so it leads — ahead of both the rest of

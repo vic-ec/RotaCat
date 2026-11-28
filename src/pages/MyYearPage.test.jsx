@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import MyYearPage from './MyYearPage'
+import { shortWeekdayDate } from '../lib/whosAway'
 import { formatWeekdayDate, todayStr } from '../lib/dateRange'
 
 const ME = '11111111-1111-4111-8111-111111111111'
@@ -126,14 +127,16 @@ describe('MyYearPage', () => {
   it('opens the selected day with its leave, shift and links', async () => {
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    // It opens on today, under the grid.
+    // It opens on today, in the row above the grid.
     expect(screen.getByTestId('selected-day-card').textContent).toMatch(new RegExp(formatWeekdayDate(todayStr())))
     await userEvent.click(screen.getByRole('button', { name: '2 Nov' }))
     const card = screen.getByTestId('selected-day-card')
     expect(card.textContent).toMatch(/Monday, 2 Nov 2026/)
     // A rostered day shows its shift only: no "Not on leave" line.
     expect(within(card).queryByTestId('day-leave')).not.toBeInTheDocument()
-    expect(within(card).getByTestId('day-shift').textContent).toMatch(/^Rostered shift08h00/)
+    // The shift once, as its chip (its label carries the times).
+    expect(within(card).getByTestId('day-shift')).toBeInTheDocument()
+    expect(within(card).queryByText(/Rostered shift/)).not.toBeInTheDocument()
     // The roster opens on that day, marked as opened from My year.
     expect(within(card).getByRole('link', { name: /Open this day on the roster/ })).toHaveAttribute('href', '/roster/m11?date=2026-11-02&entry=e1&mark=1')
     // "Roster change history" is for admins.
@@ -158,13 +161,13 @@ describe('MyYearPage', () => {
       renderAt('/my-year')
       await screen.findByTestId('my-year-totals')
       const todayCard = screen.getByTestId('selected-day-card')
-      expect(todayCard.textContent).toMatch(new RegExp(formatWeekdayDate(todayStr())))
+      expect(todayCard.textContent).toMatch(new RegExp(`Today · ${shortWeekdayDate(todayStr())}`))
       // Today's month starts open; tap a day in it.
       await userEvent.click(within(screen.getByTestId('month-calendar')).getByRole('button', { name: '18 Nov: Sick leave' }))
       const sheet = await screen.findByTestId('day-sheet')
       expect(within(sheet).getByRole('link', { name: /My Requests/ })).toHaveAttribute('href', '/leave?tab=requests&request=k1')
       // The card above still says today.
-      expect(screen.getByTestId('selected-day-card').textContent).toMatch(new RegExp(formatWeekdayDate(todayStr())))
+      expect(screen.getByTestId('selected-day-card').textContent).toMatch(new RegExp(shortWeekdayDate(todayStr())))
       await userEvent.click(screen.getByRole('button', { name: 'Close' }))
       expect(screen.queryByTestId('day-sheet')).not.toBeInTheDocument()
     } finally {

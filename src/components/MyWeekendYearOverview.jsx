@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SectionBar from './SectionBar'
 import { Link } from 'react-router-dom'
 import { ChevronRight, ExternalLink } from 'lucide-react'
 import { monthsForYear } from '../lib/leaveYearGrid'
@@ -148,6 +149,10 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
   // shares with the year stepper and the scope picker, and the key is
   // something you consult once, not something you read on every visit.
   const [requestOpen, setRequestOpen] = useState(false)
+  // The doctor's month list: Coming months open, Previous months folded
+  // (a section bar each, with a chevron); the current month has none.
+  const [foldedMonths, setFoldedMonths] = useState({ coming: false, previous: true })
+  const toggleMonths = key => setFoldedMonths(f => ({ ...f, [key]: !f[key] }))
   // The weekend a request would be about: the next one this doctor is
   // rostered on, searched across the whole browsed year rather than the
   // selected month, since "let me off the next one" doesn't care which
@@ -210,8 +215,8 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
 
         {comingMonthCards.length > 0 && (
           <div className="mt-4">
-            <p className="sheen-divider">Coming months</p>
-            <div className="mt-2 space-y-2">
+            <SectionBar label="Coming months" count={comingMonthCards.length} collapsed={foldedMonths.coming} onToggle={() => toggleMonths('coming')} />
+            <div className={`mt-2 space-y-2 ${foldedMonths.coming ? 'hidden' : ''}`}>
               {comingMonthCards.map(m => <MyWeekendMonthTile key={m.month} month={m} scope={scope} onOpen={() => onOpenMonth(m.month)} />)}
             </div>
           </div>
@@ -219,8 +224,8 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
 
         {previousMonthCards.length > 0 && (
           <div className="mt-4">
-            <p className="sheen-divider">Previous months</p>
-            <div className="mt-2 space-y-2">
+            <SectionBar label="Previous months" count={previousMonthCards.length} collapsed={foldedMonths.previous} onToggle={() => toggleMonths('previous')} />
+            <div className={`mt-2 space-y-2 ${foldedMonths.previous ? 'hidden' : ''}`}>
               {previousMonthCards.map(m => <MyWeekendMonthTile key={m.month} month={m} scope={scope} onOpen={() => onOpenMonth(m.month)} />)}
             </div>
           </div>

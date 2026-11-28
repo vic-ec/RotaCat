@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import ExpandAllButton from './ExpandAllButton'
 
 const GITHUB_RULES_URL = 'https://github.com/vic-ec/RotaCat/blob/main/EC_LEAVE_PLANNER_RULES.md'
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1-6KyFaVamlzcf2CjZdrrZEDa9OUFOOQ_bPsTV7i_GqI/edit'
@@ -8,14 +9,21 @@ const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1-6KyFaVamlzcf2CjZdrrZ
 // text in a card below it. A tap anywhere on the bar folds or opens the
 // section (chevron at its right, as Staff List's group headers); every
 // section starts open. Text unchanged.
+// Which sections are folded lives on the page, so it can offer Expand all
+// once every one is (as the Staff list does).
+const FoldContext = createContext(null)
+const SECTION_COUNT = 6
+
 function Section({ title, children }) {
-  const [collapsed, setCollapsed] = useState(false)
+  const fold = useContext(FoldContext)
+  const collapsed = Boolean(fold.collapsed[title])
+  const setCollapsed = () => fold.toggle(title)
   return (
     <section>
       <h2>
         <button
           type="button"
-          onClick={() => setCollapsed(c => !c)}
+          onClick={setCollapsed}
           aria-expanded={!collapsed}
           className="sheen-divider text-left transition-[filter] hover:brightness-110 active:brightness-110"
         >
@@ -37,7 +45,11 @@ function Section({ title, children }) {
 // tunable in Supabase without a redeploy) — see the Annual Leave tab for
 // the current numbers.
 export default function LeaveRulesPage() {
+  const [collapsed, setCollapsed] = useState({})
+  const toggle = title => setCollapsed(c => ({ ...c, [title]: !c[title] }))
+  const allCollapsed = Object.values(collapsed).filter(Boolean).length >= SECTION_COUNT
   return (
+    <FoldContext.Provider value={{ collapsed, toggle }}>
     <div className="space-y-4">
       <Section title="There are three planners">
         <p><strong>Annual Leave</strong> and <strong>Single Day/s, Courses, Special Leave</strong> and <strong>Weekend Request Planners.</strong></p>
@@ -130,11 +142,14 @@ export default function LeaveRulesPage() {
         </ol>
       </Section>
 
+      {allCollapsed && <ExpandAllButton onExpandAll={() => setCollapsed({})} className="!mt-0" />}
+
       <p className="text-xs text-ink-muted">
         Source: <a href={SHEET_URL} target="_blank" rel="noreferrer" className="underline hover:text-ink">EC Leave Planner sheet</a>
         {' · '}
         <a href={GITHUB_RULES_URL} target="_blank" rel="noreferrer" className="underline hover:text-ink">EC Leave Rules</a>
       </p>
     </div>
+    </FoldContext.Provider>
   )
 }

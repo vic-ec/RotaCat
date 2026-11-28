@@ -1,6 +1,6 @@
 import SectionLabel from '../../components/SectionLabel'
 import ClearableInput from '../../components/ClearableInput'
-import PhoneIcon from '../../components/icons/PhoneIcon'
+import { Smartphone } from 'lucide-react'
 import EmailIcon from '../../components/icons/EmailIcon'
 import { formatPhoneDisplay, formatPhoneProgressive, phoneTelHref } from '../../lib/phone'
 import { TEMP_PASSWORD_VALIDITY_DAYS } from '../../lib/tempPassword'
@@ -41,7 +41,7 @@ export default function ContactDetailsSection({
           text a hair off from each other. */}
       <div className="card overflow-hidden divide-y divide-slate-line">
         <ContactRow
-          icon={<PhoneIcon className="h-5 w-5" />}
+          icon={<Smartphone className="h-5 w-5" />}
           value={formatPhoneDisplay(profile.phone)}
           href={!isOwnAccount ? phoneTelHref(profile.phone) : null}
           onValueTap={phoneHasMenu ? openPhoneMenu : undefined}

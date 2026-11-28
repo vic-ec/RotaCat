@@ -1,4 +1,4 @@
-import { CircleCheck, ChevronDown as ChevronDownIcon } from 'lucide-react'
+import { CircleCheck, ChevronDown as ChevronDownIcon, Smartphone } from 'lucide-react'
 import ProfileAvatar, { StatusBadge } from '../../components/ProfileAvatar'
 import RowActionIcon from '../../components/RowActionIcon'
 import TempPasswordIndicator from '../../components/TempPasswordIndicator'
@@ -128,7 +128,7 @@ export default function DesktopStaffTable({
                           <td className="overflow-hidden px-2.5 py-1.5 text-ink">
                             <div className="min-w-0 space-y-0.5">
                               <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-                                <PhoneIcon className="h-3 w-3 flex-shrink-0 text-ink-muted" />
+                                <Smartphone className="h-3 w-3 flex-shrink-0 text-ink-muted" aria-hidden="true" />
                                 {formattedPhone ? (
                                   <a
                                     href={phoneTelHref(person.phone)}

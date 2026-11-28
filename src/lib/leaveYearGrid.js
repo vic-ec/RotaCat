@@ -136,6 +136,26 @@ export const LEAVE_CAPACITY_STATES = [
   },
 ]
 
+// A month's chip on the planners: how much of the month is still open, not
+// its single worst day (one full day used to label the whole month "No
+// capacity"). Public holidays are left out of the reckoning.
+//   Available       no day nearly full or full
+//   Limited         some days with leave on them, none full
+//   Some days full  at least one full day, other days still with room
+//   Fully booked    every day full
+// Returns { label, state } (state: the LEAVE_CAPACITY_STATES entry whose
+// colours the chip takes).
+export function monthCapacityChip(markers) {
+  const days = (markers || []).filter(d => !d.publicHolidayName)
+  const key = d => d.capacityState?.key
+  const byKey = k => LEAVE_CAPACITY_STATES.find(s => s.key === k)
+  const full = days.filter(d => key(d) === 'at_capacity').length
+  if (days.length > 0 && full === days.length) return { label: 'Fully booked', state: byKey('at_capacity') }
+  if (full > 0) return { label: 'Some days full', state: byKey('near_capacity') }
+  if (days.some(d => key(d) === 'near_capacity' || key(d) === 'limited')) return { label: 'Limited', state: byKey('limited') }
+  return { label: 'Available', state: byKey('available') }
+}
+
 // Sum of every capacity column's count for one date — the total distinct
 // doctors (any category) on annual leave that day, pending+approved
 // combined. Not the same thing as any single column's own cap.

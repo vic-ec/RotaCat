@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import SectionBar from './SectionBar'
 import SelectMenu from './SelectMenu'
-import { monthsForYear, LEAVE_CAPACITY_STATES } from '../lib/leaveYearGrid'
+import { monthsForYear, LEAVE_CAPACITY_STATES, monthCapacityChip } from '../lib/leaveYearGrid'
 import { SPECIAL_LEAVE_SOFT_CAP } from '../lib/leaveRequests'
 import { todayStr } from '../lib/dateRange'
 import { daysBySlotsUsed } from '../lib/plannerCalendar'
@@ -107,6 +107,8 @@ export default function SpecialPlannerOverview({
     return (
       <PlannerRequestPanel
         eyebrow="Special leave · Overview"
+        // The legend on the panel's own label row (every planner view).
+        aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request special leave"
         onAction={() => setRequestOpen(true)}
@@ -130,10 +132,7 @@ export default function SpecialPlannerOverview({
           it remains on desktop for everyone. ── */}
       {!isAdmin && (
         <div data-testid="special-month-finder" className="lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
-            <SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />
-          </div>
+          <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
 
           {/* Above the months, not beside the title: it changes what every
               tile below counts, so it reads as the heading for the list. */}
@@ -173,10 +172,7 @@ export default function SpecialPlannerOverview({
       )}
 
       <div className={isAdmin ? '' : 'hidden lg:block'}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
-        <SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />
-      </div>
+      <h2 className="font-display text-lg font-semibold text-ink">Special Leave Planner</h2>
 
       {/* Mobile (<lg, admins only — doctors get the finder above): stacked,
           rail first so the request panel and the selected month's detail
@@ -248,8 +244,8 @@ function SpecialMonthTile({ month, categoryKey, onOpen }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="font-display text-sm font-semibold text-ink">{month.label}</span>
-          <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${month.worstState.tint} ${month.worstState.text}`}>
-            {chipLabelForMonth(month)}
+          <span data-testid="month-capacity-chip" className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${chipForMonth(month).state.tint} ${chipForMonth(month).state.text}`}>
+            {chipForMonth(month).label}
           </span>
         </div>
         <div className="mt-2 flex gap-[2px]">
@@ -268,16 +264,15 @@ function SpecialMonthTile({ month, categoryKey, onOpen }) {
   )
 }
 
-// The chip names the month's worst day in plain words, as the Annual
-// planner's does — with one state Annual can't reach: special leave has no
-// enforced cap, so a day CAN go past the 3-doctor guideline, and "No
-// capacity" would understate a day that is already over it.
-function chipLabelForMonth(month) {
-  if (month.markers.some(d => d.count > SPECIAL_LEAVE_SOFT_CAP)) return 'Capacity exceeded'
-  if (month.worstState.key === 'at_capacity') return 'No capacity'
-  if (month.worstState.key === 'near_capacity') return 'Near capacity'
-  if (month.worstState.key === 'limited') return 'Limited capacity'
-  return month.worstState.label // "Available"
+// The chip says how much of the month is still open, as the Annual
+// planner's does (monthCapacityChip), with one state Annual can't reach:
+// special leave has no enforced cap, so a day CAN go past the 3-doctor
+// guideline, and that is said first.
+function chipForMonth(month) {
+  if (month.markers.some(d => d.count > SPECIAL_LEAVE_SOFT_CAP)) {
+    return { label: 'Capacity exceeded', state: LEAVE_CAPACITY_STATES.find(s => s.key === 'at_capacity') }
+  }
+  return monthCapacityChip(month.markers)
 }
 
 // Same trigger the Annual planner uses, and the same single entry point to

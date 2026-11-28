@@ -7,7 +7,7 @@ import LeaveRequestForm from './LeaveRequestForm'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import SectionBar from './SectionBar'
-import { monthsForYear, LEAVE_CAPACITY_STATES, LEAVE_CAPACITY_COLUMNS, totalLeaveSlotsForDate } from '../lib/leaveYearGrid'
+import { monthsForYear, LEAVE_CAPACITY_STATES, LEAVE_CAPACITY_COLUMNS, totalLeaveSlotsForDate, monthCapacityChip } from '../lib/leaveYearGrid'
 import { resolveLeaveCapacityColumn } from '../lib/internRotations'
 import { annualDaysInRange, pendingRequestCountInRange } from '../lib/leaveDashboard'
 import {
@@ -152,6 +152,9 @@ export default function AnnualPlannerOverview({
     return (
       <PlannerRequestPanel
         eyebrow="Annual leave · Overview"
+        // The legend in one place on every planner view: the panel's own
+        // label row, beside what it explains.
+        aside={<AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />}
         stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
         actionLabel="Request annual leave"
         onAction={() => setRequestOpen(true)}
@@ -179,10 +182,7 @@ export default function AnnualPlannerOverview({
           on desktop for everyone, where there's room for it. */}
       {!isAdmin && (
         <div className="lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
-            <AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />
-          </div>
+          <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
 
           {/* Above the months, not beside the title: it changes what every
               tile below means, so it reads as the heading for the list. */}
@@ -228,10 +228,7 @@ export default function AnnualPlannerOverview({
 
       <div className={isAdmin ? '' : 'hidden lg:block'}>
       {/* ── Toolbar ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
-        <AnnualLegendTrigger ruleHintIntro={ruleHintIntro} ruleHintBullets={ruleHintBullets} />
-      </div>
+      <h2 className="font-display text-lg font-semibold text-ink">Annual Leave Planner</h2>
 
       {/* ── Main workspace: 3x4 month grid + sticky rail ── */}
       {/* Mobile (<lg, admins only — doctors get the finder above): stacked,
@@ -324,7 +321,7 @@ function AnnualLegendTrigger({ ruleHintIntro, ruleHintBullets }) {
 // requiring anyone to count or decode individual day cells first. Tapping
 // opens the month workspace directly.
 function CategoryMonthTile({ month, onOpen }) {
-  const chipLabel = chipLabelForMonth(month.worstState)
+  const chip = monthCapacityChip(month.markers)
   return (
     <button
       type="button"
@@ -334,8 +331,8 @@ function CategoryMonthTile({ month, onOpen }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="font-display text-sm font-semibold text-ink">{month.label}</span>
-          <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${month.worstState.tint} ${month.worstState.text}`}>
-            {chipLabel}
+          <span data-testid="month-capacity-chip" className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${chip.state.tint} ${chip.state.text}`}>
+            {chip.label}
           </span>
         </div>
         <div className="mt-2 flex gap-[2px]">
@@ -351,16 +348,6 @@ function CategoryMonthTile({ month, onOpen }) {
       <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" />
     </button>
   )
-}
-
-// The chip names the month's worst day in plain words — "Limited
-// capacity", "No capacity" — without a day count: how many days reach a
-// state is what the heat strip and the month view are for, and the count
-// read as a figure to be reconciled rather than a signal.
-function chipLabelForMonth(worstState) {
-  if (worstState.key === 'limited') return 'Limited capacity'
-  if (worstState.key === 'at_capacity') return 'No capacity'
-  return worstState.label
 }
 
 // One month's compact overview: title, a quiet one-line summary, and a
@@ -391,8 +378,8 @@ function MonthCard({ month, isSelected, onSelect, isAdmin }) {
       {isAdmin ? (
         <p className="mt-0.5 text-xs text-ink-muted">{month.summaryLine}</p>
       ) : (
-        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${month.worstState.tint} ${month.worstState.text}`}>
-          {chipLabelForMonth(month.worstState)}
+        <span data-testid="month-capacity-chip" className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${monthCapacityChip(month.markers).state.tint} ${monthCapacityChip(month.markers).state.text}`}>
+          {monthCapacityChip(month.markers).label}
         </span>
       )}
 

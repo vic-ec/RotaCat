@@ -216,7 +216,6 @@ export default function MonthWorkspace({
           <PlannerToolbar
             onBack={onBack}
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search name…', desktopOnly: true }}
-            legend={legendSheet}
             middle={<CapacityKey />}
           />
         </div>
@@ -234,6 +233,7 @@ export default function MonthWorkspace({
 
         <div className={`order-2 lg:order-none ${PANEL_RAIL}`}>
           <YourLeaveCard
+            legend={legendSheet}
             profile={profile}
             year={year}
             month={month}
@@ -311,7 +311,7 @@ function CapacityKey() {
 // — a note below makes that explicit whenever an override is active, and it
 // resets on every month change so a stale "previewing OT" state can't
 // silently follow the viewer around.
-function YourLeaveCard({ profile, year, month, onMonthChange, maxByColumnKey, maxFullTime, countByColumnPerDate, rotationsByDoctorId, monthBuckets, onRequestLeave }) {
+function YourLeaveCard({ legend = null, profile, year, month, onMonthChange, maxByColumnKey, maxFullTime, countByColumnPerDate, rotationsByDoctorId, monthBuckets, onRequestLeave }) {
   const monthStartDate = `${year}-${String(month).padStart(2, '0')}-01`
   const myColumnKey = resolveLeaveCapacityColumn({ category: profile?.category, contractType: profile?.contract_type, profileId: profile?.id, date: monthStartDate, rotationsByDoctorId })
   const myColumnDef = LEAVE_CAPACITY_COLUMNS.find(c => c.key === myColumnKey)
@@ -328,6 +328,8 @@ function YourLeaveCard({ profile, year, month, onMonthChange, maxByColumnKey, ma
   return (
     <PlannerRequestPanel
       eyebrow="Annual leave · Month"
+      // The legend on the panel's own label row (every planner view).
+      aside={legend}
       stepper={<DateStepper unit="month" year={year} month={month} onChange={onMonthChange} showToday={false} centered />}
       headline={stat && state && (
         <PanelReading

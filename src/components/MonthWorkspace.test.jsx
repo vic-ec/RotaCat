@@ -248,7 +248,9 @@ describe('MonthWorkspace', () => {
       // it: only the desktop grid prints names for a search to narrow.
       expect(toolbar.getByRole('searchbox', { name: 'Search name' }).closest('div.lg\\:block')).not.toBeNull()
       expect(toolbar.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
-      expect(toolbar.getByRole('button', { name: 'Legend' })).toHaveClass('btn-utility', 'h-[30px]', 'w-[30px]')
+      // The legend sits on the request panel's label row, not in the toolbar.
+      expect(toolbar.queryByRole('button', { name: 'Legend' })).not.toBeInTheDocument()
+      expect(within(screen.getAllByTestId('planner-request-panel')[0]).getByRole('button', { name: 'Legend' })).toHaveClass('btn-utility', 'h-[30px]', 'w-[30px]')
       expect(toolbar.getByTestId('capacity-key')).toHaveTextContent('0 used')
       expect(toolbar.getByTestId('capacity-key')).toHaveTextContent('3+ used')
       // The month stepper is not up here: it is the panel's.

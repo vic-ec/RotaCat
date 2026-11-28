@@ -149,7 +149,6 @@ export default function SpecialMonthWorkspace({
           <PlannerToolbar
             onBack={onBack}
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search name…', desktopOnly: true }}
-            legend={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />}
             middle={<GuidelineKey />}
           />
         </div>
@@ -170,6 +169,8 @@ export default function SpecialMonthWorkspace({
         <div className={`order-2 lg:order-none ${PANEL_RAIL}`}>
           <PlannerRequestPanel
             eyebrow="Special leave · Month"
+            // The legend on the panel's own label row (every planner view).
+            aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} />}
             stepper={<DateStepper unit="month" year={year} month={month} onChange={onMonthChange} showToday={false} centered />}
             capacityBar={<CapacityBar buckets={monthBuckets} labels={specialCapacityBarLabels()} max={SPECIAL_LEAVE_SOFT_CAP} />}
             actionLabel="Request special leave"

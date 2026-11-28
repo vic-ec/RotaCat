@@ -318,6 +318,25 @@ describe('LeaveAuditReport — By month', () => {
     expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
   })
 
+  it('has no Today button; the Legend icon sits between the year and the view switch', async () => {
+    render(<LeaveAuditReport />, { url: '/' })
+    await screen.findByTestId('all-leave-by-month')
+    expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
+    const legend = screen.getByRole('button', { name: 'Legend' })
+    const byType = screen.getByRole('button', { name: 'By leave type' })
+    expect(legend.compareDocumentPosition(byType) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a leave in the month breakdown opens its Leave details', async () => {
+    render(<LeaveAuditReport />, { url: '/' })
+    await screen.findByTestId('all-leave-by-month')
+    const march = [...rowFor('Ada Zephyr').querySelectorAll('[data-testid="month-cell"]')][2]
+    fireEvent.click(march)
+    const dialog = screen.getByRole('dialog', { name: 'March 2026, Ada Zephyr' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /Annual leave, .*Leave details/ }))
+    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
+  })
+
   it('a tap selects a doctor\'s row; a second tap clears it', async () => {
     render(<LeaveAuditReport />, { url: '/' })
     await screen.findByTestId('all-leave-by-month')
@@ -336,6 +355,9 @@ describe('LeaveAuditReport — By month', () => {
     expect(within(rowFor('Ada Zephyr')).getByText('Long')).toBeInTheDocument()
     expect(within(rowFor('Bo Adams')).getByText('None since joining')).toBeInTheDocument()
     expect(within(rowFor('Bo Adams')).queryByText('Long')).not.toBeInTheDocument()
+    // The key is behind the Legend icon in the toolbar.
+    expect(screen.queryByTestId('by-month-legend')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Legend' }))
     expect(screen.getByTestId('by-month-legend').textContent).toMatch(/Annual.*Sick.*Pending.*Today.*More than 120 days/s)
   })
 

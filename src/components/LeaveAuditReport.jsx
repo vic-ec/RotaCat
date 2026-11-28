@@ -5,7 +5,8 @@ import ExpandAllButton from './ExpandAllButton'
 import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, CalendarX2, Shapes } from 'lucide-react'
+import { ArrowUpDown, CalendarX2, List, Shapes } from 'lucide-react'
+import LegendSheet from './LegendSheet'
 import RowActionIcon from './RowActionIcon'
 import CancelLeaveModal from './CancelLeaveModal'
 import LeaveBlockDetail from './LeaveBlockDetail'
@@ -434,7 +435,16 @@ export default function LeaveAuditReport({ leading = null }) {
           )}
         </div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-2">
-          <DateStepper unit="year" year={year} onChange={y => setParam('lyear', y)} nowrap />
+          <DateStepper unit="year" year={year} onChange={y => setParam('lyear', y)} nowrap showToday={false} />
+          {/* The key behind one icon (both views), as the planners keep theirs. */}
+          <LegendSheet
+            title="Legend"
+            trigger={onClick => (
+              <button type="button" onClick={onClick} aria-label="Legend" title="Legend" className="btn-utility h-[30px] w-[30px] flex-shrink-0 p-0"><List className="h-4 w-4" /></button>
+            )}
+          >
+            <ByMonthLegend longBreakDays={longBreakDays} />
+          </LegendSheet>
           <ViewToggle view={view} onChange={key => setParam('by', key)} options={VIEW_OPTIONS} labelFrom="xl" />
         </div>
       </div>
@@ -489,7 +499,6 @@ export default function LeaveAuditReport({ leading = null }) {
                 requestsByProfile={requestsByProfile}
                 onOpenRequest={(request, rect) => setDetail(d => (d?.request.id === request.id ? null : { request, rect }))}
               />
-              <ByMonthLegend longBreakDays={longBreakDays} />
             </>
           )}
           {!byMonth && (

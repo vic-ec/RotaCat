@@ -29,6 +29,7 @@ vi.mock('../components/LateArrivalModal', () => ({ default: ({ option, profileId
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    rpc() { return Promise.resolve({ data: [], error: null }) },
     from(table) {
       let method = null
       const builder = {
@@ -145,7 +146,7 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('button', { name: 'Log late arrival' })).not.toBeInTheDocument()
   })
 
-  it('doctor: lists the week ahead as rows — date cell, shift and hour, co-workers, time chip', async () => {
+  it('doctor: lists the week ahead as rows — date cell, shift and hour, co-workers, no time chip', async () => {
     mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
     const today = todayStr()
     mockResponses['roster_entries:select'] = {
@@ -161,8 +162,48 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('Day shift')).toBeInTheDocument()
     expect(screen.getByText('with Landes')).toBeInTheDocument()
-    expect(screen.getByText('08–18')).toHaveClass('chip-mint')
-    expect(screen.getByText('22–08')).toHaveClass('chip-night')
+    // The shift's label already says its hours; no second time chip.
+    expect(screen.queryByText('08–18')).not.toBeInTheDocument()
+    expect(screen.queryByText('22–08')).not.toBeInTheDocument()
+    // No consultant rostered: no on-call line.
+    expect(screen.queryByTestId('upcoming-on-call')).not.toBeInTheDocument()
+  })
+
+  it('doctor: each shift shows the consultant on call; the name opens the contact menu', async () => {
+    mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
+    const today = todayStr()
+    mockResponses['roster_entries:select'] = {
+      data: [
+        { date: today, roster_month_id: 'rm-1', profile_id: 'doctor-1', consultant_profile_id: 'cons-1', consultant: { name: 'Philip', surname: 'Cloete', phone: '0821234567', email_verified: true }, shift_type: { code: 'WD_08', label: 'Day shift', start_time: '08:00:00', end_time: '18:00:00', day_type: 'weekday', is_night_shift: false } },
+      ],
+      error: null,
+    }
+    renderDashboard()
+    const line = await screen.findByTestId('upcoming-on-call')
+    expect(within(line).getByRole('img', { name: 'Consultant on call' })).toBeInTheDocument()
+    const name = within(line).getByRole('button', { name: /Philip Cloete, consultant on call/ })
+    expect(name).toHaveAttribute('aria-haspopup', 'menu')
+    // The name is not inside the row's roster link.
+    expect(name.closest('a')).toBeNull()
+    await userEvent.click(name)
+    expect(await screen.findByTestId('contact-menu')).toBeInTheDocument()
+    await userEvent.click(name)
+    expect(screen.queryByTestId('contact-menu')).not.toBeInTheDocument()
+  })
+
+  it('doctor: on their own on-call day the line says "You", with no menu', async () => {
+    mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
+    const today = todayStr()
+    mockResponses['roster_entries:select'] = {
+      data: [
+        { date: today, profile_id: 'doctor-1', consultant_profile_id: 'doctor-1', consultant: { name: 'Jane', surname: 'Doe', phone: null, email_verified: false }, shift_type: { code: 'WD_08', label: 'Day shift', start_time: '08:00:00', end_time: '18:00:00', day_type: 'weekday', is_night_shift: false } },
+      ],
+      error: null,
+    }
+    renderDashboard()
+    const line = await screen.findByTestId('upcoming-on-call')
+    expect(within(line).getByText('You')).toBeInTheDocument()
+    expect(within(line).queryByRole('button')).toBeNull()
   })
 
   it('doctor: a shift row opens the roster on its day; locums are in brackets; the time has no hour suffix', async () => {
@@ -357,7 +398,6 @@ describe('DashboardPage', () => {
     renderDashboard()
 
     expect(await screen.findByText('Day shift')).toBeInTheDocument()
-    expect(screen.getByText('08–18')).toBeInTheDocument()
     expect(screen.queryByText('Annual leave balance')).not.toBeInTheDocument()
     expect(screen.queryByText('Request leave')).not.toBeInTheDocument()
     expect(eqCalls).toContainEqual(['roster_entries', 'profile_id', 'locum-1'])

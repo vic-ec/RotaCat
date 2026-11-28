@@ -6,6 +6,7 @@ import MonthSummary from './annual/MonthSummary'
 import LeaveRequestForm from './LeaveRequestForm'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import SectionBar from './SectionBar'
 import { monthsForYear, LEAVE_CAPACITY_STATES, LEAVE_CAPACITY_COLUMNS, totalLeaveSlotsForDate } from '../lib/leaveYearGrid'
 import { resolveLeaveCapacityColumn } from '../lib/internRotations'
 import { annualDaysInRange, pendingRequestCountInRange } from '../lib/leaveDashboard'
@@ -43,6 +44,10 @@ export default function AnnualPlannerOverview({
 }) {
   const { isAdmin } = useAuth()
   const [requestOpen, setRequestOpen] = useState(false)
+  // The doctor's month list: Coming months open, Previous months folded
+  // (a section bar each, with a chevron); the current month has none.
+  const [foldedMonths, setFoldedMonths] = useState({ coming: false, previous: true })
+  const toggleMonths = key => setFoldedMonths(f => ({ ...f, [key]: !f[key] }))
   const today = todayStr()
   const currentMonth = Number(today.slice(5, 7))
   const todayYear = Number(today.slice(0, 4))
@@ -199,8 +204,8 @@ export default function AnnualPlannerOverview({
 
           {comingMonthCards.length > 0 && (
             <div className="mt-4">
-              <p className="sheen-divider">Coming months</p>
-              <div className="mt-2 space-y-2">
+              <SectionBar label="Coming months" count={comingMonthCards.length} collapsed={foldedMonths.coming} onToggle={() => toggleMonths('coming')} />
+              <div className={`mt-2 space-y-2 ${foldedMonths.coming ? 'hidden' : ''}`}>
                 {comingMonthCards.map(m => (
                   <CategoryMonthTile key={m.month} month={m} onOpen={() => onOpenWorkspace(m.month)} />
                 ))}
@@ -210,8 +215,8 @@ export default function AnnualPlannerOverview({
 
           {previousMonthCards.length > 0 && (
             <div className="mt-4">
-              <p className="sheen-divider">Previous months</p>
-              <div className="mt-2 space-y-2">
+              <SectionBar label="Previous months" count={previousMonthCards.length} collapsed={foldedMonths.previous} onToggle={() => toggleMonths('previous')} />
+              <div className={`mt-2 space-y-2 ${foldedMonths.previous ? 'hidden' : ''}`}>
                 {previousMonthCards.map(m => (
                   <CategoryMonthTile key={m.month} month={m} onOpen={() => onOpenWorkspace(m.month)} />
                 ))}

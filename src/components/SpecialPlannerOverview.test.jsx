@@ -180,12 +180,12 @@ describe('SpecialPlannerOverview', () => {
       const finder = tiles()
       expect(within(finder.getByText('Current month').closest('div')).getByText('August')).toBeInTheDocument()
 
-      const coming = finder.getByText('Coming months').closest('div')
+      const coming = finder.getByText('Coming months').closest('.mt-4')
       expect(within(coming).getByText('September')).toBeInTheDocument()
       expect(within(coming).getByText('December')).toBeInTheDocument()
       expect(within(coming).queryByText('August')).not.toBeInTheDocument()
 
-      const previous = finder.getByText('Previous months').closest('div')
+      const previous = finder.getByText('Previous months').closest('.mt-4')
       expect(within(previous).getByText('January')).toBeInTheDocument()
       expect(within(previous).getByText('July')).toBeInTheDocument()
     })

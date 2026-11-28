@@ -111,7 +111,9 @@ describe('SpecialMonthWorkspace', () => {
       renderWorkspace({ onBack })
       const toolbar = within(screen.getByTestId('planner-toolbar'))
       expect(toolbar.getAllByRole('button', { name: 'Overview' })).toHaveLength(1)
-      expect(toolbar.getAllByRole('button', { name: 'Legend' })).toHaveLength(1)
+      // The legend sits on the request panel's label row, not in the toolbar.
+      expect(toolbar.queryByRole('button', { name: 'Legend' })).not.toBeInTheDocument()
+      expect(within(screen.getAllByTestId('planner-request-panel')[0]).getAllByRole('button', { name: 'Legend' })).toHaveLength(1)
       expect(screen.getByTestId('guideline-key')).toHaveTextContent('0 on leave')
       expect(screen.getByTestId('guideline-key')).toHaveTextContent('3+ on leave')
       // No phone search icon beside it: only the desktop grid prints the

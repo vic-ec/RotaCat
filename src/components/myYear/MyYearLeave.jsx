@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Calendar, ChevronDown, NotebookTabs, FileText } from 'lucide-react'
 import { useDismissablePopover } from '../../lib/useDismissablePopover'
+import { ActionSheet } from '../ActionSheet'
 import { formatWeekdayDateShort } from '../../lib/dateRange'
 import Tag from '../Tag'
 import LeaveCodeBox from './LeaveCodeBox'
@@ -37,9 +38,37 @@ function rowActions(r, { isAdmin, rosterTo }) {
   }
 }
 
-// "3 shifts affected" opens a list of the shifts: day, times, and who (if
-// anyone) covered it, each linking to that shift on the roster. One shift
-// needs no list — its times are the cell.
+// The shifts behind "3 shifts affected": day, times, and who (if anyone)
+// covered it, each linking to that shift on the roster. Shown in a popover
+// from the desktop table and in a bottom sheet from a phone row.
+function ShiftLines({ lines, monthIds, profileId }) {
+  return (
+    <ul className="divide-y divide-slate-line" data-testid="affected-shifts">
+      {lines.map(l => {
+        const to = rosterLinkForDate(monthIds, l.date, { entry: l.entryId, doctor: profileId, mark: true })
+        const body = (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-ink">{formatWeekdayDateShort(l.date).replace(/ \d{4}$/, '')} · {l.time}</span>
+              <span className={`block text-xs ${l.note === 'Not covered' ? 'font-medium text-ink' : 'text-ink-muted'}`}>{l.note}</span>
+            </span>
+            {to && <span className="text-xs font-medium text-accent">Roster ›</span>}
+          </>
+        )
+        return (
+          <li key={l.entryId}>
+            {to
+              ? <Link to={to} className="flex min-h-[44px] items-center gap-3 rounded px-2.5 py-2 hover:bg-canvas-sunken md:min-h-0">{body}</Link>
+              : <span className="flex items-center gap-3 px-2.5 py-2">{body}</span>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// Desktop: "3 shifts affected" opens the list in a popover. One shift needs
+// no list — its times are the cell.
 function AffectedShifts({ label, lines, monthIds, profileId }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -66,27 +95,7 @@ function AffectedShifts({ label, lines, monthIds, profileId }) {
       </button>
       {open && (
         <div ref={ref} role="dialog" aria-label="Shifts affected" className="absolute left-0 top-full z-30 mt-1 w-80 rounded-lg border border-edge bg-canvas-raised p-1 shadow-raised">
-          <ul className="divide-y divide-slate-line" data-testid="affected-shifts">
-            {lines.map(l => {
-              const to = rosterLinkForDate(monthIds, l.date, { entry: l.entryId, doctor: profileId, mark: true })
-              const body = (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-ink">{formatWeekdayDateShort(l.date).replace(/ \d{4}$/, '')} · {l.time}</span>
-                    <span className={`block text-xs ${l.note === 'Not covered' ? 'font-medium text-ink' : 'text-ink-muted'}`}>{l.note}</span>
-                  </span>
-                  {to && <span className="text-xs font-medium text-accent">Roster ›</span>}
-                </>
-              )
-              return (
-                <li key={l.entryId}>
-                  {to
-                    ? <Link to={to} className="flex items-center gap-3 rounded px-2.5 py-2 hover:bg-canvas-sunken">{body}</Link>
-                    : <span className="flex items-center gap-3 px-2.5 py-2">{body}</span>}
-                </li>
-              )
-            })}
-          </ul>
+          <ShiftLines lines={lines} monthIds={monthIds} profileId={profileId} />
         </div>
       )}
     </span>
@@ -127,6 +136,8 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
   const [showAll, setShowAll] = useState(Boolean(focusId))
   const [q, setQ] = useState('')
   const [facets, setFacets] = useState(EMPTY)
+  // Phone: the request whose shifts are open in the bottom sheet.
+  const [shiftsFor, setShiftsFor] = useState(null)
   useEffect(() => {
     if (!focusId) return
     const el = [...document.querySelectorAll(`[data-request-id="${focusId}"]`)].find(n => n.offsetParent !== null) || document.querySelector(`[data-request-id="${focusId}"]`)
@@ -198,6 +209,13 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
         {leading}
         {controls}
       </div>
+      {shiftsFor && (
+        <ActionSheet title={`${shiftsFor.label} · ${shiftsFor.dates}`} onClose={() => setShiftsFor(null)}>
+          <div className="px-1 pb-1">
+            <ShiftLines lines={shiftsFor.lines} monthIds={data.monthIds} profileId={profileId} />
+          </div>
+        </ActionSheet>
+      )}
       <FloatingActionMenu
         search={{ value: q, onChange: setQ, placeholder: 'Search type, month or status' }}
         filter={{ groups: filterGroups, active, onClearAll: clearAll, sheetTitle: 'Filters' }}
@@ -264,6 +282,7 @@ export default function MyYearLeave({ rows, data, profileId, today, isAdmin = fa
                   dates={item.dates}
                   days={item.days}
                   detail={item.cover && item.cover !== '—' ? item.cover : ''}
+                  onDetail={item.lines.length > 1 ? () => setShiftsFor(item) : null}
                   rosterTo={item.rosterTo}
                   open={item.open}
                   focused={focusId === item.request.id}

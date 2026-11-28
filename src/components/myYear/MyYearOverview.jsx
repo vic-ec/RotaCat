@@ -5,10 +5,11 @@ import { useIsDesktop } from '../../lib/useIsDesktop'
 import { formatWeekdayDate, formatShortDateRange, todayStr } from '../../lib/dateRange'
 import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
 import { leaveDayCountLabel } from '../../lib/leaveCard'
-import { coverKind, shiftStartLabel } from '../../lib/myYear'
+import { coverKind } from '../../lib/myYear'
 import { rosterLinkForDate } from '../../lib/myYearData'
 import { leaveDestination } from '../../lib/myYearLinks'
-import LeaveCodeBox from './LeaveCodeBox'
+import { LeaveTypePill } from '../LeaveTypeIcon'
+import { shortWeekdayDate } from '../../lib/whosAway'
 import YearGlance from './YearGlance'
 import { ActionSheet } from '../ActionSheet'
 import { plural } from '../../lib/text'
@@ -84,127 +85,106 @@ export function BreaksCard({ breaks, year, longBreakDays }) {
 
 const COVER_LINE = { not_covered: 'Shift not covered', open_locum: 'Open locum slot' }
 
-const linkClass = 'inline-flex min-h-[44px] items-center text-sm font-medium text-accent hover:text-accent-dark md:min-h-0 md:pt-1'
+const linkClass = 'inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-medium text-accent hover:text-accent-dark md:min-h-0'
+const chipBase = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold'
 
-// What the selected day is about: its leave or its rostered shift (both
-// only when both are on record), each with its own link directly under it. On a phone
-// the same columns stack as lines with the link at the right.
-function DayDetails({ day, data, profileId, isAdmin, own = false, compact = false }) {
+// What a day holds, as the Today panel and the desktop day row show it:
+// only what's on (the shift as a teal chip, the leave as its coloured
+// chip; both only when both are on record, e.g. rostered then sick), or
+// "Off". One link: the leave's (planner, request) or the roster's.
+function useDayFacts(day, { data, profileId, isAdmin, own }) {
   const teamLeaveFits = useIsDesktop(1024)
   const { leave, shift } = day
   const cameOff = shift && (shift.vacated_profile_id === profileId || (shift.profile_id === profileId && leave))
   const kind = cameOff ? coverKind(shift, profileId) : null
   const coverName = kind === 'colleague'
-    ? (data.names[shift.profile_id] || 'A colleague')
-    : kind === 'locum' ? (String(shift.locum_name || '').trim() || data.names[shift.profile_id] || 'Locum') : null
+    ? (data.names[shift.profile_id] || 'a colleague')
+    : kind === 'locum' ? (String(shift.locum_name || '').trim() || data.names[shift.profile_id] || 'a locum') : null
   const published = data.publishedMonths.has(day.date.slice(0, 7))
+  // The shift type's label already says its times ("Weekend 08:00–20:00").
   const shiftLabel = shift?.shift_types?.label || shift?.shift_types?.code || 'Shift'
-  const shiftStart = shift ? shiftStartLabel(shift.start_time_override || shift.shift_types?.start_time) : ''
-  // A shift type's label is often its start time already.
-  const shiftText = shift
-    ? (shiftLabel.includes(shiftStart) ? shiftLabel : `${shiftLabel} · ${shiftStart}`)
-    : day.onCall ? 'On call' : published ? 'No shift' : 'No published roster'
-  const shiftSub = kind ? `Cover: ${COVER_LINE[kind] || coverName}`
-    : shift && day.onCall ? 'On call' : ''
   const rosterTo = rosterLinkForDate(data.monthIds, day.date, shift ? { entry: shift.id, mark: true } : { doctor: profileId, mark: true })
-  // Admins open the leave on Team Leave's Matrix (their row, that period);
-  // the Matrix needs a wide screen, and doctors don't have Team Leave, so
-  // everyone else gets the planner (or the pending request).
-  // The request itself where it is shown (see leaveDestination): Team
-  // Leave for an admin on a wide screen; a planner month, My Requests or
-  // the Leave tab otherwise; nothing for rejected or cancelled leave.
   const dest = leave && leaveDestination(leave, { isAdmin, own, wide: teamLeaveFits, profileId, teamLeave: true })
-  const leaveTo = dest && { to: dest.to, label: `Open in ${dest.label} ›`, short: `${dest.label} ›` }
+  const link = dest ? { to: dest.to, label: `${dest.label} ›`, aria: `Open in ${dest.label}` }
+    : rosterTo ? { to: rosterTo, label: 'Roster ›', aria: 'Open this day on the roster' } : null
   const capturedBy = leave?.submitted_by && leave.submitted_by !== leave.profile_id ? data.names[leave.submitted_by] : null
+  const coverText = kind ? (COVER_LINE[kind] ? COVER_LINE[kind].toLowerCase() : `covered by ${coverName}`) : ''
+  return { leave, shift, shiftLabel, published, link, capturedBy, coverText }
+}
 
-  // One or the other, as a person on leave isn't rostered and vice versa:
-  // leave alone, the shift alone, or both only when both are on record (a
-  // rostered shift they came off, e.g. sick). Neither: one line saying so.
-  const offLine = {
-    key: 'off',
-    label: 'Day',
-    value: day.onCall ? 'On call' : published ? 'Off' : 'No leave',
-    sub: day.onCall ? 'No leave or rostered shift' : published ? 'No leave and no rostered shift' : 'No published roster for this month yet',
-    link: rosterTo ? { to: rosterTo, label: 'Open this day on the roster ›', short: 'Roster ›' } : null,
-  }
-  const allColumns = [
-    {
-      key: 'leave',
-      label: 'Leave',
-      value: leave ? (
-        <span className="flex items-center gap-2"><LeaveCodeBox leaveType={leave.leave_type} />{LEAVE_TYPE_LABELS[leave.leave_type] || 'Leave'}</span>
-      ) : 'Not on leave',
-      // Who put it on record only when it wasn't the doctor (an admin
-      // capturing it for them); "by the doctor" said nothing.
-      sub: leave ? `${formatShortDateRange(leave.date_from, leave.date_to)} · ${leaveDayCountLabel(leave)}${capturedBy ? ` · captured by ${capturedBy}` : ''}` : '',
-      link: leaveTo,
-    },
-    {
-      key: 'shift',
-      label: 'Rostered shift',
-      value: shiftText,
-      sub: shiftSub,
-      link: rosterTo ? { to: rosterTo, label: 'Open this day on the roster ›', short: 'Roster ›' } : null,
-    },
-  ]
-  const columns = leave && shift ? allColumns
-    : leave ? allColumns.filter(c => c.key === 'leave')
-      : shift ? allColumns.filter(c => c.key === 'shift')
-        : [offLine]
-
-  if (compact) {
-    return (
-      <dl className="mt-1 divide-y divide-slate-line text-sm">
-        {columns.map(col => (
-          <div key={col.key} data-testid={`day-${col.key}`} className="flex items-center justify-between gap-3 py-1.5">
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-ink-muted">{col.label}</dt>
-              <dd className="mt-0.5 font-semibold text-ink">{col.value}</dd>
-              {col.sub && <dd className="text-xs text-ink-muted">{col.sub}</dd>}
-            </div>
-            {col.link && <Link to={col.link.to} aria-label={col.link.label.replace(' ›', '')} className={`${linkClass} flex-shrink-0`}>{col.link.short}</Link>}
-          </div>
-        ))}
-      </dl>
-    )
-  }
+function DayWhat({ day, facts }) {
+  const { leave, shift, shiftLabel, published, capturedBy, coverText } = facts
   return (
-    // Always three tracks, so each column stays put from day to day.
-    <dl className="mt-2 grid grid-cols-2 gap-4 text-sm">
-      {columns.map(col => (
-        <div key={col.key} data-testid={`day-${col.key}`} className="min-w-0">
-          <dt className="text-xs font-medium text-ink-muted">{col.label}</dt>
-          <dd className="mt-0.5 font-semibold text-ink">{col.value}</dd>
-          {col.sub && <dd className="text-xs text-ink-muted">{col.sub}</dd>}
-          {col.link && <dd><Link to={col.link.to} className={linkClass}>{col.link.label}</Link></dd>}
-        </div>
-      ))}
-    </dl>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      {leave && (
+        <span data-testid="day-leave" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <LeaveTypePill leaveType={leave.leave_type} className="text-[12px]" />
+          <span className="font-semibold text-ink">{LEAVE_TYPE_LABELS[leave.leave_type] || 'Leave'}</span>
+          <span className="text-xs text-ink-muted">
+            {shift ? `off ${shiftLabel}${coverText ? ` · ${coverText}` : ''}` : `${formatShortDateRange(leave.date_from, leave.date_to)} · ${leaveDayCountLabel(leave)}`}
+            {capturedBy ? ` · captured by ${capturedBy}` : ''}
+          </span>
+        </span>
+      )}
+      {!leave && shift && (
+        <span data-testid="day-shift" className={`${chipBase} border-accent/35 bg-accent-tint text-accent-dark`}>{shiftLabel}{day.onCall ? ' · on call' : ''}</span>
+      )}
+      {!leave && !shift && (
+        <span data-testid="day-off" className="font-semibold text-ink-light">{day.onCall ? 'On call' : published ? 'Off' : 'No published roster yet'}</span>
+      )}
+      {day.holidayName && <span className="text-xs text-ink-light">Public holiday · {day.holidayName}</span>}
+    </span>
   )
 }
 
-// The selected day, in a card under the grid.
-function SelectedDayCard({ day, data, profileId, isAdmin, own, compact, onClose }) {
+// The Today panel (a phone): "Today · Sat 28 Nov" with the link on that
+// same row, and under it what the day holds. Also a tapped day's sheet
+// body (no heading of its own there: the sheet's title is the date).
+function DayCard({ day, data, profileId, isAdmin, own, heading = true }) {
+  const facts = useDayFacts(day, { data, profileId, isAdmin, own })
+  const isToday = day.date === todayStr()
+  const link = facts.link && <Link to={facts.link.to} aria-label={facts.link.aria} className={`${linkClass} flex-shrink-0`}>{facts.link.label}</Link>
+  return (
+    <div className={heading ? 'card mb-2 px-3.5 py-2.5' : ''} data-testid={heading ? 'selected-day-card' : undefined}>
+      {heading ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-sm">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isToday ? 'Today' : 'Selected'}</span>
+            <span className="text-ink-muted"> · </span>
+            <span className="font-display font-semibold text-ink">{shortWeekdayDate(day.date)}</span>
+          </p>
+          {link}
+        </div>
+      ) : (
+        link && <div className="flex justify-end">{link}</div>
+      )}
+      <div className={heading ? 'mt-1' : ''}><DayWhat day={day} facts={facts} /></div>
+    </div>
+  )
+}
+
+// The day row (a desktop): one slim line above the grid, today or the day
+// clicked: date · what's on · link (and × back to today).
+function DayRow({ day, data, profileId, isAdmin, own, onClose }) {
+  const facts = useDayFacts(day, { data, profileId, isAdmin, own })
   const isToday = day.date === todayStr()
   return (
-    <div className={`card relative ${compact ? 'mb-2 px-3 py-2' : 'mt-2 px-4 py-3'}`} data-testid="selected-day-card">
-      <p className="pr-8">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{compact && isToday ? 'Today' : 'Selected day'}</span>{' '}
-        <span className={`${compact ? 'block' : ''} font-display text-sm font-semibold text-ink`}>{formatWeekdayDate(day.date)}</span>
-        {!compact && isToday && <span className="ml-2 rounded-full bg-accent px-2 py-px align-[1px] text-[10px] font-bold text-on-fill">Today</span>}
+    <div className="card mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2" data-testid="selected-day-card">
+      <p className="text-sm">
+        <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isToday ? 'Today' : 'Selected'}</span>
+        <span className="text-ink-muted"> · </span>
+        <span className="font-display font-semibold text-ink">{formatWeekdayDate(day.date)}</span>
       </p>
-      {day.holidayName && <p className="mt-0.5 text-xs text-ink-light">Public holiday · {day.holidayName}</p>}
-      <DayDetails day={day} data={data} profileId={profileId} isAdmin={isAdmin} own={own} compact={compact} />
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close selected day"
-          className="btn-close absolute right-2 top-2 h-7 w-7 text-ink-muted"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
+      <span aria-hidden="true" className="hidden h-5 w-px bg-slate-line sm:block" />
+      <DayWhat day={day} facts={facts} />
+      <span className="ml-auto flex items-center gap-3">
+        {facts.link && <Link to={facts.link.to} aria-label={facts.link.aria} className={linkClass}>{facts.link.label}</Link>}
+        {onClose && !isToday && (
+          <button type="button" onClick={onClose} aria-label="Back to today" className="btn-close h-7 w-7 text-ink-muted">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </span>
     </div>
   )
 }
@@ -213,36 +193,27 @@ export default function MyYearOverview({
   year, totals, days, breaks, lieu, holidaysWorked, data, profileId, isAdmin, own = false, showLate = false, selectedDate, onSelectDate,
 }) {
   const isDesktop = useIsDesktop()
-  // A phone: the card above the grid is always today; a day tapped in an
-  // opened month opens in a sheet where it was tapped, so nothing needs a
-  // scroll back up to read. A desktop: the card under the grid is the
-  // selected day.
+  // A phone: the Today panel above the grid; a day tapped in an opened
+  // month opens in a sheet where it was tapped.
   const [sheetDate, setSheetDate] = useState(null)
   const sheetDay = sheetDate ? days.find(d => d.date === sheetDate) : null
+  // Desktop: the day clicked, else today. Phone: today.
+  const todayDay = days.find(d => d.date === todayStr()) || null
   const selected = isDesktop
-    ? (selectedDate ? days.find(d => d.date === selectedDate) : null)
-    : days.find(d => d.date === todayStr()) || null
-  const card = selected && (
-    <SelectedDayCard
-      day={selected}
-      data={data}
-      profileId={profileId}
-      isAdmin={isAdmin}
-      own={own}
-      compact={!isDesktop}
-      onClose={isDesktop ? () => onSelectDate(null) : null}
-    />
-  )
+    ? ((selectedDate && days.find(d => d.date === selectedDate)) || todayDay)
+    : todayDay
   return (
     <div className="space-y-6">
       <TotalsCard totals={totals} holidaysWorked={holidaysWorked} lieuOwed={lieu.owed} />
 
-      {/* The grid takes the full width. The selected day's card opens on
-          today: under the grid on a desktop (a click picks another day),
-          above it on a phone (a day is picked from an opened month). */}
+      {/* The day above the grid: a slim row on a desktop (today, or the
+          day clicked), the Today panel on a phone (a day tapped in an
+          opened month opens in a sheet instead). */}
       <section className="min-w-0">
         <h2 className="mb-2 text-sm font-semibold text-ink">Year at a glance · {year}</h2>
-        {!isDesktop && card}
+        {selected && (isDesktop
+          ? <DayRow day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} onClose={() => onSelectDate(null)} />
+          : <DayCard day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} />)}
         <div className="card p-4">
           <YearGlance
             days={days}
@@ -253,14 +224,12 @@ export default function MyYearOverview({
             showLate={showLate}
           />
         </div>
-        {isDesktop && (card || <p className="mt-2 text-xs text-ink-muted">Select a day to see its details.</p>)}
       </section>
 
       {!isDesktop && sheetDay && (
         <ActionSheet title={formatWeekdayDate(sheetDay.date)} onClose={() => setSheetDate(null)}>
           <div className="px-3 pb-2" data-testid="day-sheet">
-            {sheetDay.holidayName && <p className="text-xs text-ink-light">Public holiday · {sheetDay.holidayName}</p>}
-            <DayDetails day={sheetDay} data={data} profileId={profileId} isAdmin={isAdmin} own={own} compact />
+            <DayCard day={sheetDay} data={data} profileId={profileId} isAdmin={isAdmin} own={own} heading={false} />
           </div>
         </ActionSheet>
       )}

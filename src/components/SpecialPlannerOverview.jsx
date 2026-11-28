@@ -4,6 +4,7 @@ import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
 import LeaveRequestForm from './LeaveRequestForm'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import SectionBar from './SectionBar'
 import SelectMenu from './SelectMenu'
 import { monthsForYear, LEAVE_CAPACITY_STATES } from '../lib/leaveYearGrid'
 import { SPECIAL_LEAVE_SOFT_CAP } from '../lib/leaveRequests'
@@ -40,6 +41,10 @@ export default function SpecialPlannerOverview({
 }) {
   const { isAdmin } = useAuth()
   const [requestOpen, setRequestOpen] = useState(false)
+  // The doctor's month list: Coming months open, Previous months folded
+  // (a section bar each, with a chevron); the current month has none.
+  const [foldedMonths, setFoldedMonths] = useState({ coming: false, previous: true })
+  const toggleMonths = key => setFoldedMonths(f => ({ ...f, [key]: !f[key] }))
   const today = todayStr()
   const todayYear = Number(today.slice(0, 4))
   const currentMonth = Number(today.slice(5, 7))
@@ -145,8 +150,8 @@ export default function SpecialPlannerOverview({
 
           {comingMonthCards.length > 0 && (
             <div className="mt-4">
-              <p className="sheen-divider">Coming months</p>
-              <div className="mt-2 space-y-2">
+              <SectionBar label="Coming months" count={comingMonthCards.length} collapsed={foldedMonths.coming} onToggle={() => toggleMonths('coming')} />
+              <div className={`mt-2 space-y-2 ${foldedMonths.coming ? 'hidden' : ''}`}>
                 {comingMonthCards.map(m => (
                   <SpecialMonthTile key={m.month} month={m} categoryKey={categoryKey} onOpen={() => onOpenWorkspace(m.month)} />
                 ))}
@@ -156,8 +161,8 @@ export default function SpecialPlannerOverview({
 
           {previousMonthCards.length > 0 && (
             <div className="mt-4">
-              <p className="sheen-divider">Previous months</p>
-              <div className="mt-2 space-y-2">
+              <SectionBar label="Previous months" count={previousMonthCards.length} collapsed={foldedMonths.previous} onToggle={() => toggleMonths('previous')} />
+              <div className={`mt-2 space-y-2 ${foldedMonths.previous ? 'hidden' : ''}`}>
                 {previousMonthCards.map(m => (
                   <SpecialMonthTile key={m.month} month={m} categoryKey={categoryKey} onOpen={() => onOpenWorkspace(m.month)} />
                 ))}

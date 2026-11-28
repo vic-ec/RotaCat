@@ -73,12 +73,12 @@ describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
     const currentGroup = mobile.getByText('Current month').closest('div')
     expect(within(currentGroup).getByText('August')).toBeInTheDocument()
 
-    const comingGroup = mobile.getByText('Coming months').closest('div')
+    const comingGroup = mobile.getByText('Coming months').closest('.mt-4')
     expect(within(comingGroup).getByText('September')).toBeInTheDocument()
     expect(within(comingGroup).getByText('December')).toBeInTheDocument()
     expect(within(comingGroup).queryByText('August')).not.toBeInTheDocument()
 
-    const previousGroup = mobile.getByText('Previous months').closest('div')
+    const previousGroup = mobile.getByText('Previous months').closest('.mt-4')
     expect(within(previousGroup).getByText('January')).toBeInTheDocument()
     expect(within(previousGroup).getByText('July')).toBeInTheDocument()
     expect(within(previousGroup).queryByText('August')).not.toBeInTheDocument()

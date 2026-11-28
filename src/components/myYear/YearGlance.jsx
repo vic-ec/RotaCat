@@ -8,6 +8,7 @@ import { LEAVE_TYPE_LABELS, SPECIAL_LEAVE_TYPES } from '../../lib/leaveRequests'
 import { yearWeekColumns, daysByMonth } from '../../lib/myYear'
 import { plannerMonthLink } from '../../lib/myYearLinks'
 import LeaveTypeIcon from '../LeaveTypeIcon'
+import SectionBar from '../SectionBar'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const ROW_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
@@ -164,37 +165,72 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
   const startDate = openOn || selectedDate
   const startMonth = startDate && startDate.startsWith(`${year}-`) ? Number(startDate.slice(5, 7)) - 1 : null
   const [openMonth, setOpenMonth] = useState(startMonth)
+  // This year on a phone: Coming months open, Previous months folded.
+  const [folded, setFolded] = useState({ coming: false, previous: true })
 
   if (!isDesktop) {
     const months = daysByMonth(days)
+    const monthRow = i => {
+      const monthDays = months[i]
+      const leaveDays = monthDays.filter(d => d.leave)
+      const summary = leaveDays.length === 0 ? 'no leave' : `${leaveDays.length} day${leaveDays.length === 1 ? '' : 's'} on leave`
+      const open = openMonth === i
+      return (
+        <li key={i}>
+          <button
+            type="button"
+            onClick={() => setOpenMonth(open ? null : i)}
+            aria-expanded={open}
+            aria-label={`${MONTH_NAMES[i]}: ${summary}. ${open ? 'Close' : 'Open'} the month to pick a day`}
+            className={`-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left active:bg-canvas-sunken ${open ? 'bg-accent-tint' : ''}`}
+          >
+            <span className={`w-8 flex-shrink-0 text-xs ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'}`} data-current-month={i === currentMonth || undefined}>{MONTH_ABBR[i]}</span>
+            <span className="grid min-w-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
+              {monthDays.map(day => <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} />)}
+            </span>
+            <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {open && (
+            <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} />
+          )}
+        </li>
+      )
+    }
+
+    // This year: this month first (its calendar open), then the coming
+    // months, then the previous ones (newest first, folded), as the
+    // doctors' planners order them, so the year's past isn't a long
+    // scroll. Another year: January to December.
+    if (currentMonth !== null) {
+      const coming = months.map((_, i) => i).filter(i => i > currentMonth)
+      const previous = months.map((_, i) => i).filter(i => i < currentMonth).reverse()
+      return (
+        <div data-testid="year-glance-months">
+          <p className="sheen-divider" data-current-month>This month · {MONTH_NAMES[currentMonth]}</p>
+          <div data-testid="year-glance-this-month">
+            <MonthCalendar year={year} monthIndex={currentMonth} monthDays={months[currentMonth]} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} />
+          </div>
+          {coming.length > 0 && (
+            <section className="mt-2" aria-label="Coming months">
+              <SectionBar label="Coming months" count={coming.length} collapsed={folded.coming} onToggle={() => setFolded(f => ({ ...f, coming: !f.coming }))} surround="card" />
+              {!folded.coming && <ul className="mt-1 divide-y divide-slate-line">{coming.map(monthRow)}</ul>}
+            </section>
+          )}
+          {previous.length > 0 && (
+            <section className="mt-2" aria-label="Previous months">
+              <SectionBar label="Previous months" count={previous.length} collapsed={folded.previous} onToggle={() => setFolded(f => ({ ...f, previous: !f.previous }))} surround="card" />
+              {!folded.previous && <ul className="mt-1 divide-y divide-slate-line">{previous.map(monthRow)}</ul>}
+            </section>
+          )}
+          <Legend days={days} showLate={showLate} />
+        </div>
+      )
+    }
+
     return (
       <div data-testid="year-glance-months">
         <ul className="divide-y divide-slate-line">
-          {months.map((monthDays, i) => {
-            const leaveDays = monthDays.filter(d => d.leave)
-            const summary = leaveDays.length === 0 ? 'no leave' : `${leaveDays.length} day${leaveDays.length === 1 ? '' : 's'} on leave`
-            const open = openMonth === i
-            return (
-              <li key={i}>
-                <button
-                  type="button"
-                  onClick={() => setOpenMonth(open ? null : i)}
-                  aria-expanded={open}
-                  aria-label={`${MONTH_NAMES[i]}: ${summary}. ${open ? 'Close' : 'Open'} the month to pick a day`}
-                  className={`-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left active:bg-canvas-sunken ${open ? 'bg-accent-tint' : ''}`}
-                >
-                  <span className={`w-8 flex-shrink-0 text-xs ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'}`} data-current-month={i === currentMonth || undefined}>{MONTH_ABBR[i]}</span>
-                  <span className="grid min-w-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
-                    {monthDays.map(day => <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} />)}
-                  </span>
-                  <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </button>
-                {open && (
-                  <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} />
-                )}
-              </li>
-            )
-          })}
+          {months.map((_, i) => monthRow(i))}
         </ul>
         <Legend days={days} showLate={showLate} />
       </div>

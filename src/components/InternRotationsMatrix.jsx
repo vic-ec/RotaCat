@@ -821,7 +821,7 @@ export default function InternRotationsMatrix({
           {/* On the page's own dark ground rather than a card, like Team
               Leave and Hours Summary — so a selected row's tint stands out. */}
           <div ref={setGridNode} style={fillStyle} className="overflow-auto rounded-lg border border-slate-line bg-canvas">
-            <div className="sticky top-0 z-20 grid border-b border-slate-line bg-canvas-sunken text-[11px] font-semibold uppercase tracking-wide text-ink-muted" style={{ gridTemplateColumns }}>
+            <div className="sticky top-0 z-20 grid w-max min-w-full border-b border-slate-line bg-canvas-sunken text-[11px] font-semibold uppercase tracking-wide text-ink-muted" style={{ gridTemplateColumns }}>
               <div className="sticky left-0 z-10 bg-canvas-sunken px-3 py-2">Doctor</div>
               {MONTH_ABBR.map((label, i) => (
                 <div key={label} className={`px-1 py-2 text-center ${i === currentMonthIndex && year === currentYear ? 'text-accent' : ''}`}>

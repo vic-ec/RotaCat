@@ -257,8 +257,18 @@ describe('MyWeekendYearOverview', () => {
     await user.click(dashboard().getByRole('button', { name: 'Showing' }))
     await user.click(await screen.findByRole('option', { name: 'All weekends' }))
 
-    const filled = blocks(august()).filter(b => /bg-(success|flagAmber|flagRed)-bg/.test(b.className))
+    const filled = blocks(august()).filter(b => /bg-(success|flagAmber|flagRed)\b/.test(b.className))
     expect(filled).toHaveLength(blocks(august()).length)
+  })
+
+  // The desktop cards match the phone rows: a working weekend in solid teal,
+  // not the pale tint that read the same as an off one by day.
+  it('shows the weekends this doctor works in solid teal on the desktop cards', () => {
+    renderOverview()
+    const august = screen.getByRole('button', { name: 'August' })
+    const working = [...august.querySelectorAll('span[title*="Working"] > span')]
+    expect(working.length).toBeGreaterThan(0)
+    for (const b of working) expect(b).toHaveClass('bg-accent')
   })
 
   // The year view had no request path at all: a doctor could see they were

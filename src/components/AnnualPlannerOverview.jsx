@@ -269,6 +269,7 @@ export default function AnnualPlannerOverview({
               entries={monthEntries}
               displayNames={displayNames}
               isAdmin={isAdmin}
+              chip={monthCapacityChip(monthCards[selectedMonth - 1]?.markers)}
               onOpenMonth={() => onOpenWorkspace(selectedMonth)}
               requestsHref="/leave?tab=requests&from=annual"
             />

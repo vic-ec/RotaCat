@@ -1,4 +1,4 @@
-import { LEAVE_CAPACITY_STATES } from '../lib/leaveYearGrid'
+import { LEAVE_CAPACITY_STATES, CAPACITY_DAY_WORDS } from '../lib/leaveYearGrid'
 
 // The Annual and Special planners' legend body. Two parts, because the
 // planners say two things: each month card's label (the chip a doctor
@@ -15,7 +15,7 @@ const MONTH_LABELS = [
   { label: 'Fully booked', state: 'at_capacity', meaning: 'Every day full' },
 ]
 
-const DAY_WORDS = ['Open', 'Filling up', 'Nearly full', 'Full']
+const DAY_WORDS = CAPACITY_DAY_WORDS
 
 export function MonthChip({ label, state, className = '' }) {
   const s = byKey(state)

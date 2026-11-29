@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { todayStr, addDays } from '../lib/dateRange'
 import {
-  LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN, COLUMN_BADGE_LABEL, LEAVE_CAPACITY_STATES,
+  LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN, COLUMN_BADGE_LABEL, LEAVE_CAPACITY_STATES, CAPACITY_DAY_WORDS,
   totalLeaveSlotsForDate,
 } from '../lib/leaveYearGrid'
 import {
@@ -243,6 +243,7 @@ export default function MonthWorkspace({
             countByColumnPerDate={countByColumnPerDate}
             rotationsByDoctorId={rotationsByDoctorId}
             monthBuckets={monthBuckets}
+            isAdmin={isAdmin}
             onRequestLeave={() => openRequestLeave()}
           />
           <PlannerDetailsCard
@@ -311,7 +312,7 @@ function CapacityKey() {
 // — a note below makes that explicit whenever an override is active, and it
 // resets on every month change so a stale "previewing OT" state can't
 // silently follow the viewer around.
-function YourLeaveCard({ legend = null, profile, year, month, onMonthChange, maxByColumnKey, maxFullTime, countByColumnPerDate, rotationsByDoctorId, monthBuckets, onRequestLeave }) {
+function YourLeaveCard({ legend = null, profile, year, month, onMonthChange, maxByColumnKey, maxFullTime, countByColumnPerDate, rotationsByDoctorId, monthBuckets, isAdmin, onRequestLeave }) {
   const monthStartDate = `${year}-${String(month).padStart(2, '0')}-01`
   const myColumnKey = resolveLeaveCapacityColumn({ category: profile?.category, contractType: profile?.contract_type, profileId: profile?.id, date: monthStartDate, rotationsByDoctorId })
   const myColumnDef = LEAVE_CAPACITY_COLUMNS.find(c => c.key === myColumnKey)
@@ -338,7 +339,7 @@ function YourLeaveCard({ legend = null, profile, year, month, onMonthChange, max
           unit={`of ${stat.total} days have room for ${isOverridden ? 'that' : 'your'} category`}
         />
       )}
-      capacityBar={<CapacityBar buckets={monthBuckets} />}
+      capacityBar={<CapacityBar buckets={monthBuckets} labels={isAdmin ? undefined : CAPACITY_DAY_WORDS} />}
       // Says which leave, now that the same page can also lead to a special
       // leave request: "Request leave" alone doesn't say which kind.
       actionLabel="Request annual leave"

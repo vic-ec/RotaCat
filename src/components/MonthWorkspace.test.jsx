@@ -271,7 +271,7 @@ describe('MonthWorkspace', () => {
 
       const showing = panel.getByLabelText('Showing')
       const headline = panel.getByText(/of 30 days have room for your category/)
-      const bar = panel.getByRole('img', { name: /0\/3 slots used/ })
+      const bar = panel.getByRole('img', { name: /Open 30 days/ })
       const action = panel.getByRole('button', { name: 'Request annual leave' })
       const order = [stepper, showing, headline, bar, action]
       for (let i = 1; i < order.length; i++) {
@@ -317,7 +317,7 @@ describe('MonthWorkspace', () => {
       expect(screen.queryByText(/days have room for your category/)).not.toBeInTheDocument()
       expect(screen.queryByLabelText('Showing')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument()
-      expect(screen.getByText('0/3 slots used · 30 days')).toBeInTheDocument()
+      expect(screen.getByText('Open · 30 days')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Request annual leave' })).toBeInTheDocument()
     })
 

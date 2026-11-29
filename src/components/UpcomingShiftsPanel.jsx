@@ -13,8 +13,8 @@ import {
 // off"). It opens on the next shift. The panel keeps one height whichever
 // day is picked, so the sections under it never jump.
 //
-// From md up there is room beside the card, so the week's shifts are also
-// listed there as one-line rows with the time off between them.
+// From md up the next shift after the one shown is also listed, as a
+// one-line row under the card.
 //
 // Kind colours follow the roster's own time-of-day palette (the `shift`
 // tokens): the accent family through the day, rose for nights. Never the
@@ -94,23 +94,24 @@ function WeekStrip({ days, selected, today, onSelect }) {
 function ConsultantOnCall({ entry, consultant, doctorId, onContact }) {
   const self = consultant.id === doctorId
   return (
-    <div className="flex items-center justify-between gap-3" data-testid="upcoming-on-call">
-      <p className="min-w-0">
-        <span className="block text-[11px] text-ink-muted">Consultant on call</span>
-        <span className="block truncate text-sm font-semibold text-ink">{self ? 'You' : consultant.name}</span>
-      </p>
-      {!self && consultant.id && (
-        <button
-          type="button"
-          onClick={e => onContact({ key: `on-call|${entry.date}|${entry.shift_type?.code}`, profileId: consultant.id, name: consultant.name, meta: 'Consultant on call' }, e.currentTarget)}
-          aria-label={`${consultant.name}, consultant on call. Contact`}
-          aria-haspopup="menu"
-          className="pointer-events-auto inline-flex min-h-[36px] flex-shrink-0 items-center gap-1.5 rounded-full border border-slate-line bg-canvas-raised px-3 text-[13px] font-semibold text-accent-dark hover:border-accent"
-        >
-          <Smartphone className="h-4 w-4" aria-hidden="true" />
-          Contact
-        </button>
-      )}
+    <div data-testid="upcoming-on-call">
+      <p className="text-[11px] text-ink-muted">Consultant on call</p>
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 truncate text-sm font-semibold text-ink">{self ? 'You' : consultant.name}</span>
+        {/* Sized as the team pills above it, on the name's own line. */}
+        {!self && consultant.id && (
+          <button
+            type="button"
+            onClick={e => onContact({ key: `on-call|${entry.date}|${entry.shift_type?.code}`, profileId: consultant.id, name: consultant.name, meta: 'Consultant on call' }, e.currentTarget)}
+            aria-label={`${consultant.name}, consultant on call. Contact`}
+            aria-haspopup="menu"
+            className="pointer-events-auto inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-slate-line bg-canvas-raised px-2.5 py-0.5 text-xs font-medium text-accent-dark hover:border-accent"
+          >
+            <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+            Contact
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -152,7 +153,7 @@ function ShiftCard({ entry, next, now, today, coworkers, holidayName, consultant
             {coworkers.map(parseCoworker).map((c, i) => (
               <li
                 key={`${c.name}-${i}`}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${c.locum ? 'border border-dashed border-ink-muted text-ink-light' : 'bg-canvas-sunken text-ink'}`}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${c.locum ? 'border border-ink-muted text-ink-light' : 'bg-canvas-sunken text-ink'}`}
               >
                 {c.locum ? `${c.name} · locum` : c.name}
               </li>
@@ -182,7 +183,7 @@ function DayOffCard({ date, next }) {
   )
 }
 
-// The desktop agenda: every shift of the week on one line.
+// One shift on one line: the desktop "next shift" row under the card.
 function AgendaRow({ entry, coworkers, consultant, doctorId }) {
   const to = rosterLink(entry, doctorId)
   const date = parseLocalDate(entry.date)
@@ -220,14 +221,15 @@ export default function UpcomingShiftsPanel({ shifts, coworkersByKey, phByDate, 
   const selected = picked && days.some(d => d.date === picked) ? picked : (nextShift(sorted, now)?.date || today)
   const dayShifts = days.find(d => d.date === selected)?.shifts || []
   const after = entry => sorted[sorted.indexOf(entry) + 1] || null
+  const upNext = dayShifts.length > 0 ? after(dayShifts[dayShifts.length - 1]) : (sorted.find(e => e.date > selected) || null)
   const holidayName = entry => (isHoliday(entry) ? (phByDate[entry.date] || 'Public holiday') : null)
 
   return (
     <div className="card overflow-hidden">
       <WeekStrip days={days} selected={selected} today={today} onSelect={setPicked} />
-      <div className="md:grid md:grid-cols-[5fr_6fr]">
+      <div>
         <div
-          className="flex min-h-[16.5rem] flex-col divide-y divide-slate-line bg-gradient-to-br from-accent-tint to-canvas-raised md:border-r md:border-slate-line"
+          className="flex min-h-[16.5rem] flex-col divide-y divide-slate-line bg-gradient-to-br from-accent-tint to-canvas-raised md:min-h-0"
           aria-live="polite"
           data-testid="upcoming-shift-card"
         >
@@ -248,21 +250,12 @@ export default function UpcomingShiftsPanel({ shifts, coworkersByKey, phByDate, 
               />
             ))}
         </div>
-        <ul className="hidden md:block" data-testid="upcoming-agenda">
-          {sorted.map((entry, i) => {
-            const rest = i > 0 ? restBetween(sorted[i - 1], entry) : ''
-            return (
-              <li key={coworkerKey(entry)} className={i > 0 ? 'border-t border-slate-line' : ''}>
-                {rest && (
-                  <p className="flex items-center gap-2 border-b border-slate-line bg-canvas px-3.5 py-0.5 text-[11px] text-ink-muted before:flex-1 before:border-t before:border-dashed before:border-slate-line after:flex-1 after:border-t after:border-dashed after:border-slate-line">
-                    {rest}
-                  </p>
-                )}
-                <AgendaRow entry={entry} coworkers={coworkersByKey[coworkerKey(entry)] || []} consultant={onCallByDate[entry.date] || null} doctorId={doctorId} />
-              </li>
-            )
-          })}
-        </ul>
+        {/* From md up: the shift after the one shown, as a row under it. */}
+        {upNext && (
+          <div className="hidden border-t border-slate-line md:block" data-testid="upcoming-next-row">
+            <AgendaRow entry={upNext} coworkers={coworkersByKey[coworkerKey(upNext)] || []} consultant={onCallByDate[upNext.date] || null} doctorId={doctorId} />
+          </div>
+        )}
       </div>
     </div>
   )

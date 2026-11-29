@@ -29,7 +29,7 @@ describe('upcomingShifts', () => {
   it('formats lengths and gaps', () => {
     expect(shiftLength(sun)).toBe('12h')
     expect(shiftHoursLabel(sun)).toBe('08:00 – 20:00')
-    expect(shiftStartLabel(mon)).toBe('Mon 15:00')
+    expect(shiftStartLabel(mon)).toBe('Monday 30 November at 15:00')
     expect(formatDuration(45 * 60000)).toBe('45m')
     expect(formatDuration(130 * 60000)).toBe('2h 10m')
     expect(formatDuration(48 * 3600000)).toBe('2 days')
@@ -41,7 +41,9 @@ describe('upcomingShifts', () => {
   it('says how soon a shift is', () => {
     const today = '2026-11-29'
     expect(shiftStatus(sun, new Date(2026, 10, 29, 5, 50), today)).toBe('Today · starts in 2h 10m')
-    expect(shiftStatus(sun, new Date(2026, 10, 29, 9, 0), today)).toBe('On now · ends 20:00')
+    expect(shiftStatus(sun, new Date(2026, 10, 29, 9, 0), today)).toBe('On now · 11h left')
+    expect(shiftStatus(sun, new Date(2026, 10, 29, 18, 20), today)).toBe('On now · 1h left')
+    expect(shiftStatus(sun, new Date(2026, 10, 29, 19, 15), today)).toBe('On now · 45m left')
     expect(shiftStatus(sun, new Date(2026, 10, 29, 21, 0), today)).toBe('Finished')
     expect(shiftStatus(mon, new Date(2026, 10, 29, 20, 0), today)).toBe('Tomorrow · starts in 19h')
     expect(shiftStatus(wed, new Date(2026, 10, 29, 9, 0), today)).toBe('In 3 days')

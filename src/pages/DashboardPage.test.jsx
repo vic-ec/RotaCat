@@ -146,7 +146,7 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('button', { name: 'Log late arrival' })).not.toBeInTheDocument()
   })
 
-  it('doctor: lists the week ahead as rows — date cell, shift and hour, co-workers, no time chip', async () => {
+  it('doctor: a week strip over one shift card — opens on the next shift, a tap shows another day', async () => {
     mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
     const today = todayStr()
     mockResponses['roster_entries:select'] = {
@@ -160,16 +160,36 @@ describe('DashboardPage', () => {
 
     renderDashboard()
 
-    expect(await screen.findByText('Day shift')).toBeInTheDocument()
-    expect(screen.getByText('with Landes')).toBeInTheDocument()
-    // The shift's label already says its hours; no second time chip.
-    expect(screen.queryByText('08–18')).not.toBeInTheDocument()
-    expect(screen.queryByText('22–08')).not.toBeInTheDocument()
+    // 09:00 on the pinned clock: today's 08:00–18:00 is under way.
+    const card = await screen.findByTestId('upcoming-shift-card')
+    expect(within(card).getByText('On now · ends 18:00')).toBeInTheDocument()
+    expect(within(card).getByText('08:00 – 18:00')).toBeInTheDocument()
+    expect(within(card).getByText('Day · 10h')).toBeInTheDocument()
+    expect(within(within(card).getByRole('list', { name: 'Working with' })).getByText('Landes')).toBeInTheDocument()
+    // The break after it, and when the next one starts.
+    expect(within(card).getByText('1 day 4h off')).toBeInTheDocument()
+    expect(within(card).getByText(/next on Sun 22:00/)).toBeInTheDocument()
     // No consultant rostered: no on-call line.
     expect(screen.queryByTestId('upcoming-on-call')).not.toBeInTheDocument()
+
+    // The strip: seven days, today pressed, a tap swaps the card.
+    const strip = screen.getByRole('group', { name: 'The next seven days' })
+    const days = within(strip).getAllByRole('button')
+    expect(days).toHaveLength(7)
+    expect(days[0]).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(days[1])
+    expect(within(card).getByText('22:00 – 08:00')).toBeInTheDocument()
+    expect(within(card).getByText('Night · 10h')).toBeInTheDocument()
+    expect(within(card).getByText('Nothing else rostered in the next 7 days')).toBeInTheDocument()
+    // A day with nothing rostered says so, and when the next shift is.
+    await userEvent.click(days[2])
+    expect(within(card).getByText('Day off')).toBeInTheDocument()
+    expect(within(card).getByText('Nothing else rostered in the next 7 days')).toBeInTheDocument()
+    await userEvent.click(days[0])
+    expect(within(card).queryByText('Day off')).not.toBeInTheDocument()
   })
 
-  it('doctor: each shift shows the consultant on call; the name opens the contact menu', async () => {
+  it('doctor: the shift card names the consultant on call; Contact opens the contact menu', async () => {
     mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
     const today = todayStr()
     mockResponses['roster_entries:select'] = {
@@ -180,10 +200,12 @@ describe('DashboardPage', () => {
     }
     renderDashboard()
     const line = await screen.findByTestId('upcoming-on-call')
-    expect(within(line).getByRole('img', { name: 'Consultant on call' })).toBeInTheDocument()
+    expect(within(line).getByText('Consultant on call')).toBeInTheDocument()
+    expect(within(line).getByText('Philip Cloete')).toBeInTheDocument()
     const name = within(line).getByRole('button', { name: /Philip Cloete, consultant on call/ })
+    expect(name).toHaveTextContent('Contact')
     expect(name).toHaveAttribute('aria-haspopup', 'menu')
-    // The name is not inside the row's roster link.
+    // The button is not inside the card's roster link.
     expect(name.closest('a')).toBeNull()
     await userEvent.click(name)
     expect(await screen.findByTestId('contact-menu')).toBeInTheDocument()
@@ -206,7 +228,7 @@ describe('DashboardPage', () => {
     expect(within(line).queryByRole('button')).toBeNull()
   })
 
-  it('doctor: a shift row opens the roster on its day; locums are in brackets; the time has no hour suffix', async () => {
+  it('doctor: the shift card opens the roster on its day; locums are marked in words', async () => {
     mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
     const today = todayStr()
     mockResponses['roster_entries:select'] = {
@@ -220,9 +242,11 @@ describe('DashboardPage', () => {
       error: null,
     }
     renderDashboard()
-    expect(await screen.findByText('Weekday 12:00–22:00')).toBeInTheDocument()
-    // (The mock answers every roster query with these rows, so several rows repeat it.)
-    expect(screen.getAllByText('with [Martin], [Alli], Tout').length).toBeGreaterThan(0)
+    const card = await screen.findByTestId('upcoming-shift-card')
+    // (The mock answers every roster query with these rows, so the card repeats.)
+    expect(within(card).getAllByText('Late · 10h').length).toBeGreaterThan(0)
+    const team = within(card).getAllByRole('list', { name: 'Working with' })[0]
+    expect(within(team).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Martin · locum', 'Alli · locum', 'Tout'])
     expect(screen.getAllByRole('link', { name: /Weekday 12:00–22:00, .*Open on the roster/ })[0])
       .toHaveAttribute('href', `/roster/rm-1?date=${today}&doctor=doctor-1`)
   })
@@ -397,7 +421,7 @@ describe('DashboardPage', () => {
 
     renderDashboard()
 
-    expect(await screen.findByText('Day shift')).toBeInTheDocument()
+    expect(await screen.findByTestId('upcoming-shift-card')).toHaveTextContent('08:00 – 18:00')
     expect(screen.queryByText('Annual leave balance')).not.toBeInTheDocument()
     expect(screen.queryByText('Request leave')).not.toBeInTheDocument()
     expect(eqCalls).toContainEqual(['roster_entries', 'profile_id', 'locum-1'])

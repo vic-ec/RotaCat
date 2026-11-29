@@ -114,13 +114,12 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
   const currentMonth = Number(today.slice(5, 7))
   const [selectedMonth, setSelectedMonth] = useState(todayYear === year ? currentMonth : 1)
   // Which read the month finder gives: the viewer's own weekends, or the
-  // whole department's. Seeded from whatever scope the planner is already
-  // showing (the month view's own filter chips write to the same place), so
-  // coming back from a month doesn't reset it. Anything that isn't "all" —
-  // including the month view's My requests/Needs planning chips, which have
-  // no counterpart here — reads as personal. Personal is also the default:
-  // it's what a doctor opens this page for. The desktop grid below stays
-  // personal either way.
+  // whole department's. Kept in its own URL param (wyscope), apart from the
+  // month view's filter chips, so it survives a trip into a month and back
+  // without a month's "All" filter switching this grid to the department's
+  // staffing view. Personal is the default: it's what a doctor opens this
+  // page for. Phone rows and desktop cards
+  // follow it alike, and so does the legend.
   const [scope, setScopeState] = useState(initialScope === 'all' ? 'all' : 'mine')
   function setScope(next) {
     setScopeState(next)
@@ -434,9 +433,12 @@ function MyWeekendMonthCard({ month, isSelected, onSelect, scope }) {
       <div className="mt-2.5 flex flex-wrap gap-2 lg:gap-3">
         {markers.map(m => {
           const style = all ? HEALTH_STYLE[m.state] : STATE_STYLE[m.state]
+          // The solid `swatch` colours, as the phone's month rows: working
+          // reads as teal at a glance, off as empty. The pale `square`
+          // tints left working and off almost the same colour by day.
           return (
             <span key={m.saturday} className="h-8 w-8 lg:h-9 lg:w-12" title={`${formatShortDate(m.saturday)} — ${style.label}`}>
-              <span className={`flex h-8 w-8 items-center justify-center rounded-md lg:h-9 lg:w-12 ${style.square}`}><StateTick style={style} className="h-4 w-4" /></span>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-md lg:h-9 lg:w-12 ${style.swatch}`}><StateTick style={style} className="h-4 w-4" /></span>
             </span>
           )
         })}

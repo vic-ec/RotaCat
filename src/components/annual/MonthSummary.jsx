@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 import CapacityBar from '../CapacityBar'
-import { labelForLeaveCategory } from '../../lib/leaveYearGrid'
+import { MonthChip } from '../CapacityLegend'
+import { labelForLeaveCategory, CAPACITY_DAY_WORDS } from '../../lib/leaveYearGrid'
 import { formatShortDateRange } from '../../lib/dateRange'
 import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 
@@ -15,7 +16,7 @@ import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 //   entries   entriesInRange's output: { profileId, surname, category,
 //             contractType, status, dateFrom, dateTo }
 export default function MonthSummary({
-  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), isAdmin, onOpenMonth, requestsHref,
+  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref,
 }) {
   return (
     <div>
@@ -24,11 +25,15 @@ export default function MonthSummary({
         <Stat label="Pending" days={stats.pending.days} requests={stats.pending.requests} />
       </div>
 
+      {/* A doctor reads the month as the cards do — its label (Available,
+          Limited, Some days full, Fully booked) and how many days are open,
+          filling up, nearly full or full — not as slot counts. */}
       <CapacityBar
         className="mt-3 border-t border-slate-line pt-3"
         buckets={buckets}
-        heading={`Leave slots · ${totalDays} days`}
-        aside={`${fullDays} ${fullDays === 1 ? 'day' : 'days'} full`}
+        labels={isAdmin ? undefined : CAPACITY_DAY_WORDS}
+        heading={isAdmin ? `Leave slots · ${totalDays} days` : `Capacity · ${totalDays} days`}
+        aside={!isAdmin && chip ? <MonthChip label={chip.label} state={chip.state.key} /> : `${fullDays} ${fullDays === 1 ? 'day' : 'days'} full`}
       />
 
       <div className="mt-3 border-t border-slate-line pt-3">

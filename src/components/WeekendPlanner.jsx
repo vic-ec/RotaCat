@@ -37,6 +37,11 @@ export default function WeekendPlanner() {
   // backgrounded PWA remounting must not silently drop the viewer back to
   // a scope they didn't choose.
   const scope = searchParams.get('wshow') || null
+  // The year overview's own Showing (My weekends / All weekends), kept
+  // apart from the month view's filter chips: a month opened on "All" used
+  // to bring a doctor back to the department's staffing view on the year
+  // grid. It still survives a trip into a month and back.
+  const yearScope = searchParams.get('wyscope') || null
 
   const [entries, setEntries] = useState([])
   const [myWeekendRequests, setMyWeekendRequests] = useState([])
@@ -175,6 +180,17 @@ export default function WeekendPlanner() {
     }, { replace: true })
   }
 
+  // The year's choice also carries into the month view it opens (wshow);
+  // the month view's own chips don't come back the other way.
+  function setYearScope(next) {
+    setSearchParams(prev => {
+      const nextParams = new URLSearchParams(prev)
+      nextParams.set('wyscope', next)
+      nextParams.set('wshow', next)
+      return nextParams
+    }, { replace: true })
+  }
+
   function backToYear() {
     setFocusSaturday(null)
     setSearchParams(prev => {
@@ -220,8 +236,8 @@ export default function WeekendPlanner() {
             byWeekend={byWeekend}
             myRequests={myWeekendRequests}
             myProfileId={profile?.id}
-            initialScope={scope}
-            onScopeChange={setScope}
+            initialScope={yearScope}
+            onScopeChange={setYearScope}
             onOpenMonth={openMonth}
             onDataChanged={load}
           />

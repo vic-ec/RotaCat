@@ -168,9 +168,10 @@ describe('WeekendPlanner', () => {
     expect(await within(screen.getByTestId('weekend-year-inspector')).findByRole('heading', { name: 'January 2027' })).toBeInTheDocument()
   })
 
-  // The Showing picker on the year view and the month view's filter chips
-  // are one setting: whichever was chosen last is what both views show.
-  it('carries the year view\'s Showing scope into the month view, and back again', async () => {
+  // The year view's Showing carries into the month it opens; the month
+  // view's own filter chips don't come back the other way (a month opened
+  // on "All" used to switch a doctor's year grid to the staffing view).
+  it('carries the year view\'s Showing scope into the month view, but not the month\'s filter back', async () => {
     const user = userEvent.setup()
     renderPlanner()
     const finder = () => within(screen.getByTestId('my-weekend-month-finder'))
@@ -182,15 +183,21 @@ describe('WeekendPlanner', () => {
     await user.click(finder().getAllByRole('button').find(b => b.textContent.startsWith('August')))
     expect(await screen.findByText('FilterStub: all')).toBeInTheDocument()
 
-    // A filter the year view has no chip for still round-trips: it holds
-    // the month view's own choice, and reads as personal on the tiles.
+    // The month view's own choice holds for the month view...
     await user.click(screen.getByRole('button', { name: 'SetFilterStub' }))
     await user.click(screen.getByRole('button', { name: 'BackToYearStub' }))
     await screen.findByTestId('my-weekend-month-finder')
-    expect(within(finder().getByLabelText('Showing').closest('div')).getByText('My weekends')).toBeInTheDocument()
+    // ...and the year keeps the scope chosen on it.
+    expect(within(finder().getByLabelText('Showing').closest('div')).getByText('All weekends')).toBeInTheDocument()
 
     await user.click(finder().getAllByRole('button').find(b => b.textContent.startsWith('August')))
     expect(await screen.findByText('FilterStub: my-requests')).toBeInTheDocument()
+  })
+
+  it('opens the year on My weekends even when the URL carries a month view filter of All', async () => {
+    renderPlanner(['/?wshow=all'])
+    const finder = within(await screen.findByTestId('my-weekend-month-finder'))
+    expect(within(finder.getByLabelText('Showing').closest('div')).getByText('My weekends')).toBeInTheDocument()
   })
 
   it('a direct ?wview=month URL opens straight into the month view', async () => {

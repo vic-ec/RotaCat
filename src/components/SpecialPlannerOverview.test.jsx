@@ -243,9 +243,11 @@ describe('SpecialPlannerOverview', () => {
       expect(august().getByText('Some days full')).toBeInTheDocument()
       three.unmount()
 
-      // A fourth doctor on the same day: past the guideline, not merely at it.
+      // A fourth doctor on the same day: past the guideline reads as the
+      // Annual planner's would — a full day, not a label of its own.
       renderOverview({ leaveByDate: dayWith(['p1', 'p2', 'p3', 'p4']) })
-      expect(august().getByText('Capacity exceeded')).toBeInTheDocument()
+      expect(august().getByText('Some days full')).toBeInTheDocument()
+      expect(august().queryByText('Capacity exceeded')).not.toBeInTheDocument()
     })
   })
 })

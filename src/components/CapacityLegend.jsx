@@ -28,11 +28,9 @@ export function MonthChip({ label, state, className = '' }) {
 
 // special: the Special planner's version — one shared guideline of
 // `softCap` doctors rather than a cap per category, so each day colour
-// says how many that is, and a month can go past it ("Capacity exceeded").
+// says how many that is. Its months read by the Annual planner's labels.
 export default function CapacityLegend({ showMonths = true, special = false, softCap = 3 }) {
-  const months = special
-    ? [{ label: 'Capacity exceeded', state: 'at_capacity', meaning: `A day with more than ${softCap} on leave` }, ...MONTH_LABELS]
-    : MONTH_LABELS
+  const months = MONTH_LABELS
   return (
     <div className="flex flex-col gap-4" data-testid="capacity-legend">
       {showMonths && (

@@ -267,14 +267,13 @@ function SpecialMonthTile({ month, categoryKey, onOpen }) {
   )
 }
 
-// The chip says how much of the month is still open, as the Annual
-// planner's does (monthCapacityChip), with one state Annual can't reach:
-// special leave has no enforced cap, so a day CAN go past the 3-doctor
-// guideline, and that is said first.
+// The chip says how much of the month is still open, by the Annual
+// planner's rule exactly (monthCapacityChip): Available, Limited, Some days
+// full, Fully booked. A day past the 3-doctor guideline counts as full, as
+// at it. UPDATED (2026-11-29): a separate "Capacity exceeded" label, which
+// Annual doesn't have, went at the admin's request; the chips are only a
+// doctor's (an admin's cards say who is booked instead).
 function chipForMonth(month) {
-  if (month.markers.some(d => d.count > SPECIAL_LEAVE_SOFT_CAP)) {
-    return { label: 'Capacity exceeded', state: LEAVE_CAPACITY_STATES.find(s => s.key === 'at_capacity') }
-  }
   return monthCapacityChip(month.markers)
 }
 

@@ -14,10 +14,10 @@ describe('CapacityLegend', () => {
     expect(within(legend).queryByText('Capacity exceeded')).not.toBeInTheDocument()
   })
 
-  it('Special adds "Capacity exceeded" and counts each day colour', () => {
+  it('Special uses the Annual month labels and counts each day colour', () => {
     render(<CapacityLegend special softCap={3} />)
-    expect(screen.getByText('Capacity exceeded')).toBeInTheDocument()
-    expect(screen.getByText('A day with more than 3 on leave')).toBeInTheDocument()
+    expect(screen.queryByText('Capacity exceeded')).not.toBeInTheDocument()
+    expect(screen.getByText('Some days full')).toBeInTheDocument()
     expect(screen.getByText('0 on leave')).toBeInTheDocument()
     expect(screen.getByText('3 or more on leave')).toBeInTheDocument()
   })

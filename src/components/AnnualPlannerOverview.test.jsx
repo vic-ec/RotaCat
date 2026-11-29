@@ -226,13 +226,14 @@ describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
     expect(card.getByText('1 request')).toBeInTheDocument()
     expect(card.getByText('Pending')).toBeInTheDocument()
     // August 2026 in the fixture's count map: 2 MOs out on the 10th (2 of 3
-    // used), every other day free. Four legend entries, the empty ones greyed.
-    expect(card.getByText('Leave slots · 31 days')).toBeInTheDocument()
-    expect(card.getByText('0 days full')).toBeInTheDocument()
-    expect(card.getByText('0/3 slots used · 30 days')).toBeInTheDocument()
-    expect(card.getByText('1/3 slots used · 0 days').closest('li')).toHaveClass('text-ink-muted/60')
-    expect(card.getByText('2/3 slots used · 1 day')).toBeInTheDocument()
-    expect(card.getByText('3/3 slots used · 0 days').closest('li')).toHaveClass('text-ink-muted/60')
+    // used), every other day free. Four legend entries, the empty ones greyed
+    // — in a doctor's words, not slot counts, with the month's label.
+    expect(card.getByText('Capacity · 31 days')).toBeInTheDocument()
+    expect(card.getByText('Open · 30 days')).toBeInTheDocument()
+    expect(card.getByText('Filling up · 0 days').closest('li')).toHaveClass('text-ink-muted/60')
+    expect(card.getByText('Nearly full · 1 day')).toBeInTheDocument()
+    expect(card.getByText('Full · 0 days').closest('li')).toHaveClass('text-ink-muted/60')
+    expect(card.queryByText(/slots used/)).not.toBeInTheDocument()
     expect(card.getByText('On leave')).toBeInTheDocument()
     expect(card.getByText('Anderson')).toBeInTheDocument()
     expect(card.getByText('10–11 Aug')).toBeInTheDocument()

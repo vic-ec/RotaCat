@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { COLUMN_BADGE_LABEL, LEAVE_OTHER_COLUMN, LEAVE_CAPACITY_COLUMNS, LEAVE_CAPACITY_STATES } from '../lib/leaveYearGrid'
+import { COLUMN_BADGE_LABEL, LEAVE_OTHER_COLUMN, LEAVE_CAPACITY_COLUMNS, LEAVE_CAPACITY_STATES, CAPACITY_DAY_WORDS } from '../lib/leaveYearGrid'
 import { resolveLeaveCapacityColumn } from '../lib/internRotations'
 import { SPECIAL_LEAVE_SOFT_CAP } from '../lib/leaveRequests'
 import { todayStr, addDays } from '../lib/dateRange'
@@ -172,7 +172,7 @@ export default function SpecialMonthWorkspace({
             // The legend on the panel's own label row (every planner view).
             aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} showMonths={false} />}
             stepper={<DateStepper unit="month" year={year} month={month} onChange={onMonthChange} showToday={false} centered />}
-            capacityBar={<CapacityBar buckets={monthBuckets} labels={specialCapacityBarLabels()} max={SPECIAL_LEAVE_SOFT_CAP} />}
+            capacityBar={<CapacityBar buckets={monthBuckets} labels={isAdmin ? specialCapacityBarLabels() : CAPACITY_DAY_WORDS} max={SPECIAL_LEAVE_SOFT_CAP} />}
             actionLabel="Request special leave"
             onAction={() => openRequestLeave()}
           >

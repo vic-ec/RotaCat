@@ -19,7 +19,7 @@ import DateStepper from './DateStepper'
 import PlannerDetailsCard from './PlannerDetailsCard'
 import SpecialMonthSummary from './special/SpecialMonthSummary'
 import LegendSheet from './LegendSheet'
-import CapacityLegend from './CapacityLegend'
+import CapacityLegend, { MonthChip } from './CapacityLegend'
 import { LegendIcon } from './PlannerIcons'
 
 // The Special planner's 12-month landing view — the direct counterpart of
@@ -187,6 +187,7 @@ export default function SpecialPlannerOverview({
             <MonthCard
               key={m.month}
               month={m}
+              isAdmin={isAdmin}
               isSelected={m.month === selectedMonth}
               // Clicking an unselected month selects it; clicking the
               // already-selected one opens it — a second click on the same
@@ -210,6 +211,7 @@ export default function SpecialPlannerOverview({
               entries={selectedEntries}
               displayNames={displayNames}
               isAdmin={isAdmin}
+              chip={chipForMonth(selected)}
               onOpenMonth={() => onOpenWorkspace(selectedMonth)}
               requestsHref="/leave?tab=requests&from=special"
             />
@@ -300,7 +302,7 @@ export function SpecialLegendTrigger({ ruleIntro, ruleBullets, showMonths = true
 // MonthCard. The summary counts whoever the Showing picker has narrowed to
 // (from filteredMonthCards); the cells stay on the true shared count, as
 // the mobile tiles' bars do.
-function MonthCard({ month, isSelected, onSelect }) {
+function MonthCard({ month, isSelected, onSelect, isAdmin }) {
   const cells = [...Array(leadingBlanksForMonth(month.markers)).fill(null), ...month.markers]
   const summary = monthSummaryLine({ approvedStaff: month.approvedStaff, pendingRequests: month.pending })
 
@@ -314,7 +316,15 @@ function MonthCard({ month, isSelected, onSelect }) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-display text-sm font-semibold text-ink">{month.label}</span>
       </div>
-      <p className="mt-0.5 text-xs text-ink-muted">{summary}</p>
+      {/* An admin reads who is booked; a doctor reads whether there's room,
+          the same label the Annual planner's cards and the phone tiles give. */}
+      {isAdmin ? (
+        <p className="mt-0.5 text-xs text-ink-muted">{summary}</p>
+      ) : (
+        <span data-testid="month-capacity-chip" className="mt-1 inline-block">
+          <MonthChip label={chipForMonth(month).label} state={chipForMonth(month).state.key} />
+        </span>
+      )}
 
       <div className="mt-2 grid grid-cols-7 gap-1">
         {cells.map((day, i) => {

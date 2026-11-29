@@ -22,7 +22,9 @@ export default function CapacityBar({ buckets, labels, heading, aside, max = 3, 
       {(heading || aside) && (
         <div className="flex items-baseline justify-between gap-2">
           {heading && <p className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{heading}</p>}
-          {aside && <p className="text-[11px] font-medium text-ink-light">{aside}</p>}
+          {aside && (typeof aside === 'string'
+            ? <p className="text-[11px] font-medium text-ink-light">{aside}</p>
+            : aside)}
         </div>
       )}
       {/* The segments carry their own rounding on the two ends rather than

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 import CapacityBar from '../CapacityBar'
+import { MonthChip } from '../CapacityLegend'
+import { CAPACITY_DAY_WORDS } from '../../lib/leaveYearGrid'
 import { SPECIAL_LEAVE_SOFT_CAP, shortLeaveTypeLabel } from '../../lib/leaveRequests'
 import { formatShortDateRange } from '../../lib/dateRange'
 import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
@@ -15,7 +17,7 @@ import { specialCapacityBarLabels } from '../../lib/specialPlanner'
 //   totalDays  days in the month
 //   entries    specialMonthEntries' rows, one per request
 export default function SpecialMonthSummary({
-  stats, buckets, totalDays, entries, displayNames = new Map(), isAdmin, onOpenMonth, requestsHref,
+  stats, buckets, totalDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref,
 }) {
   const atGuideline = stats.pressureDays
   return (
@@ -36,10 +38,10 @@ export default function SpecialMonthSummary({
       <CapacityBar
         className="mt-3 border-t border-slate-line pt-3"
         buckets={buckets}
-        labels={specialCapacityBarLabels()}
+        labels={isAdmin ? specialCapacityBarLabels() : CAPACITY_DAY_WORDS}
         max={SPECIAL_LEAVE_SOFT_CAP}
-        heading={`Special leave · ${totalDays} days`}
-        aside={`${atGuideline} ${atGuideline === 1 ? 'day' : 'days'} at guideline`}
+        heading={isAdmin ? `Special leave · ${totalDays} days` : `Capacity · ${totalDays} days`}
+        aside={!isAdmin && chip ? <MonthChip label={chip.label} state={chip.state.key} /> : `${atGuideline} ${atGuideline === 1 ? 'day' : 'days'} at guideline`}
       />
 
       <div className="mt-3 border-t border-slate-line pt-3">

@@ -145,6 +145,10 @@ export const LEAVE_CAPACITY_STATES = [
 //   Fully booked    every day full
 // Returns { label, state } (state: the LEAVE_CAPACITY_STATES entry whose
 // colours the chip takes).
+// What a doctor reads for each day level (0, 1, 2, 3+ booked) where the
+// admin views say "N/3 slots used": the same words as the planners' legend.
+export const CAPACITY_DAY_WORDS = ['Open', 'Filling up', 'Nearly full', 'Full']
+
 export function monthCapacityChip(markers) {
   const days = (markers || []).filter(d => !d.publicHolidayName)
   const key = d => d.capacityState?.key

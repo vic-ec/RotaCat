@@ -162,13 +162,13 @@ describe('DashboardPage', () => {
 
     // 09:00 on the pinned clock: today's 08:00–18:00 is under way.
     const card = await screen.findByTestId('upcoming-shift-card')
-    expect(within(card).getByText('On now · ends 18:00')).toBeInTheDocument()
+    expect(within(card).getByText('On now · 9h left')).toBeInTheDocument()
     expect(within(card).getByText('08:00 – 18:00')).toBeInTheDocument()
     expect(within(card).getByText('Day · 10h')).toBeInTheDocument()
     expect(within(within(card).getByRole('list', { name: 'Working with' })).getByText('Landes')).toBeInTheDocument()
     // The break after it, and when the next one starts.
     expect(within(card).getByText('1 day 4h off')).toBeInTheDocument()
-    expect(within(card).getByText(/next on Sun 22:00/)).toBeInTheDocument()
+    expect(within(card).getByText(/next on Sunday 2 August at 22:00/)).toBeInTheDocument()
     // No consultant rostered: no on-call line.
     expect(screen.queryByTestId('upcoming-on-call')).not.toBeInTheDocument()
 

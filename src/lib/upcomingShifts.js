@@ -61,22 +61,31 @@ export function shiftHoursLabel(entry) {
   return `${st.start_time.slice(0, 5)} – ${st.end_time.slice(0, 5)}`
 }
 
+// Time left on a shift under way: whole hours, then the last hour in
+// minutes ("11h", "1h", "45m"). The hours are rounded down, so it never
+// promises more than is left.
+export function timeLeft(ms) {
+  const minutes = Math.max(0, Math.ceil(ms / MINUTE))
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}h` : `${minutes}m`
+}
+
 // The line above a shift's hours: how soon it is, from `now`.
 export function shiftStatus(entry, now, today) {
   const w = shiftWindow(entry)
   if (!w) return ''
   if (now >= w.end) return 'Finished'
-  if (now >= w.start) return `On now · ends ${entry.shift_type.end_time.slice(0, 5)}`
+  if (now >= w.start) return `On now · ${timeLeft(w.end - now)} left`
   if (entry.date === today) return `Today · starts in ${formatDuration(w.start - now)}`
   if (entry.date === addDays(today, 1)) return `Tomorrow · starts in ${formatDuration(w.start - now)}`
   const days = Math.round((parseLocalDate(entry.date) - parseLocalDate(today)) / DAY)
   return `In ${days} days`
 }
 
-// "Mon 15:00" — when a shift starts, for "next on …".
+// "Monday 30 November at 15:00" — when a shift starts, for "next on …".
 export function shiftStartLabel(entry) {
-  const day = parseLocalDate(entry.date).toLocaleDateString('en-GB', { weekday: 'short' })
-  return `${day} ${entry.shift_type?.start_time?.slice(0, 5) || ''}`.trim()
+  const day = parseLocalDate(entry.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = entry.shift_type?.start_time?.slice(0, 5)
+  return time ? `${day} at ${time}` : day
 }
 
 // Time off between the end of one shift and the start of the next:

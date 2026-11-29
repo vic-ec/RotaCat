@@ -49,7 +49,15 @@ export default function ContactRow({ icon, value, placeholder = 'Not set', editL
         <div className="min-w-0 flex-1">
           {editing ? children : (
             <>
-              {/* Same border+padding box as .input-field, just with a
+              {/* The value reads as the SectionRow titles below it do: same
+                  weight and colour, and starting at the same left edge (no
+                  side padding), so the card's text lines up down the page.
+                  Only the height still matches .input-field (a transparent
+                  top/bottom border plus py-1), so the row does not change
+                  height on entering edit mode; the text does step right by
+                  the input's own padding there.
+                  Earlier note, still true of the height:
+                  Same border+padding box as .input-field, just with a
                   transparent border/background — so switching into edit mode
                   swaps only the border/background colour, never the geometry.
                   (A negative-margin trick was tried here before to cancel out
@@ -69,7 +77,7 @@ export default function ContactRow({ icon, value, placeholder = 'Not set', editL
                   type="button"
                   aria-haspopup="menu"
                   onClick={e => { e.stopPropagation(); onValueTap(e.currentTarget, rowRef.current) }}
-                  className="flex max-w-full items-center gap-1.5 truncate rounded border border-transparent px-3 py-1 text-left text-sm text-ink hover:underline"
+                  className="flex max-w-full items-center gap-1.5 truncate rounded border-y border-transparent py-1 text-left text-sm font-medium text-ink hover:underline"
                 >
                   <span className="truncate">{value}</span>
                 </button>
@@ -77,7 +85,7 @@ export default function ContactRow({ icon, value, placeholder = 'Not set', editL
                 <a
                   href={href}
                   onClick={e => e.stopPropagation()}
-                  className="flex items-center gap-1.5 truncate rounded border border-transparent px-3 py-1 text-sm text-ink hover:underline"
+                  className="flex items-center gap-1.5 truncate rounded border-y border-transparent py-1 text-sm font-medium text-ink hover:underline"
                 >
                   <span className="truncate">{value}</span>
                   {value && verified && (
@@ -85,14 +93,14 @@ export default function ContactRow({ icon, value, placeholder = 'Not set', editL
                   )}
                 </a>
               ) : (
-                <p className="flex items-center gap-1.5 truncate rounded border border-transparent px-3 py-1 text-sm text-ink">
+                <p className="flex items-center gap-1.5 truncate rounded border-y border-transparent py-1 text-sm font-medium text-ink">
                   <span className="truncate">{value || placeholder}</span>
                   {value && verified && (
                     <CircleCheck title="Email verified" className="h-3.5 w-3.5 flex-shrink-0 text-success" />
                   )}
                 </p>
               )}
-              {note && <p className="mt-0.5 px-3 text-xs text-ink-muted">{note}</p>}
+              {note && <p className="mt-0.5 text-xs text-ink-muted">{note}</p>}
             </>
           )}
         </div>

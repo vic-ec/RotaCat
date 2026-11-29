@@ -14,6 +14,7 @@ import SpecialLeavePlanner from '../components/SpecialLeavePlanner'
 import WeekendPlanner from '../components/WeekendPlanner'
 import LeaveAuditReport from '../components/LeaveAuditReport'
 import InternRotationsPlanner from '../components/InternRotationsPlanner'
+import PublicHolidaysPlanner from '../components/PublicHolidaysPlanner'
 import LeaveRulesPage from '../components/LeaveRulesPage'
 import { endOfRotationFlag } from '../lib/internRotations'
 
@@ -175,6 +176,10 @@ export default function LeavePlannerPage() {
     // touching the underlying table/component/lib naming for a label-only
     // rename.
     ...(isAdmin ? [{ key: 'interns', label: 'Rotations', badge: endOfRotationBadge, badgeColor: 'red' }] : []),
+    // The year's public holidays: read by everyone, maintained by admins.
+    // Here rather than under Roster because it is a once-a-year planning
+    // list that leave counting depends on as much as rostering does.
+    { key: 'holidays', label: 'Public holidays' },
   ]
 
   // Team leave's own sub-tabs: the week/month/people awareness view, plus
@@ -320,6 +325,7 @@ export default function LeavePlannerPage() {
             {plannerTab === 'special' && canViewYearPlanners && <SpecialLeavePlanner />}
             {plannerTab === 'weekends' && <WeekendPlanner />}
             {plannerTab === 'interns' && isAdmin && <InternRotationsPlanner />}
+            {plannerTab === 'holidays' && <PublicHolidaysPlanner />}
           </>
         )}
       </div>

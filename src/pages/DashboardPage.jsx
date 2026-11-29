@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyTimeOverrides } from '../lib/shiftTimes'
 import { Link } from 'react-router-dom'
-import { AlarmClock, ArrowLeftRight, ChevronRight, Grid2x2Check, Phone, Plus, TriangleAlert, UserPlus } from 'lucide-react'
+import { AlarmClock, ArrowLeftRight, ChevronRight, Grid2x2Check, Plus, TriangleAlert, UserPlus } from 'lucide-react'
 import Modal from '../components/Modal'
 import LeaveRequestForm from '../components/LeaveRequestForm'
 import LateArrivalModal from '../components/LateArrivalModal'
 import OnShiftPanel from '../components/OnShiftPanel'
 import ContactQuickMenu from '../components/ContactQuickMenu'
+import UpcomingShiftsPanel from '../components/UpcomingShiftsPanel'
 import { prefetchContactCards } from '../lib/contactCard'
 import { PanelRows, PanelRow, PanelLabel } from '../components/PanelRows'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { fetchAdminAttention } from '../lib/adminAttention'
-import { todayStr, addDays, formatShortDateRange, parseLocalDate } from '../lib/dateRange'
+import { todayStr, addDays, formatShortDateRange } from '../lib/dateRange'
 import { splitByShiftStatus } from '../lib/shiftStatus'
 import { upcomingRequests, annualDaysUsedInYear, pendingRequestCount } from '../lib/leaveDashboard'
 import { leaveDestination } from '../lib/myYearLinks'
@@ -32,8 +33,6 @@ const TEAM_LEAVE_PATH = '/leave?tab=team'
 const LEAVE_REQUESTS_PATH = '/leave?tab=requests'
 const SWAPS_PATH = '/swaps'
 
-// The upcoming-shifts card shows at most this many rows of the week ahead.
-const MAX_UPCOMING_ROWS = 5
 
 // How far ahead "upcoming team leave" looks, for the admin view.
 const TEAM_LEAVE_LOOKAHEAD_DAYS = 7
@@ -70,81 +69,6 @@ function SectionHeading({ children, to, linkLabel }) {
         </Link>
       )}
     </div>
-  )
-}
-
-// One upcoming shift: the date cell, the shift, who else is on it, and the
-// consultant on call that day. The whole row opens the roster on its day
-// (a stretched link under the text); the consultant's name sits above it
-// as its own button and opens the contact menu. The viewer's own on-call
-// day says "You", with nothing to contact.
-function UpcomingShiftRow({ entry, coworkers, holidayName, doctorId, consultant, onContact }) {
-  const date = parseLocalDate(entry.date)
-  const isToday = entry.date === todayStr()
-  const st = entry.shift_type
-  const line2 = [
-    holidayName,
-    coworkers.length > 0 ? `with ${coworkers.join(', ')}` : null,
-  ].filter(Boolean).join(' · ')
-  const rosterTo = entry.roster_month_id ? `/roster/${entry.roster_month_id}?date=${entry.date}&doctor=${doctorId}` : null
-  const self = consultant && consultant.id === doctorId
-  return (
-    <li className={`relative flex items-stretch ${rosterTo ? 'transition-colors hover:bg-canvas-cool active:bg-canvas-sunken' : ''}`}>
-      {rosterTo && (
-        <Link
-          to={rosterTo}
-          aria-label={`${st?.label || 'Shift'}, ${entry.date}. Open on the roster`}
-          className="absolute inset-0"
-        />
-      )}
-      <div
-        className={`pointer-events-none relative flex w-16 flex-shrink-0 flex-col items-center justify-center border-r py-2 text-center ${
-          isToday ? 'sheen border-sheen' : 'border-slate-line'
-        }`}
-        style={isToday ? { borderColor: 'transparent' } : undefined}
-      >
-        <span className={`text-[11px] font-semibold uppercase tracking-wide ${isToday ? 'text-on-sheen-2' : 'text-ink-muted'}`}>
-          {date.toLocaleDateString('en-GB', { weekday: 'short' })}
-        </span>
-        <span className={`text-[22px] font-semibold leading-tight ${isToday ? 'text-on-sheen' : 'text-ink'}`}>{date.getDate()}</span>
-        <span className={`text-[11px] font-semibold uppercase tracking-wide ${isToday ? 'text-on-sheen-2' : 'text-ink-muted'}`}>
-          {date.toLocaleDateString('en-GB', { month: 'short' })}
-        </span>
-      </div>
-      <div className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-semibold text-ink">
-          {st?.label || 'Shift'}
-        </p>
-        {line2 && <p className="truncate text-[13px] text-ink-light">{line2}</p>}
-        {consultant && (
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px]" data-testid="upcoming-on-call">
-            {/* Hover-only label: on a phone a tap on the line opens the
-                contact menu, with no explainer on top. */}
-            <span className="pointer-events-auto flex flex-shrink-0" title="Consultant on call" data-hint-hover-only="">
-              <Phone className="h-3.5 w-3.5 text-accent" aria-label="Consultant on call" role="img" />
-            </span>
-            {self ? (
-              <span className="truncate font-semibold text-ink">You</span>
-            ) : consultant.id ? (
-              <button
-                type="button"
-                onClick={e => onContact({ key: `on-call|${entry.date}|${st?.code}`, profileId: consultant.id, name: consultant.name, meta: 'Consultant on call' }, e.currentTarget)}
-                aria-label={`${consultant.name}, consultant on call. Contact`}
-                aria-haspopup="menu"
-                className="pointer-events-auto min-w-0 truncate font-semibold text-ink underline decoration-slate-line underline-offset-2 hover:text-accent hover:decoration-accent"
-              >
-                {consultant.name}
-              </button>
-            ) : (
-              <span className="truncate font-semibold text-ink">{consultant.name}</span>
-            )}
-          </p>
-        )}
-      </div>
-      {rosterTo && <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />}
-      </div>
-    </li>
   )
 }
 
@@ -570,22 +494,15 @@ export default function DashboardPage() {
             {myShifts.length === 0 ? (
               <p className="card p-4 text-sm text-ink-muted">No shifts in the next 7 days</p>
             ) : (
-              <ul className="card divide-y divide-slate-line overflow-hidden">
-                {myShifts.slice(0, MAX_UPCOMING_ROWS).map(e => {
-                  const isPH = e.shift_type?.day_type === 'PH' || e.shift_type?.day_type === 'PH_weekday'
-                  return (
-                    <UpcomingShiftRow
-                      key={`${e.date}-${e.shift_type?.code}`}
-                      entry={e}
-                      coworkers={coworkersByKey[`${e.date}|${e.shift_type?.code}`] || []}
-                      holidayName={isPH ? (phByDate[e.date] || 'Public holiday') : null}
-                      doctorId={profile.id}
-                      consultant={onCallByDate[e.date] || null}
-                      onContact={openContact}
-                    />
-                  )
-                })}
-              </ul>
+              <UpcomingShiftsPanel
+                shifts={myShifts}
+                coworkersByKey={coworkersByKey}
+                phByDate={phByDate}
+                onCallByDate={onCallByDate}
+                doctorId={profile.id}
+                today={todayStr()}
+                onContact={openContact}
+              />
             )}
             {contact && <ContactQuickMenu key={contact.key} target={contact} triggerRef={contactTriggerRef} onClose={closeContact} />}
           </section>

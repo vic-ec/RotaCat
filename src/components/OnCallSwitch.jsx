@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Modal from './Modal'
 import { useAuth } from '../context/AuthContext'
-import { fetchHandoverCandidates, handOverCall, holderName, isConsultant, useOnCall } from '../lib/onCall'
+import { fetchHandoverCandidates, handOverCall, isConsultant, useOnCall } from '../lib/onCall'
 
 // The consultant-on-call switch. Consultants only: orange "On call" while
 // the viewer holds the call, grey "Off call" while they don't. The label
@@ -9,7 +9,8 @@ import { fetchHandoverCandidates, handOverCall, holderName, isConsultant, useOnC
 //
 // It is never simply switched off, because someone always holds the call:
 //   on  → off  asks who to hand over to (consultants not on leave)
-//   off → on   takes the call from whoever holds it, after a confirmation
+//   off → on   takes the call from whoever holds it, after a two-button
+//              confirmation (Go on call / Cancel)
 // Being an admin grants nothing here; the database refuses anyone who is
 // not a consultant.
 export default function OnCallSwitch({ className = '' }) {
@@ -95,30 +96,20 @@ export default function OnCallSwitch({ className = '' }) {
               {candidates.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
-          <p className="mt-3 text-xs text-ink-muted">Consultants on leave today are not listed. They are shown as the consultant on call as soon as you hand over.</p>
           {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
         </Modal>
       )}
 
+      {/* Going on call: no title and no explainer, only the two buttons.
+          `title` still names the dialog for a screen reader. */}
       {dialog === 'takeover' && (
-        <Modal
-          centered
-          title="Take the call?"
-          onClose={close}
-          footer={(
-            <>
-              <button type="button" className="btn-primary" disabled={saving} onClick={() => confirm(profile.id)}>
-                {saving ? 'Taking over…' : 'Take the call'}
-              </button>
-              <button type="button" className="btn-secondary" onClick={close}>Cancel</button>
-            </>
-          )}
-        >
-          <p className="text-sm text-ink-light">
-            {holder
-              ? <><span className="font-semibold text-ink">{holderName(holder)}</span> is on call now. Taking the call makes you the consultant on call from this moment, and takes them off.</>
-              : 'Nobody is on call right now. Taking the call makes you the consultant on call from this moment.'}
-          </p>
+        <Modal centered title="Go on call" header={<span />} onClose={close} maxWidthClassName="max-w-xs">
+          <div className="flex gap-2">
+            <button type="button" className="btn-primary flex-1 justify-center" disabled={saving} onClick={() => confirm(profile.id)}>
+              {saving ? 'Going on call…' : 'Go on call'}
+            </button>
+            <button type="button" className="btn-secondary flex-1 justify-center" onClick={close}>Cancel</button>
+          </div>
           {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
         </Modal>
       )}

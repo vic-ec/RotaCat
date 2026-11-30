@@ -246,6 +246,13 @@ export default {
         // reserved strictly for roster-state semantics (see that token's own
         // comment above). This one means "this button does something
         // destructive," not "this roster entry conflicts."
+        // The consultant-on-call switch (OnCallSwitch): orange while the
+        // viewer holds the call, grey while they don't. Its own pair on
+        // purpose: flagAmber is a roster state, and being on call is not one.
+        onCall: {
+          DEFAULT: 'rgb(var(--color-onCall) / <alpha-value>)',  // #D9770B
+          off: 'rgb(var(--color-onCall-off) / <alpha-value>)'  // #8A9794
+        },
         danger: {
           DEFAULT: 'rgb(var(--color-danger) / <alpha-value>)',  // #DC2626
           dark: 'rgb(var(--color-danger-dark) / <alpha-value>)',  // #B91C1C

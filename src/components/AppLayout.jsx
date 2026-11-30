@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import OnCallSwitch from './OnCallSwitch'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useSwipeNavigation } from '../lib/swipeNavigation'
 import { useBackTarget, BackTargetContext, drawsOwnBack } from '../lib/backNav'
@@ -296,7 +297,11 @@ export default function AppLayout() {
                 avatar with its status dot right, no page title. Same
                 height as before. */}
             <span className="font-serif text-xl font-semibold text-on-sheen"><RotaCat onSheen /></span>
-            <MobileAvatar profile={profile} size={32} onLeave={myOnLeave} />
+            {/* The on-call switch (consultants only) sits to the avatar's left. */}
+            <span className="flex items-center gap-2.5">
+              <OnCallSwitch />
+              <MobileAvatar profile={profile} size={32} onLeave={myOnLeave} />
+            </span>
           </header>
         )}
 

@@ -15,7 +15,9 @@
 //
 // `badge`: optional attention-needed count shown inline next to the title
 // (e.g. a page-level "N need review" count) — not for general totals.
-export default function PageHeader({ title, badge, action }) {
+// `aside`: a small control of the page's own for the top right corner, in
+// place of an action (the Account page's on-call switch).
+export default function PageHeader({ title, badge, action, aside }) {
   return (
     <div className="mb-6 flex items-start justify-between gap-3">
       <div className="flex items-center gap-2">
@@ -29,6 +31,7 @@ export default function PageHeader({ title, badge, action }) {
           </span>
         )}
       </div>
+      {aside}
       {action && (
         <button
           type="button"

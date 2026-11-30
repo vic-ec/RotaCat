@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ExternalLink, CalendarClock, Grid2x2Check, ChevronRight, Cake } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import OnCallSwitch from '../components/OnCallSwitch'
 import PageHeader from '../components/PageHeader'
 import SectionLabel from '../components/SectionLabel'
 import { NEUTRAL_AVATAR_COLOR } from '../lib/color'
@@ -151,7 +152,7 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="mx-auto max-w-7xl pb-12 md:max-w-2xl">
-      <PageHeader title="Account" />
+      <PageHeader title="Account" aside={isOwnAccount ? <OnCallSwitch /> : null} />
       {/* Back: the app-wide back link above the title (AppLayout), the one
           standard place for it; this page draws none of its own. */}
 

@@ -100,10 +100,9 @@ export default function OnCallSwitch({ className = '' }) {
         </Modal>
       )}
 
-      {/* Going on call: no title and no explainer, only the two buttons.
-          `title` still names the dialog for a screen reader. */}
+      {/* Going on call: a title and the two buttons, no explainer. */}
       {dialog === 'takeover' && (
-        <Modal centered title="Go on call" header={<span />} onClose={close} maxWidthClassName="max-w-xs">
+        <Modal centered title="Go on call?" onClose={close} maxWidthClassName="max-w-xs">
           <div className="flex gap-2">
             <button type="button" className="btn-primary flex-1 justify-center" disabled={saving} onClick={() => confirm(profile.id)}>
               {saving ? 'Going on call…' : 'Go on call'}

@@ -70,7 +70,7 @@ describe('OnCallSwitch', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false')
 
     await user.click(toggle)
-    const dialog = await screen.findByRole('dialog', { name: 'Go on call' })
+    const dialog = await screen.findByRole('dialog', { name: 'Go on call?' })
     // Two buttons and nothing else to read.
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     expect(dialog).not.toHaveTextContent('Sebastian')

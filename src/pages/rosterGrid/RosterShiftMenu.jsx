@@ -89,6 +89,9 @@ export default function RosterShiftMenu({
       cancelLeaveRequest={menu.entry ? absenceFor(menu.entry)?.cancelRequest ?? null : null}
       onCancelLeave={setCancelLeaveFor}
       onChangeLeaveDates={setChangeLeaveFor}
+      onWorkAsLocum={entry => assignCover({
+        kind: 'locum', id: entry.profile_id, name: nameOf(entry.profile_id) || '', surname: profileMap[entry.profile_id]?.surname || '',
+      }, menu.date, menu.shiftCode, entry)}
       onNewLocum={(entry, mode) => setNewLocumFor({ date: menu.date, shiftCode: menu.shiftCode, entry, mode })}
       lateArrival={menu.entry && lateOptionFor(menu.entry) ? { exists: lateByEntryId.has(menu.entry.id) } : null}
       onLateArrival={entry => setLateFor(lateOptionFor(entry))}

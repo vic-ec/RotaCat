@@ -26,11 +26,12 @@ vi.mock('../lib/locumCover', async () => {
   }
 })
 
-const { mockResponses, updateCalls } = vi.hoisted(() => ({ mockResponses: {}, updateCalls: [] }))
+const { mockResponses, updateCalls, rpcCalls } = vi.hoisted(() => ({ mockResponses: {}, updateCalls: [], rpcCalls: [] }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: { getUser: () => Promise.resolve({ data: { user: { id: 'admin-1' } } }) },
-    rpc(name) {
+    rpc(name, args) {
+      rpcCalls.push({ name, args })
       return Promise.resolve(mockResponses[`rpc:${name}`] || { data: null, error: null })
     },
     from(table) {
@@ -97,6 +98,7 @@ describe('PendingApprovalReviewPage', () => {
   beforeEach(() => {
     createNotification.mockClear()
     updateCalls.length = 0
+    rpcCalls.length = 0
     for (const key of Object.keys(mockResponses)) delete mockResponses[key]
     mockResponses['profiles:select'] = { data: PENDING_PROFILE, error: null }
     mockResponses['rpc:get_staff_emails'] = { data: [{ id: 'reg-1', email: 'jordan.reyes@rotacat-test.local' }], error: null }
@@ -135,6 +137,69 @@ describe('PendingApprovalReviewPage', () => {
       renderPage()
       await screen.findByRole('button', { name: 'Approve account' })
       expect(screen.queryByTestId('locum-match')).not.toBeInTheDocument()
+    })
+  })
+
+  // A doctor with a staff account set up before they had a login registers
+  // an account of their own (migration 20261203100000_merge_staff_account).
+  describe('a registrant who already has a never-used staff account', () => {
+    const EXISTING = { id: 'old-1', name: 'Jordan', surname: 'Reyes', role: 'doctor', category: 'MO', email: 'jordan.placeholder@rotacat-test.local', shift_count: 42, leave_count: 3 }
+    const merges = () => rpcCalls.filter(c => c.name === 'merge_staff_account')
+
+    it('an exact name match is pre-picked, and approving merges instead of approving afresh', async () => {
+      mockResponses['rpc:staff_merge_candidates'] = { data: [EXISTING], error: null }
+      const user = userEvent.setup()
+      renderPage()
+      const section = await screen.findByTestId('account-merge')
+      expect(section).toHaveTextContent('Same person as Jordan Reyes (Medical Officer)')
+      expect(section).toHaveTextContent('42 roster entries · 3 leave requests')
+      expect(screen.getByRole('radio', { name: /Same person as Jordan Reyes/ })).toBeChecked()
+      // The role/category form is replaced: those come from the existing account.
+      expect(screen.getByTestId('merge-access-note')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await waitFor(() => expect(merges()).toEqual([{ name: 'merge_staff_account', args: { p_from: 'old-1', p_into: 'reg-1' } }]))
+      // The merge approves; the ordinary approval write must not also run.
+      expect(updateCalls.some(c => c.patch.is_approved === true)).toBe(false)
+      expect(updateCalls.some(c => c.table === 'annual_leave_balances')).toBe(false)
+    })
+
+    it('a shared surname alone is offered but never pre-picked', async () => {
+      mockResponses['rpc:staff_merge_candidates'] = { data: [{ ...EXISTING, name: 'Philippa' }], error: null }
+      renderPage()
+      await screen.findByTestId('account-merge')
+      expect(screen.getByRole('radio', { name: /A different person/ })).toBeChecked()
+      expect(screen.queryByTestId('merge-access-note')).not.toBeInTheDocument()
+    })
+
+    it('choosing "a different person" approves as a new account, without merging', async () => {
+      mockResponses['rpc:staff_merge_candidates'] = { data: [EXISTING], error: null }
+      mockResponses['profiles:select'] = { data: { ...PENDING_PROFILE, category: 'MO' }, error: null }
+      const user = userEvent.setup()
+      renderPage()
+      await user.click(await screen.findByRole('radio', { name: /A different person/ }))
+      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await waitFor(() => expect(updateCalls.some(c => c.table === 'profiles' && c.patch.is_approved === true)).toBe(true))
+      expect(merges()).toEqual([])
+    })
+
+    it('a failed merge says nothing was changed and leaves the review open', async () => {
+      mockResponses['rpc:staff_merge_candidates'] = { data: [EXISTING], error: null }
+      mockResponses['rpc:merge_staff_account'] = { data: null, error: { message: 'boom' } }
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+      const user = userEvent.setup()
+      renderPage()
+      await screen.findByTestId('account-merge')
+      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await waitFor(() => expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('nothing was changed')))
+      expect(updateCalls).toEqual([])
+      alertSpy.mockRestore()
+    })
+
+    it('no matching account shows nothing', async () => {
+      renderPage()
+      await screen.findByRole('button', { name: 'Approve account' })
+      expect(screen.queryByTestId('account-merge')).not.toBeInTheDocument()
     })
   })
 

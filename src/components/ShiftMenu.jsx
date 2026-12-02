@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { CircleHelp, X } from 'lucide-react'
+import { ChevronRight, CircleHelp, X } from 'lucide-react'
 import { useSwatch } from '../lib/useSwatch'
 import InfoPopover from './InfoPopover'
 import DateFieldButton from './DateFieldButton'
@@ -210,7 +210,8 @@ function MoveForm({ entry, shiftCode, who, monthStart, monthEnd, shiftsForDate, 
         {[
           { value: 'close', label: 'Close it', hint: 'No one replaces them; the shift runs one short' },
           { value: 'fill', label: 'Fill it with someone', hint: 'Pick a doctor or locum next' },
-          { value: 'open', label: 'Open a locum slot', hint: 'A [ ] slot, can be advertised' },
+          { value: 'advertise', label: 'Advertise for a locum', hint: 'Opens a [ ] slot and offers it to locums' },
+          { value: 'open', label: "Open slot, don't advertise", hint: 'Opens a [ ] slot to fill later' },
         ].map(c => (
           <label key={c.value} className="flex cursor-pointer items-start gap-2 py-1.5 text-sm">
             <input type="radio" name="move-leave" checked={leave === c.value} onChange={() => setLeave(c.value)} className="mt-[3px] h-4 w-4 flex-shrink-0 accent-[rgb(var(--color-accent))]" />
@@ -382,6 +383,9 @@ export default function ShiftMenu({
   // The leave behind this shift's absence (CancelLeaveModal's shape), when
   // there is any: offered as "Cancel …'s leave", for leave recorded in error.
   cancelLeaveRequest = null, onCancelLeave, onChangeLeaveDates,
+  // The doctor holds this shift while on approved leave and is working it
+  // as a locum: onWorkAsLocum(entry) keeps the leave and re-marks the shift.
+  onWorkAsLocum,
   // The cover on a shift a doctor came off: take it off (reopen / close),
   // move it to another shift, or change why the doctor is off.
   // shiftsForDate(date) -> [{ code, label }] for that day's columns.
@@ -399,6 +403,9 @@ export default function ShiftMenu({
   const kind = shiftMenuKind(entry, rosterStatus)
   const [step, setStep] = useState(null) // null | 'pick' | 'pick-cover' | 'confirm-*' | 'leave'
   const [search, setSearch] = useState('')
+  // A doctor on leave who holds the shift: the menu opens folded into its
+  // sections, and this is the one opened (its title), or null.
+  const [section, setSection] = useState(null)
   const [addingLocum, setAddingLocum] = useState(false)
   // Put back from Replace (over the cover) rather than on an empty slot.
   const [putBackOver, setPutBackOver] = useState(false)
@@ -589,7 +596,8 @@ export default function ShiftMenu({
     body = (
       <Options
         groups={[{ title: `Remove ${holder} — a reshuffle, not an absence`, choices: [
-          { value: 'open', label: 'Open the slot to a locum', hint: 'A [ ] slot, filled or advertised later' },
+          { value: 'advertise', label: 'Advertise for a locum', hint: 'Opens a [ ] slot and offers it to locums' },
+          { value: 'open', label: "Open slot, don't advertise", hint: 'Opens a [ ] slot to fill later' },
           { value: 'close', label: 'Close the slot', hint: 'Nobody replaces them; the shift runs one short', danger: true },
         ] }]}
         closeLabel="Back"
@@ -669,7 +677,7 @@ export default function ShiftMenu({
     }
     const timesChoice = {
       value: 'times',
-      label: timesNow ? `Change times (now ${timesNow})` : 'Change times',
+      label: timesNow ? `Adjust start and/or end times (now ${timesNow})` : 'Adjust start and/or end times',
       hint: timesNow ? 'Set different hours, or return to the standard times' : 'They worked different hours to the standard shift',
     }
     // Not a roster edit: it opens the late-arrival form, and nothing here
@@ -696,7 +704,7 @@ export default function ShiftMenu({
     // Rearranging a doctor's shift (never an absence: nobody is struck
     // through; the moved or changed name gets the hand-edit marker).
     const rearrangeGroup = holder && {
-      title: 'Rearrange',
+      title: 'Move, swap, replace, remove',
       choices: [
         onMove && { value: 'move', label: 'Move to another shift', hint: `To another time or day. Nobody takes ${possessive(holder)} place unless you choose` },
         swapChoice,
@@ -705,36 +713,41 @@ export default function ShiftMenu({
       ].filter(Boolean),
     }
     const timesGroup = {
-      title: lateGroup ? 'Times and attendance' : 'Times',
+      title: lateGroup ? 'Adjust times and attendance' : 'Adjust times',
       choices: [timesChoice, ...(lateGroup ? lateGroup.choices : [])],
     }
     const advertChoice = hasOpenAdvert
       ? { value: 'unadvertise', label: 'Stop advertising', hint: 'The advert is set to cancelled; the slot stays open' }
       : { value: 'advertise', label: 'Advertise to locums', hint: 'Locums with an account can claim it' }
 
-    const leaveLabel = cancelLeaveRequest
-      ? (LEAVE_TYPE_LABELS[cancelLeaveRequest.leave_type] || 'leave').toLowerCase()
-      : ''
     // Change dates is offered on a struck-through name too (the doctor is
     // back early, or part of the leave moved); Cancel only where the doctor
     // still holds the shift (a struck name has Put back for that).
-    const leaveWho = possessive(cancelLeaveRequest?.profiles?.name || 'this doctor')
     const cancelLeaveGroup = cancelLeaveRequest && {
-      title: 'The leave',
+      title: 'Adjust leave',
       choices: [
+        // On leave but working this shift: say so, rather than cancel or
+        // change the leave. The name is no longer struck through.
+        !entry?.vacated_profile_id && holder && onWorkAsLocum && {
+          value: 'work-as-locum',
+          label: 'Keep leave, capture a locum shift',
+          hint: `The leave stays as it is. Shown as a locum, [${holder.split(' ').pop()}]; these hours don't count towards their contract.`,
+        },
         onChangeLeaveDates && {
           value: 'change-leave',
-          label: `Change ${leaveWho} leave dates`,
+          label: 'Change leave dates',
           hint: 'End it early, start it later, or take days out of the middle',
         },
         !entry?.vacated_profile_id && onCancelLeave && {
           value: 'cancel-leave',
-          label: `Cancel ${leaveWho} ${leaveLabel}`,
+          label: 'Cancel leave',
           hint: 'Only the leave, if it was recorded in error. The shift stays as it is.',
         },
       ].filter(Boolean),
     }
-    const groups = {
+    // The doctor still holds this shift while on approved leave.
+    const onLeaveHolder = Boolean(cancelLeaveRequest && !entry?.vacated_profile_id)
+    const baseGroups = {
       add: [{ choices: [
         { value: 'pick', label: 'Add a doctor or locum', hint: 'Pick who works this shift' },
         // The same two ways to open a slot as a shift with no cover has.
@@ -744,10 +757,11 @@ export default function ShiftMenu({
       vacancy: covered ? [coverGroup, lateGroup, absentGroup] : [
         rearrangeGroup,
         // Mark absent sits last, under the times and attendance choices.
-        { title: 'Times and attendance', choices: [
+        // (Not for a doctor already on leave: there is nothing to mark.)
+        { title: 'Adjust times and attendance', choices: [
           ...timesGroup.choices,
-          { value: 'vacancy', label: 'Mark absent', hint: 'Sick, on leave, no-show… Struck through, with cover' },
-        ] },
+          !onLeaveHolder && { value: 'vacancy', label: 'Mark absent', hint: 'Sick, on leave, no-show… Struck through, with cover' },
+        ].filter(Boolean) },
       ],
       'draft-doctor': covered ? [coverGroup, absentGroup] : [rearrangeGroup, timesGroup],
       'slot-vacated': [
@@ -775,7 +789,12 @@ export default function ShiftMenu({
         ] },
         absentGroup,
       ],
-    }[kind].concat(kind === 'add' || kind === 'slot' ? [] : [cancelLeaveGroup]).filter(g => g && g.choices.length > 0)
+    }[kind]
+    // A doctor on leave who still holds the shift: the leave comes first,
+    // since that is what the admin has come to sort out. Otherwise last.
+    const leaveFirst = onLeaveHolder
+    const groups = (kind === 'add' || kind === 'slot' ? baseGroups : leaveFirst ? [cancelLeaveGroup, ...baseGroups] : [...baseGroups, cancelLeaveGroup])
+      .filter(g => g && g.choices.length > 0)
 
     const run = chosen => {
       switch (chosen.value) {
@@ -786,6 +805,7 @@ export default function ShiftMenu({
         case 'late': onLateArrival(entry); close(); break
         case 'cancel-leave': onCancelLeave(cancelLeaveRequest); close(); break
         case 'change-leave': onChangeLeaveDates(cancelLeaveRequest); close(); break
+        case 'work-as-locum': onWorkAsLocum(entry); close(); break
         case 'advertise': onAdvertise(entry); close(); break
         case 'unadvertise': onUnadvertise(entry); close(); break
         case 'add-advertise': if (kind === 'add') onOpenSlot('advertise'); else onAddCover(entry, 'advertise'); close(); break
@@ -800,7 +820,37 @@ export default function ShiftMenu({
         default: break
       }
     }
-    body = <Options groups={groups} onContinue={run} onClose={close} />
+    // Folded for a doctor on leave (the leave group makes the menu too tall
+    // to show whole): one row per section, each opening its choices. Every
+    // other menu shows its sections expanded.
+    const folded = leaveFirst && groups.length > 1
+    const openSection = folded ? groups.find(g => g.title === section) : null
+    if (folded && !openSection) {
+      body = (
+        <div data-testid="shift-menu-sections">
+          <div className="px-1 py-1">
+            {groups.map(g => (
+              <button
+                key={g.title}
+                type="button"
+                onClick={() => setSection(g.title)}
+                className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
+              >
+                <span>{g.title}</span>
+                <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <div className="border-t border-slate-line p-2">
+            <button type="button" onClick={close} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-0">Cancel</button>
+          </div>
+        </div>
+      )
+    } else if (openSection) {
+      body = <Options groups={[openSection]} onContinue={run} onClose={() => setSection(null)} closeLabel="Back" />
+    } else {
+      body = <Options groups={groups} onContinue={run} onClose={close} />
+    }
   }
 
   const header = <MenuHeader who={who} sub={sub} onClose={close} />

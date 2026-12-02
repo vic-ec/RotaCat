@@ -210,7 +210,8 @@ function MoveForm({ entry, shiftCode, who, monthStart, monthEnd, shiftsForDate, 
         {[
           { value: 'close', label: 'Close it', hint: 'No one replaces them; the shift runs one short' },
           { value: 'fill', label: 'Fill it with someone', hint: 'Pick a doctor or locum next' },
-          { value: 'open', label: 'Open a locum slot', hint: 'A [ ] slot, can be advertised' },
+          { value: 'advertise', label: 'Advertise for a locum', hint: 'Opens a [ ] slot and offers it to locums' },
+          { value: 'open', label: "Open slot, don't advertise", hint: 'Opens a [ ] slot to fill later' },
         ].map(c => (
           <label key={c.value} className="flex cursor-pointer items-start gap-2 py-1.5 text-sm">
             <input type="radio" name="move-leave" checked={leave === c.value} onChange={() => setLeave(c.value)} className="mt-[3px] h-4 w-4 flex-shrink-0 accent-[rgb(var(--color-accent))]" />
@@ -592,7 +593,8 @@ export default function ShiftMenu({
     body = (
       <Options
         groups={[{ title: `Remove ${holder} — a reshuffle, not an absence`, choices: [
-          { value: 'open', label: 'Open the slot to a locum', hint: 'A [ ] slot, filled or advertised later' },
+          { value: 'advertise', label: 'Advertise for a locum', hint: 'Opens a [ ] slot and offers it to locums' },
+          { value: 'open', label: "Open slot, don't advertise", hint: 'Opens a [ ] slot to fill later' },
           { value: 'close', label: 'Close the slot', hint: 'Nobody replaces them; the shift runs one short', danger: true },
         ] }]}
         closeLabel="Back"

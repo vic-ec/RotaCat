@@ -142,8 +142,22 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const h = open(row)
     await choose(user, /Remove from this shift/)
-    await choose(user, /Open the slot to a locum/)
+    await choose(user, "Open slot, don't advertise")
     expect(h.onRemoveFromShift).toHaveBeenCalledWith(row, 'open')
+  })
+
+  it('Remove and Move both offer to advertise the slot left behind', async () => {
+    const user = userEvent.setup()
+    const h = open(row)
+    await choose(user, /Remove from this shift/)
+    await choose(user, 'Advertise for a locum')
+    expect(h.onRemoveFromShift).toHaveBeenCalledWith(row, 'advertise')
+    cleanup()
+    open(row)
+    await choose(user, /Move to another shift/)
+    const left = within(dialog()).getByRole('radiogroup', { name: 'The slot left behind' })
+    expect(within(left).getByText('Advertise for a locum')).toBeInTheDocument()
+    expect(within(left).getByText("Open slot, don't advertise")).toBeInTheDocument()
   })
 
   it('Change times saves a start and end through onChangeTimes, and validates both are given', async () => {

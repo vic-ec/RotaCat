@@ -72,6 +72,33 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
   }, [])
   const [firstName, setFirstName] = useState('')
   const [surname, setSurname] = useState('')
+  // Staff accounts set up for the roster before the person had a login,
+  // sharing this registrant's surname and never signed in to (see migration
+  // 20261203100000_merge_staff_account). Picking one approves the
+  // registration as that same person: the existing account's shifts, leave
+  // and roster settings move onto this login and the unused account is
+  // removed. Follows the DRAFT surname, so correcting a typo re-runs the
+  // match. Never picked silently unless the first name matches too — a
+  // shared surname alone must not hand one person's roster to another.
+  const [mergeCandidates, setMergeCandidates] = useState([])
+  const [mergeTargetId, setMergeTargetId] = useState(null)
+  useEffect(() => {
+    const wanted = surname.trim()
+    if (!wanted) { setMergeCandidates([]); setMergeTargetId(null); return }
+    let cancelled = false
+    supabase.rpc('staff_merge_candidates', { p_surname: wanted, p_exclude: id }).then(({ data }) => {
+      if (cancelled) return
+      const rows = data || []
+      setMergeCandidates(rows)
+      setMergeTargetId(current => {
+        if (rows.some(r => r.id === current)) return current
+        const sameFirstName = rows.filter(r => (r.name || '').trim().toLowerCase() === firstName.trim().toLowerCase())
+        return rows.length === 1 && sameFirstName.length === 1 ? rows[0].id : null
+      })
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run on the surname only; the first name is read once, to pre-pick an exact match
+  }, [surname, id])
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState('doctor')
   const [category, setCategory] = useState('')
@@ -150,7 +177,32 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
   // role and mobile, so correcting either re-runs the match.
   const matchedContact = role === 'locum' ? findByPhone(locumContacts, phone) : null
 
+  const mergeTarget = mergeCandidates.find(c => c.id === mergeTargetId) || null
+
+  // Approving as "the same person as" an existing account: the merge
+  // function moves that account's data and roster settings onto this
+  // registration, approves it and removes the unused account, all in one
+  // transaction. Role, category and hours come from the existing account,
+  // so none of the form-driven steps in approve() below apply.
+  async function approveAsMerge() {
+    setActioning(true)
+    const { error } = await supabase.rpc('merge_staff_account', { p_from: mergeTarget.id, p_into: id })
+    if (error) {
+      setActioning(false)
+      alert('Could not merge the accounts, so nothing was changed: ' + error.message)
+      return
+    }
+    // Any correction the admin made to the submitted details.
+    const { error: detailsError } = await supabase.from('profiles')
+      .update({ name: firstName, surname, phone: phone || null }).eq('id', id)
+    setActioning(false)
+    if (detailsError) alert('The accounts were merged, but the edited details could not be saved: ' + detailsError.message)
+    notifyBadgesChanged()
+    onDone?.()
+  }
+
   async function approve() {
+    if (mergeTarget) return approveAsMerge()
     if (approveDisabledReason) return // defensive; the button is already disabled for this
     setActioning(true)
 
@@ -292,9 +344,10 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
   // value — this is what the registrant will actually become, so it
   // shouldn't read as a fixed decorative badge while the admin is still
   // deciding it.
-  const assignedLabel = role === 'doctor'
-    ? (category ? (CATEGORY_LABELS[category] || category) : 'Category not yet selected')
-    : (ROLE_LABELS[role] || role)
+  const labelFor = (r, c) => r === 'doctor'
+    ? (c ? (CATEGORY_LABELS[c] || c) : 'Category not yet selected')
+    : (ROLE_LABELS[r] || r)
+  const assignedLabel = mergeTarget ? labelFor(mergeTarget.role, mergeTarget.category) : labelFor(role, category)
 
   const showCategory = role === 'doctor'
   const showContractType = role === 'doctor' && categoryNeedsContractChoice(category)
@@ -309,10 +362,11 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
   const showActiveUntil = role === 'doctor' && SCHEDULABLE_CATEGORIES.has(category)
 
   const approveDisabledReason =
-    role === 'doctor' && !category ? 'Select a role and clinical category to approve.'
+    mergeTarget ? null
+    : role === 'doctor' && !category ? 'Select a role and clinical category to approve.'
     : showContractType && !contractType ? 'Select EC or OT hours for this category to approve.'
     : null
-  const needsAdminConfirmation = adminAvailable && hasAdmin && profile.is_admin !== true
+  const needsAdminConfirmation = !mergeTarget && adminAvailable && hasAdmin && profile.is_admin !== true
 
   // ── Account checks — both derived entirely from data already loaded
   // above (profile.email_verified, and the full emailRows list this load()
@@ -384,6 +438,20 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
         shiftCount: contactShiftCounts.get(matchedContact.id) || 0,
         link: linkLocumMatch,
         onLinkChange: setLinkLocumMatch,
+      }
+      : null,
+    accountMerge: mergeCandidates.length > 0
+      ? {
+        candidates: mergeCandidates.map(c => ({
+          id: c.id,
+          name: `${c.name || ''} ${c.surname || ''}`.trim(),
+          roleLabel: labelFor(c.role, c.category),
+          email: c.email,
+          shiftCount: Number(c.shift_count) || 0,
+          leaveCount: Number(c.leave_count) || 0,
+        })),
+        selectedId: mergeTarget?.id || null,
+        onSelect: setMergeTargetId,
       }
       : null,
     approve, reject, actioning,

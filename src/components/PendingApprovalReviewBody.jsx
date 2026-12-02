@@ -31,6 +31,50 @@ export default function PendingApprovalReviewBody({ review }) {
         }
       />
 
+      {review.accountMerge && (
+        <section className="rounded-lg border border-slate-line bg-canvas-sunken p-3" data-testid="account-merge">
+          <p className="text-sm font-medium text-ink">Already on the staff list?</p>
+          <p className="mt-0.5 text-xs text-ink-light">
+            {review.accountMerge.candidates.length === 1 ? 'An account' : 'Accounts'} with this surname that nobody has signed in to yet.
+            If this is the same person, their shifts, leave and roster settings move onto this registration and the unused account is removed.
+          </p>
+          <div className="mt-2 space-y-1.5">
+            {review.accountMerge.candidates.map(c => (
+              <label key={c.id} className="flex items-start gap-2 text-xs text-ink">
+                <input
+                  type="radio"
+                  name="account-merge"
+                  className="mt-0.5"
+                  checked={review.accountMerge.selectedId === c.id}
+                  onChange={() => review.accountMerge.onSelect(c.id)}
+                />
+                <span>
+                  Same person as <span className="font-medium">{c.name}</span> ({c.roleLabel})
+                  <span className="block text-ink-muted">
+                    {c.email} · {c.shiftCount} roster {c.shiftCount === 1 ? 'entry' : 'entries'} · {c.leaveCount} leave request{c.leaveCount === 1 ? '' : 's'}
+                  </span>
+                </span>
+              </label>
+            ))}
+            <label className="flex items-start gap-2 text-xs text-ink">
+              <input
+                type="radio"
+                name="account-merge"
+                className="mt-0.5"
+                checked={review.accountMerge.selectedId === null}
+                onChange={() => review.accountMerge.onSelect(null)}
+              />
+              <span>A different person: approve as a new account.</span>
+            </label>
+          </div>
+        </section>
+      )}
+
+      {review.accountMerge?.selectedId ? (
+        <p className="text-xs text-ink-light" data-testid="merge-access-note">
+          Role, category and hours come from the existing account. Admin access can be granted afterwards from their Account page.
+        </p>
+      ) : (
       <RoleAndAccessSection
         heading="Access to assign"
         role={review.role} onRoleChange={review.onRoleChange} roleOptions={ROLE_OPTIONS}
@@ -44,6 +88,7 @@ export default function PendingApprovalReviewBody({ review }) {
         activeFrom={review.activeFrom} onActiveFromChange={review.onActiveFromChange}
         activeUntil={review.activeUntil} onActiveUntilChange={review.onActiveUntilChange}
       />
+      )}
 
       {review.locumMatch && (
         <section className="rounded-lg border border-slate-line bg-canvas-sunken p-3" data-testid="locum-match">

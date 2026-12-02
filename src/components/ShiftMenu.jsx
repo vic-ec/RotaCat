@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { CircleHelp, X } from 'lucide-react'
 import { useSwatch } from '../lib/useSwatch'
 import InfoPopover from './InfoPopover'
@@ -300,20 +300,22 @@ const WHO_STYLE = {
 function MenuHeader({ who, sub, onClose }) {
   const swatch = useSwatch()
   return (
-    <div className="flex flex-shrink-0 items-start justify-between gap-2 border-b border-slate-line px-3 pb-2.5 pt-2" data-testid="shift-menu-header">
-      <div className="grid min-w-0 gap-1.5">
+    <div className="grid flex-shrink-0 gap-1.5 border-b border-slate-line px-3 pb-2.5 pt-2" data-testid="shift-menu-header">
+      {/* The name and the close button share the top row, centred on each
+          other; the date and shift sit under them. */}
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <span
-          className={`inline-flex max-w-full items-center justify-self-start px-2 py-0.5 text-[15px] font-semibold ${WHO_STYLE[who.kind]}`}
+          className={`inline-flex min-w-0 items-center px-2 py-0.5 text-[15px] font-semibold ${WHO_STYLE[who.kind]}`}
           style={who.kind === 'doctor' && who.color ? { borderLeftColor: swatch.stroke(who.color) } : undefined}
           data-testid="shift-menu-who"
         >
           <span className="truncate">{who.text}</span>
         </span>
-        <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{sub}</span>
+        <button type="button" onClick={onClose} aria-label="Close" className="btn-close -my-1 -mr-1 h-8 w-8 flex-shrink-0 text-ink-muted">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
-      <button type="button" onClick={onClose} aria-label="Close" className="btn-close h-8 w-8 flex-shrink-0 text-ink-muted">
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+      <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{sub}</span>
     </div>
   )
 }
@@ -323,11 +325,32 @@ function AnchoredPanel({ anchorRect, title, header, onClose, children }) {
   const ref = useRef(null)
   useDismissablePopover(true, onClose, ref)
   const width = 320
-  const style = anchorRect ? computeAnchoredPosition(anchorRect, width, { maxHeight: 520 }) : { left: 16, top: 80 }
-  // Never taller than the room on its side of the cell, so its top (or
-  // foot) can't run off the screen; what doesn't fit scrolls inside it.
-  const room = style.top != null ? window.innerHeight - style.top - 12 : window.innerHeight - style.bottom - 12
-  style.maxHeight = Math.max(200, room)
+  const anchored = anchorRect ? computeAnchoredPosition(anchorRect, width, { maxHeight: 520 }) : { left: 16, top: 80 }
+  // Beside the cell where it fits; otherwise slid up (or down) until the
+  // whole panel is on screen. It used to keep its anchored edge and run off
+  // the bottom of the window when a step grew taller than the room under
+  // the cell (Swap's list), with no way to move it. Never taller than the
+  // window; what doesn't fit scrolls inside. Re-measured on every render,
+  // since each step of the menu is a different height.
+  const [top, setTop] = useState(null)
+  const EDGE = 12
+  useLayoutEffect(() => {
+    const place = () => {
+      const vh = window.innerHeight
+      const height = Math.min(ref.current?.offsetHeight || 0, vh - 2 * EDGE)
+      const wanted = anchored.top != null ? anchored.top : vh - anchored.bottom - height
+      const next = Math.max(EDGE, Math.min(wanted, vh - EDGE - height))
+      setTop(t => (t === next ? t : next))
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  })
+  const style = {
+    left: anchored.left,
+    top: top ?? (anchored.top != null ? anchored.top : EDGE),
+    maxHeight: `calc(100vh - ${2 * EDGE}px)`,
+  }
   return createPortal(
     <div
       ref={ref}
@@ -348,13 +371,17 @@ export default function ShiftMenu({
   entry, date, shiftCode, rosterStatus, anchorRect = null,
   entries, profiles, displayNames, leaveByProfile = {}, locums = [], contacts = [], adminId,
   nameOf, hasOpenAdvert = false, shiftType = null,
+  // Doctors on approved leave who could still work this shift as a locum:
+  // [{ profile, leaveType }]. onOpenSlot(mode): a new open slot on an
+  // "Add to this shift" cell ('advertise' | 'open').
+  onLeaveProfiles = [], onOpenSlot,
   onVacancy, onAssign, onRemoveEntry, onRemoveLocum, onAddCover, onRemoveSlot, onAdvertise, onUnadvertise, onReinstate, onNewLocum, onChangeTimes, onSwap,
   // For Swap: the shift code of any entry, the month's first/last day and
   // whether a doctor is on approved leave on a date.
   shiftCodeOf, monthStart, monthEnd, isOnLeave,
   // The leave behind this shift's absence (CancelLeaveModal's shape), when
   // there is any: offered as "Cancel …'s leave", for leave recorded in error.
-  cancelLeaveRequest = null, onCancelLeave,
+  cancelLeaveRequest = null, onCancelLeave, onChangeLeaveDates,
   // The cover on a shift a doctor came off: take it off (reopen / close),
   // move it to another shift, or change why the doctor is off.
   // shiftsForDate(date) -> [{ code, label }] for that day's columns.
@@ -417,6 +444,7 @@ export default function ShiftMenu({
         onSelect={id => done({ kind: 'doctor', id })}
         locums={locums}
         contacts={contacts}
+        onLeaveProfiles={onLeaveProfiles.filter(o => o.profile.id !== entry.profile_id)}
         onSelectCover={done}
         onNewLocum={null}
         onRemove={null}
@@ -459,6 +487,7 @@ export default function ShiftMenu({
         onSelect={handleDoctor}
         locums={locums}
         contacts={contacts}
+        onLeaveProfiles={onLeaveProfiles}
         onSelectCover={handleCover}
         onNewLocum={() => { if (onNewLocum) { onNewLocum(entry, mode); close() } else setAddingLocum(true) }}
         onRemove={null}
@@ -686,16 +715,32 @@ export default function ShiftMenu({
     const leaveLabel = cancelLeaveRequest
       ? (LEAVE_TYPE_LABELS[cancelLeaveRequest.leave_type] || 'leave').toLowerCase()
       : ''
-    const cancelLeaveGroup = !entry?.vacated_profile_id && cancelLeaveRequest && onCancelLeave && {
+    // Change dates is offered on a struck-through name too (the doctor is
+    // back early, or part of the leave moved); Cancel only where the doctor
+    // still holds the shift (a struck name has Put back for that).
+    const leaveWho = possessive(cancelLeaveRequest?.profiles?.name || 'this doctor')
+    const cancelLeaveGroup = cancelLeaveRequest && {
       title: 'The leave',
-      choices: [{
-        value: 'cancel-leave',
-        label: `Cancel ${possessive(cancelLeaveRequest.profiles?.name || 'this doctor')} ${leaveLabel}`,
-        hint: 'Only the leave, if it was recorded in error. The shift stays as it is.',
-      }],
+      choices: [
+        onChangeLeaveDates && {
+          value: 'change-leave',
+          label: `Change ${leaveWho} leave dates`,
+          hint: 'End it early, start it later, or take days out of the middle',
+        },
+        !entry?.vacated_profile_id && onCancelLeave && {
+          value: 'cancel-leave',
+          label: `Cancel ${leaveWho} ${leaveLabel}`,
+          hint: 'Only the leave, if it was recorded in error. The shift stays as it is.',
+        },
+      ].filter(Boolean),
     }
     const groups = {
-      add: [{ choices: [{ value: 'pick', label: 'Add a doctor or locum', hint: 'Pick who works this shift' }] }],
+      add: [{ choices: [
+        { value: 'pick', label: 'Add a doctor or locum', hint: 'Pick who works this shift' },
+        // The same two ways to open a slot as a shift with no cover has.
+        onOpenSlot && { value: 'add-advertise', label: 'Advertise for a locum', hint: 'Opens a [ ] slot and offers it to locums' },
+        onOpenSlot && { value: 'add-open', label: "Open slot, don't advertise", hint: 'Opens a [ ] slot to fill later' },
+      ].filter(Boolean) }],
       vacancy: covered ? [coverGroup, lateGroup, absentGroup] : [
         rearrangeGroup,
         // Mark absent sits last, under the times and attendance choices.
@@ -730,7 +775,7 @@ export default function ShiftMenu({
         ] },
         absentGroup,
       ],
-    }[kind].concat(kind === 'add' || kind === 'slot' ? [] : [cancelLeaveGroup]).filter(Boolean)
+    }[kind].concat(kind === 'add' || kind === 'slot' ? [] : [cancelLeaveGroup]).filter(g => g && g.choices.length > 0)
 
     const run = chosen => {
       switch (chosen.value) {
@@ -740,10 +785,11 @@ export default function ShiftMenu({
         case 'vacancy': onVacancy(entry); close(); break
         case 'late': onLateArrival(entry); close(); break
         case 'cancel-leave': onCancelLeave(cancelLeaveRequest); close(); break
+        case 'change-leave': onChangeLeaveDates(cancelLeaveRequest); close(); break
         case 'advertise': onAdvertise(entry); close(); break
         case 'unadvertise': onUnadvertise(entry); close(); break
-        case 'add-advertise': onAddCover(entry, 'advertise'); close(); break
-        case 'add-open': onAddCover(entry, 'open'); close(); break
+        case 'add-advertise': if (kind === 'add') onOpenSlot('advertise'); else onAddCover(entry, 'advertise'); close(); break
+        case 'add-open': if (kind === 'add') onOpenSlot('open'); else onAddCover(entry, 'open'); close(); break
         case 'put-back':
           // A one-day leave goes with the put-back; a longer one asks.
           // Only leave still active is cancelled (one already cancelled,

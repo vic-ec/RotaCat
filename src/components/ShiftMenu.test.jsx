@@ -70,6 +70,28 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     expect(h.onClose).toHaveBeenCalled()
   })
 
+  it('an empty "Add to this shift" cell: add someone, or open a slot (advertised or not)', async () => {
+    const user = userEvent.setup()
+    const onOpenSlot = vi.fn()
+    const h = open(null, { onOpenSlot })
+    expect(option('Add a doctor or locum')).toBeInTheDocument()
+    await choose(user, 'Advertise for a locum')
+    expect(onOpenSlot).toHaveBeenCalledWith('advertise')
+    expect(h.onAddCover).not.toHaveBeenCalled()
+    cleanup()
+    const onOpenSlot2 = vi.fn()
+    open(null, { onOpenSlot: onOpenSlot2 })
+    await choose(user, "Open slot, don't advertise")
+    expect(onOpenSlot2).toHaveBeenCalledWith('open')
+  })
+
+  it('the close button sits on the top row, beside the name', () => {
+    open(row)
+    const header = screen.getByTestId('shift-menu-header')
+    const who = within(header).getByTestId('shift-menu-who')
+    expect(who.parentElement).toContainElement(within(header).getByRole('button', { name: 'Close' }))
+  })
+
   it('Move to another shift: a day, a shift (with who is on it), and the slot left behind', async () => {
     const user = userEvent.setup()
     const h = open(row, {

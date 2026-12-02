@@ -82,3 +82,30 @@ describe('DoctorDropdown', () => {
     expect(screen.getByText('Bo Venter')).toBeInTheDocument()
   })
 })
+
+describe('DoctorDropdown — doctors on leave', () => {
+  const ON_LEAVE = [{ profile: { id: 'p9', name: 'Karen', surname: 'Bottomley', category: 'MO', color_code: '#333333' }, leaveType: 'annual' }]
+
+  it('lists them under "On leave", warns before adding, and adds them as a locum', async () => {
+    const user = userEvent.setup()
+    const onSelectCover = vi.fn()
+    const { onSelect } = renderPicker({ onSelectCover, onLeaveProfiles: ON_LEAVE })
+    expect(screen.getByText('On leave')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Karen Bottomley/ }))
+    expect(onSelectCover).not.toHaveBeenCalled()
+    expect(screen.getByTestId('on-leave-confirm')).toHaveTextContent('Karen Bottomley is on annual leave. Are you sure you want to add them to the roster?')
+    await user.click(screen.getByRole('button', { name: 'Add to roster' }))
+    expect(onSelectCover).toHaveBeenCalledWith({ kind: 'locum', id: 'p9', name: 'Karen Bottomley', surname: 'Bottomley' })
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('Cancel on the warning returns to the list; no section without the roster\'s onSelectCover', async () => {
+    const user = userEvent.setup()
+    const first = renderPicker({ onSelectCover: vi.fn(), onLeaveProfiles: ON_LEAVE })
+    await user.click(screen.getByRole('button', { name: /Karen Bottomley/ }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByTestId('on-leave-confirm')).not.toBeInTheDocument()
+    expect(screen.getByText('On leave')).toBeInTheDocument()
+    expect(first.onClose).not.toHaveBeenCalled()
+  })
+})

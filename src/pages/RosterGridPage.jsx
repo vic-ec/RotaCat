@@ -17,6 +17,7 @@ import LateArrivalModal from '../components/LateArrivalModal'
 import Modal from '../components/Modal'
 import LeaveRequestForm from '../components/LeaveRequestForm'
 import CancelLeaveModal from '../components/CancelLeaveModal'
+import ChangeLeaveDatesModal from '../components/ChangeLeaveDatesModal'
 import { useBack } from '../lib/backNav'
 import RosterLanesView, { LanesLegend } from '../components/RosterLanesView'
 import { rosterTextSize, rosterTextScale, readRosterTextSize, storeRosterTextSize } from '../lib/rosterTextSize'
@@ -54,6 +55,8 @@ export default function RosterGridPage() {
   // Leave being cancelled from the roster (the struck-through name's popup
   // or the shift menu): the request, in CancelLeaveModal's shape.
   const [cancelLeaveFor, setCancelLeaveFor] = useState(null)
+  // "Change leave dates" opened from the shift menu: the same request shape.
+  const [changeLeaveFor, setChangeLeaveFor] = useState(null)
   const { fullscreen, enterFullscreen, exitFullscreen } = useRosterFullscreen()
   const back = useBack()
   const [viewMode, setViewMode] = useState('month') // 'month' | 'week'
@@ -338,6 +341,14 @@ export default function RosterGridPage() {
         />
       )}
 
+      {changeLeaveFor && (
+        <ChangeLeaveDatesModal
+          request={changeLeaveFor}
+          onClose={() => setChangeLeaveFor(null)}
+          onChanged={() => { setChangeLeaveFor(null); refreshLeave(); refreshEntries() }}
+        />
+      )}
+
       {absenceOpen && rosterMonth && (
         <Modal title="Capture leave or absence" onClose={() => setAbsenceOpen(false)} centered>
           {/* Approved on the spot, like Team Leave's Capture leave. Stays
@@ -482,7 +493,7 @@ export default function RosterGridPage() {
           locumContacts={locumContacts} user={user} nameOf={nameOf} advertisedIds={advertisedIds} shiftTypeRows={shiftTypeRows}
           setActiveVacancy={setActiveVacancy} assignCover={assignCover} runEdit={runEdit} editArgs={editArgs}
           refreshLocums={refreshLocums} refreshLeave={refreshLeave} shiftTypeIdFor={shiftTypeIdFor} calendarDays={calendarDays}
-          id={id} absenceFor={absenceFor} setCancelLeaveFor={setCancelLeaveFor} setNewLocumFor={setNewLocumFor}
+          id={id} absenceFor={absenceFor} setCancelLeaveFor={setCancelLeaveFor} setChangeLeaveFor={setChangeLeaveFor} setNewLocumFor={setNewLocumFor}
           lateOptionFor={lateOptionFor} lateByEntryId={lateByEntryId} setLateFor={setLateFor} profileMap={profileMap}
         />
       )}

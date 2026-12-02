@@ -95,7 +95,7 @@ const chipBase = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0
 function useDayFacts(day, { data, profileId, isAdmin, own }) {
   const teamLeaveFits = useIsDesktop(1024)
   const { leave, shift } = day
-  const cameOff = shift && (shift.vacated_profile_id === profileId || (shift.profile_id === profileId && leave))
+  const cameOff = shift && (shift.vacated_profile_id === profileId || (shift.profile_id === profileId && leave && !shift.is_locum))
   const kind = cameOff ? coverKind(shift, profileId) : null
   const coverName = kind === 'colleague'
     ? (data.names[shift.profile_id] || 'a colleague')

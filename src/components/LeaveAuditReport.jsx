@@ -5,10 +5,11 @@ import ExpandAllButton from './ExpandAllButton'
 import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, CalendarX2, ChartGantt, List, Shapes } from 'lucide-react'
+import { ArrowUpDown, CalendarRange, CalendarX2, ChartGantt, List, Shapes } from 'lucide-react'
 import LegendSheet from './LegendSheet'
 import RowActionIcon from './RowActionIcon'
 import CancelLeaveModal from './CancelLeaveModal'
+import ChangeLeaveDatesModal from './ChangeLeaveDatesModal'
 import LeaveBlockDetail from './LeaveBlockDetail'
 import Modal from './Modal'
 import { CANCELLABLE_STATUSES } from '../lib/leaveCancellation'
@@ -171,6 +172,7 @@ export default function LeaveAuditReport({ leading = null }) {
   // Leave being cancelled from All Leave (the month breakdown or the
   // request list under a doctor): every date, every screen size.
   const [cancelTarget, setCancelTarget] = useState(null)
+  const [changeTarget, setChangeTarget] = useState(null)
   const requestedYear = Number(searchParams.get('lyear'))
   const year = Number.isInteger(requestedYear) && requestedYear >= 2000 && requestedYear <= 2100 ? requestedYear : new Date().getFullYear()
   function setParam(key, value) {
@@ -662,6 +664,14 @@ export default function LeaveAuditReport({ leading = null }) {
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[lr.status]}`}>
                           {reviewStatusLabel(lr.status)}
                         </span>
+                        {lr.status === 'approved' && (
+                          <RowActionIcon
+                            icon={<CalendarRange className="h-4 w-4" />}
+                            title="Change dates"
+                            label={`Change dates of ${LEAVE_TYPE_LABELS[lr.leave_type] || 'leave'}, ${naturalLeavePeriodLabel(lr.date_from, lr.date_to)}`}
+                            onClick={() => setChangeTarget(lr)}
+                          />
+                        )}
                         {CANCELLABLE_STATUSES.includes(lr.status) && (
                           <RowActionIcon
                             icon={<CalendarX2 className="h-4 w-4" />}
@@ -709,6 +719,13 @@ export default function LeaveAuditReport({ leading = null }) {
         </Modal>
       )}
 
+      {changeTarget && (
+        <ChangeLeaveDatesModal
+          request={changeTarget}
+          onClose={() => setChangeTarget(null)}
+          onChanged={() => { setChangeTarget(null); load() }}
+        />
+      )}
       {cancelTarget && (
         <CancelLeaveModal
           request={cancelTarget}

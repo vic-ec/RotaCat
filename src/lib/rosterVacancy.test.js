@@ -47,6 +47,12 @@ describe('entryAbsence', () => {
     expect(entryAbsence({ profile_id: 'doc-b', date: '2026-11-20' }, LEAVE)).toBeNull()
   })
 
+  it('a doctor working a shift as a locum during their leave is not an absence', () => {
+    expect(entryAbsence({ profile_id: 'doc-a', date: '2026-11-20' }, LEAVE)).toMatchObject({ kind: 'on_leave' })
+    expect(entryAbsence({ profile_id: 'doc-a', is_locum: true, locum_name: '[Anderson]', date: '2026-11-20' }, LEAVE)).toBeNull()
+    expect(isEntryOnLeave({ profile_id: 'doc-a', is_locum: true, date: '2026-11-20' }, LEAVE)).toBe(false)
+  })
+
   it('a doctor taken off a shift is kept as a vacated absence, whoever covers it now', () => {
     const covered = entryAbsence({ profile_id: 'doc-b', date: '2026-11-20', vacated_profile_id: 'doc-a', vacated_reason: 'leave', vacated_leave_request_id: 'leave-1', vacated_by: 'admin-1' }, LEAVE)
     expect(covered).toMatchObject({ kind: 'vacated', profileId: 'doc-a', reason: 'leave', open: false, byId: 'admin-1' })

@@ -13,6 +13,7 @@ import CapacityAssessment from './CapacityAssessment'
 import AffectedLeaveList from './AffectedLeaveList'
 import LeaveRequestDecisionFooter from './LeaveRequestDecisionFooter'
 import FloatingActionMenu from './FloatingActionMenu'
+import ApprovedLeaveSection from './ApprovedLeaveSection'
 import { getApprovalWarnings, approveLeaveRequest, rejectLeaveRequest } from '../lib/leaveApprovals'
 import { LEAVE_TYPE_OPTIONS, fetchAffectedLeaveForRequest } from '../lib/leaveRequests'
 import { datesInRange } from '../lib/dateRange'
@@ -427,6 +428,9 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
         </div>
       </div>
       )}
+
+      {/* Approved leave still to come: change its dates, or cancel it. */}
+      <ApprovedLeaveSection searchQuery={searchQuery} leaveTypeFilter={leaveTypeFilter} />
 
       {expandedRequest && (() => {
         const fullName = `${expandedRequest.profiles?.name || ''} ${expandedRequest.profiles?.surname || ''}`.trim()

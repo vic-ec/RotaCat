@@ -176,7 +176,11 @@ export async function assignCover({ rosterMonthId, cover, date, shiftCode, shift
   })
   const who = coverName(cover, nameOf)
   const prior = holderName(entryBefore, nameOf)
-  const description = prior && !entryBefore.is_locum && entryBefore.profile_id
+  // The same doctor, re-marked as a locum (working a shift during leave).
+  const sameDoctor = entryBefore?.profile_id && !entryBefore.is_locum && cover.kind === 'locum' && cover.id === entryBefore.profile_id
+  const description = sameDoctor
+    ? `${prior || who} now works ${shiftLabel(date, shiftCode)} as a locum`
+    : prior && !entryBefore.is_locum && entryBefore.profile_id
     ? `${prior} replaced with ${who} on ${shiftLabel(date, shiftCode)}`
     : `${who} put on ${shiftLabel(date, shiftCode)}`
   return { batchId, description, logError }
@@ -388,16 +392,18 @@ export async function moveEntry({ rosterMonthId, entry, shiftCodeBefore, targetD
 // ── Rearranging (not absences) ──────────────────────────────────────────
 // A new open "[ ]" slot on a day and shift, for a slot a doctor moved off
 // or was removed from and that is to be filled by a locum.
-async function insertOpenSlot({ rosterMonthId, date, shiftCode, shiftTypeId, replacedProfileId = null, adminId, batchId }) {
+async function insertOpenSlot({ rosterMonthId, date, shiftCode, shiftTypeId, replacedProfileId = null, advertised = false, adminId, batchId }) {
   const { data, error } = await supabase.from('roster_entries')
     .insert({ roster_month_id: rosterMonthId, date, shift_type_id: shiftTypeId, ...OPEN_SLOT_PATCH, is_manual_override: true, position: 99 })
     .select('*').maybeSingle()
   if (error) throw new Error(error.message)
   const entryAfter = data ? { ...data, date: data.date?.slice(0, 10) } : null
+  const sideEffects = emptySideEffects()
+  if (advertised && entryAfter) sideEffects.advert_created = await insertAdvert(entryAfter.id, adminId)
   const { error: logError } = await logRosterEntryChange({
     rosterMonthId, rosterEntryId: entryAfter?.id ?? null, entryDate: date, shiftCode, action: 'slot_add',
-    profileIdBefore: replacedProfileId, profileIdAfter: null, changedBy: adminId, batchId,
-    entryBefore: null, entryAfter: entrySnapshot(entryAfter), sideEffects: emptySideEffects(),
+    profileIdBefore: replacedProfileId, profileIdAfter: null, advertised, changedBy: adminId, batchId,
+    entryBefore: null, entryAfter: entrySnapshot(entryAfter), sideEffects,
   })
   return logError
 }
@@ -420,9 +426,11 @@ export async function moveDoctor({ rosterMonthId, entry, shiftCode, targetDate, 
     const filled = await assignCover({ rosterMonthId, cover, date: entry.date, shiftCode, shiftTypeId: entry.shift_type_id, replacedProfileId: entry.profile_id, adminId, nameOf, batchId })
     logError = logError || filled.logError
     tail = `${coverName(cover, nameOf)} takes the slot`
-  } else if (leave === 'open') {
-    logError = logError || await insertOpenSlot({ rosterMonthId, date: entry.date, shiftCode, shiftTypeId: entry.shift_type_id, replacedProfileId: entry.profile_id, adminId, batchId })
-    tail = 'its slot is open to a locum'
+  } else if (leave === 'open' || leave === 'advertise') {
+    // The slot left behind opens to a locum, advertised or not.
+    const advertised = leave === 'advertise'
+    logError = logError || await insertOpenSlot({ rosterMonthId, date: entry.date, shiftCode, shiftTypeId: entry.shift_type_id, replacedProfileId: entry.profile_id, advertised, adminId, batchId })
+    tail = advertised ? 'its slot is open and advertised to locums' : 'its slot is open to a locum'
   }
   return { batchId, description: `${moved.description}; ${shiftLabel(entry.date, shiftCode)}: ${tail}`, logError }
 }
@@ -434,12 +442,15 @@ export async function removeFromShift({ rosterMonthId, entry, shiftCode, mode = 
   const patch = { ...OPEN_SLOT_PATCH, is_manual_override: true, counts_toward_contract_hours: entry.counts_toward_contract_hours }
   await updateEntry(entry.id, patch)
   const entryAfter = { ...entry, ...patch }
+  const advertised = mode === 'advertise'
+  const sideEffects = emptySideEffects()
+  if (advertised) sideEffects.advert_created = await insertAdvert(entry.id, adminId)
   const { error: logError } = await logRosterEntryChange({
     rosterMonthId, rosterEntryId: entry.id, entryDate: entry.date, shiftCode, action: 'remove',
-    profileIdBefore: entry.profile_id, profileIdAfter: null, changedBy: adminId, batchId,
-    entryBefore: entrySnapshot(entry), entryAfter: entrySnapshot(entryAfter), sideEffects: emptySideEffects(),
+    profileIdBefore: entry.profile_id, profileIdAfter: null, advertised, changedBy: adminId, batchId,
+    entryBefore: entrySnapshot(entry), entryAfter: entrySnapshot(entryAfter), sideEffects,
   })
-  return { batchId, description: `${holderName(entry, nameOf)} removed from ${shiftLabel(entry.date, shiftCode)}; the slot is open to a locum`, logError }
+  return { batchId, description: `${holderName(entry, nameOf)} removed from ${shiftLabel(entry.date, shiftCode)}; the slot is ${advertised ? 'open and advertised to locums' : 'open to a locum'}`, logError }
 }
 
 // ── Swap two doctors' shifts ─────────────────────────────────────────────

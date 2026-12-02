@@ -56,13 +56,13 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const h = open(row)
     expect(within(dialog()).getByRole('button', { name: 'Continue' })).toBeDisabled()
-    expect(within(dialog()).getByText('Rearrange')).toBeInTheDocument()
+    expect(within(dialog()).getByText('Move, swap, replace, remove')).toBeInTheDocument()
     // No "Absence" heading: Mark absent is the last choice of the menu.
     expect(within(dialog()).queryByText('Absence')).not.toBeInTheDocument()
     option(/Move to another shift/)
     option(/Replace with someone else/)
     option(/Remove from this shift/)
-    option(/Change times/)
+    option(/Adjust start and\/or end times/)
     const radios = within(dialog()).getAllByRole('radio')
     expect(radios.at(-1)).toBe(option(/Mark absent/))
     await choose(user, /Mark absent/)
@@ -83,6 +83,34 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     open(null, { onOpenSlot: onOpenSlot2 })
     await choose(user, "Open slot, don't advertise")
     expect(onOpenSlot2).toHaveBeenCalledWith('open')
+  })
+
+  it('a doctor on leave who holds the shift: the menu is folded into sections, Adjust leave first', async () => {
+    const user = userEvent.setup()
+    const onWorkAsLocum = vi.fn()
+    const leave = { id: 'leave-1', leave_type: 'annual', date_from: '2026-08-08', date_to: '2026-08-14', status: 'approved', profiles: { name: 'Alice Anderson', surname: '' } }
+    open(row, { cancelLeaveRequest: leave, onCancelLeave: vi.fn(), onChangeLeaveDates: vi.fn(), onWorkAsLocum })
+    // Folded: three rows, no choices yet.
+    const rows = within(screen.getByTestId('shift-menu-sections')).getAllByRole('button').map(b => b.textContent)
+    expect(rows).toEqual(['Adjust leave', 'Move, swap, replace, remove', 'Adjust times and attendance', 'Cancel'])
+    expect(within(dialog()).queryAllByRole('radio')).toHaveLength(0)
+    // A row opens its choices; Back returns to the rows.
+    await user.click(within(dialog()).getByRole('button', { name: 'Adjust times and attendance' }))
+    expect(option(/Adjust start and\/or end times/)).toBeInTheDocument()
+    expect(within(dialog()).queryByRole('radio', { name: 'Mark absent' })).not.toBeInTheDocument()
+    await user.click(within(dialog()).getByRole('button', { name: 'Back' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Adjust leave' }))
+    expect(within(dialog()).getAllByRole('radio').map(r => r.closest('label').textContent))
+      .toEqual(['Keep leave, capture a locum shift', 'Change leave dates', 'Cancel leave'])
+    await choose(user, 'Keep leave, capture a locum shift')
+    expect(onWorkAsLocum).toHaveBeenCalledWith(row)
+  })
+
+  it('a doctor not on leave: the sections stay expanded', () => {
+    open(row)
+    expect(screen.queryByTestId('shift-menu-sections')).not.toBeInTheDocument()
+    expect(option('Move to another shift')).toBeInTheDocument()
+    expect(option('Mark absent')).toBeInTheDocument()
   })
 
   it('the close button sits on the top row, beside the name', () => {
@@ -131,14 +159,28 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const h = open(row)
     await choose(user, /Remove from this shift/)
-    await choose(user, /Open the slot to a locum/)
+    await choose(user, "Open slot, don't advertise")
     expect(h.onRemoveFromShift).toHaveBeenCalledWith(row, 'open')
+  })
+
+  it('Remove and Move both offer to advertise the slot left behind', async () => {
+    const user = userEvent.setup()
+    const h = open(row)
+    await choose(user, /Remove from this shift/)
+    await choose(user, 'Advertise for a locum')
+    expect(h.onRemoveFromShift).toHaveBeenCalledWith(row, 'advertise')
+    cleanup()
+    open(row)
+    await choose(user, /Move to another shift/)
+    const left = within(dialog()).getByRole('radiogroup', { name: 'The slot left behind' })
+    expect(within(left).getByText('Advertise for a locum')).toBeInTheDocument()
+    expect(within(left).getByText("Open slot, don't advertise")).toBeInTheDocument()
   })
 
   it('Change times saves a start and end through onChangeTimes, and validates both are given', async () => {
     const user = userEvent.setup()
     const h = open(row, { shiftType: { start_time: '12:00:00', end_time: '22:00:00' } })
-    await choose(user, /Change times/)
+    await choose(user, /Adjust start and\/or end times/)
     expect(screen.getByText(/Standard times are 12h–22h/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Start'), { target: { value: '10:00' } })
     await user.click(screen.getByRole('button', { name: 'Save times' }))
@@ -154,7 +196,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const h = open(row, { rosterStatus: 'draft' })
     expect(dialog()).toHaveAccessibleName(/Alice Anderson · Mon 10 Aug · WD 08h-18h/)
     option(/Replace with someone else/)
-    option(/Change times/)
+    option(/Adjust start and\/or end times/)
     expect(within(dialog()).queryByRole('radio', { name: /Mark absent/ })).not.toBeInTheDocument()
     await choose(user, /Remove from this shift/)
     await choose(user, /Close the slot/)

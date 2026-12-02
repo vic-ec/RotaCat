@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import ClearableInput from './ClearableInput'
 import { useSwatch } from '../lib/useSwatch'
+import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
 
 // Doctor picker popover — search by name, pick to assign, optional remove
 // footer whose label names what is removed (`removeLabel`; the roster's
@@ -21,10 +22,16 @@ import { useSwatch } from '../lib/useSwatch'
 // button at the foot, both returning to whatever opened the picker without
 // closing it — the roster's shift menu, where the ✕ closes everything and
 // used to be the only way out.
-export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null }) {
+export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [] }) {
   const swatch = useSwatch()
   const matches = p => `${p.name} ${p.surname}`.toLowerCase().includes(search.toLowerCase())
   const filtered = profiles.filter(matches)
+  // Doctors on approved leave that day (roster only, with onSelectCover):
+  // listed apart, and picking one asks first. They go on as a locum — the
+  // leave stays as it is and the hours don't count towards their contract.
+  const onLeaveRows = onSelectCover ? onLeaveProfiles.filter(o => matches(o.profile)) : []
+  const [confirmLeave, setConfirmLeave] = useState(null)
+  const leaveWords = type => (type ? (LEAVE_TYPE_LABELS[type] || 'leave').toLowerCase() : 'approved leave')
   const locumRows = onSelectCover
     ? [
       ...locums.filter(matches).map(p => ({ key: p.id, cover: { kind: 'locum', id: p.id, name: `${p.name} ${p.surname}`.trim(), surname: p.surname }, hint: 'Locum' })),
@@ -80,17 +87,42 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
               <X className="h-4 w-4" />
             </button>
           </div>
-          <ClearableInput
+          {!confirmLeave && <ClearableInput
             autoFocus
             value={search}
             onChange={e => onSearchChange(e.target.value)}
             placeholder="Search by name…"
             className="input-field text-sm py-1.5"
             clearLabel="Clear search"
-          />
+          />}
         </div>
+        {confirmLeave && (() => {
+          const p = confirmLeave.profile
+          const full = `${p.name || ''} ${p.surname || ''}`.trim()
+          return (
+            <div className="space-y-3 px-3 py-3" role="alert" data-testid="on-leave-confirm">
+              <p className="rounded-lg border border-flagAmber/45 bg-flagAmber-bg px-3 py-2 text-sm text-flagAmber-text">
+                {full} is on {leaveWords(confirmLeave.leaveType)}. Are you sure you want to add them to the roster?
+              </p>
+              <p className="text-xs text-ink-muted">
+                They go on as a locum, [{p.surname}]. The leave stays as it is, and these hours don&apos;t count towards their contract.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0"
+                  onClick={() => onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname })}
+                >
+                  Add to roster
+                </button>
+                <button type="button" className="btn-secondary min-h-[44px] flex-1 text-sm md:min-h-0" onClick={() => setConfirmLeave(null)}>Cancel</button>
+              </div>
+            </div>
+          )
+        })()}
+        {!confirmLeave && <>
         <div className="min-h-0 flex-1 overflow-y-auto md:max-h-64 md:flex-none">
-          {filtered.length === 0 && locumRows.length === 0 && (
+          {filtered.length === 0 && locumRows.length === 0 && onLeaveRows.length === 0 && (
             <p className="px-3 py-3 text-sm text-ink-muted">No doctors found.</p>
           )}
           {filtered.map(p => (
@@ -105,6 +137,20 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
               />
               <span className="font-medium text-ink">{`${p.name || ''} ${p.surname || ''}`.trim() || displayNames?.get(p.id)}</span>
               <span className="text-xs text-ink-muted capitalize">{p.category}</span>
+            </button>
+          ))}
+          {onLeaveRows.length > 0 && (
+            <p className="border-t border-slate-line bg-canvas-sunken px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">On leave</p>
+          )}
+          {onLeaveRows.map(({ profile: p, leaveType }) => (
+            <button
+              key={`leave-${p.id}`}
+              onClick={() => setConfirmLeave({ profile: p, leaveType })}
+              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
+            >
+              <span className="h-3 w-3 flex-shrink-0 rounded-full opacity-60" style={swatch.fill(p.color_code)} />
+              <span className="font-medium text-ink">{`${p.name || ''} ${p.surname || ''}`.trim() || displayNames?.get(p.id)}</span>
+              <span className="text-xs text-ink-muted">On {leaveWords(leaveType)}</span>
             </button>
           ))}
           {locumRows.length > 0 && (
@@ -149,6 +195,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
             </button>
           </div>
         )}
+        </>}
       </div>
     </div>
   )

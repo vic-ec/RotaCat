@@ -540,6 +540,32 @@ export async function addCover({ rosterMonthId, entry, shiftCode, mode, cover = 
   }
 }
 
+// "Add to this shift" → an open "[ ]" slot nobody was taken off: a new row,
+// advertised to locums or left to fill by hand. Undo deletes the row (and
+// its advert with it).
+export async function openSlot({ rosterMonthId, date, shiftCode, shiftTypeId, advertise: advertised = false, adminId, batchId = newBatchId() }) {
+  if (!shiftTypeId) throw new Error('This shift is not set up on the roster.')
+  const { data, error } = await supabase.from('roster_entries')
+    .insert({ roster_month_id: rosterMonthId, date, shift_type_id: shiftTypeId, ...OPEN_SLOT_PATCH, is_manual_override: true, counts_toward_contract_hours: false, position: 99 })
+    .select('*').maybeSingle()
+  if (error) throw new Error(error.message)
+  const entryAfter = data ? { ...data, date: data.date?.slice(0, 10) } : null
+  const sideEffects = emptySideEffects()
+  if (advertised && entryAfter) sideEffects.advert_created = await insertAdvert(entryAfter.id, adminId)
+  const { error: logError } = await logRosterEntryChange({
+    rosterMonthId, rosterEntryId: entryAfter?.id ?? null, entryDate: date, shiftCode, action: 'slot_add',
+    profileIdBefore: null, profileIdAfter: null, advertised, changedBy: adminId, batchId,
+    entryBefore: null, entryAfter: entrySnapshot(entryAfter), sideEffects,
+  })
+  return {
+    batchId,
+    description: advertised
+      ? `Locum slot opened and advertised on ${shiftLabel(date, shiftCode)}`
+      : `Locum slot opened on ${shiftLabel(date, shiftCode)}`,
+    logError,
+  }
+}
+
 // The open "[ ]" slot removed; the struck-through name stays. Any open
 // advert is cancelled.
 export async function removeSlot({ rosterMonthId, entry, shiftCode, adminId, nameOf, batchId = newBatchId() }) {

@@ -206,6 +206,9 @@ export function entryAbsence(entry, leaveByProfile) {
       noCover: isNoCoverRow(entry),
     }
   }
+  // A doctor put on a shift as a locum while on leave (the picker's "On
+  // leave" list) is working it: not struck through, not an absence.
+  if (entry.is_locum) return null
   const range = leaveRangeOn(leaveByProfile, entry.profile_id, entry.date)
   if (range) {
     return { kind: 'on_leave', profileId: entry.profile_id, reason: 'leave', leaveRange: range, byId: range[4] || null }
@@ -272,5 +275,7 @@ export function absenceSummary({ absence, leaveByProfile, doctorName, coverName,
 // True when a roster entry's hours should not count for the doctor on it:
 // they hold approved leave over its date.
 export function isEntryOnLeave(entry, leaveByProfile) {
+  // Working it as a locum during the leave is not "on leave" for the shift.
+  if (entry?.is_locum) return false
   return Boolean(leaveRangeOn(leaveByProfile, entry?.profile_id, entry?.date?.slice?.(0, 10) ?? entry?.date))
 }

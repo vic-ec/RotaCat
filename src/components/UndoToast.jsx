@@ -28,7 +28,9 @@ export default function UndoToast({
       >
         {undoing ? 'Undoing…' : 'Undo'}
       </button>
-      <button type="button" onClick={onDismiss} className="flex-shrink-0 text-white/60 hover:text-white" aria-label="Dismiss">×</button>
+      {/* The word, not an ×: on the toast's light night-mode ground a pale ×
+          all but disappeared. Muted like the message, beside the bolder Undo. */}
+      <button type="button" onClick={onDismiss} className="min-h-[44px] flex-shrink-0 px-1 font-medium text-canvas/70 hover:text-canvas md:min-h-0">Dismiss</button>
     </div>
   )
 }

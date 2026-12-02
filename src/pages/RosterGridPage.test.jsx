@@ -465,7 +465,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
     await user.click(within(menu).getByRole('button', { name: 'Continue' }))
     expect(mockEdits.addCover).toHaveBeenCalledWith(expect.objectContaining({ entry: expect.objectContaining({ id: 'nc1' }), mode: 'open', adminId: 'admin-1' }))
     const toast = await screen.findByTestId('undo-toast')
-    expect(toast).toHaveTextContent('Saved — Locum slot opened')
+    expect(toast).toHaveTextContent('Saved. Locum slot opened')
     expect(within(screen.getByTestId('roster-edit-bar')).getByRole('button', { name: /Undo last/ })).toBeEnabled()
   })
 

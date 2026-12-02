@@ -7,7 +7,7 @@
 //      lets lib/rosterUndo.js reverse it exactly and refuse when the shift
 //      has changed since;
 //   3. resolves to { batchId, description, logError } — the description is
-//      what the "Saved — …" toast says.
+//      what the "Saved. …" toast says.
 //
 // Throws with a message written for the admin when the edit itself is
 // refused. A failed log insert never fails the edit: it is reported (see

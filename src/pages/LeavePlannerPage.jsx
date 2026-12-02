@@ -92,7 +92,11 @@ export default function LeavePlannerPage() {
   // so scheduled_inactive_date was never set) could still trip
   // endOfRotationFlag and light up this badge with nothing anywhere in the
   // UI to resolve it.
+  // rotationsVersion is bumped by InternRotationsPlanner after every change
+  // it saves, so the badge recounts when the queue it mirrors is resolved
+  // instead of holding its on-mount value until the page is reloaded.
   const [endOfRotationBadge, setEndOfRotationBadge] = useState(0)
+  const [rotationsVersion, setRotationsVersion] = useState(0)
   useEffect(() => {
     if (!isAdmin) { setEndOfRotationBadge(0); return }
     let cancelled = false
@@ -115,7 +119,7 @@ export default function LeavePlannerPage() {
         setEndOfRotationBadge(count)
       })
     return () => { cancelled = true }
-  }, [isAdmin])
+  }, [isAdmin, rotationsVersion])
   // Admin-only "Capture leave" on Team Leave: files leave for any doctor,
   // approved on the spot (see LeaveRequestForm's captureOnly). The Team
   // Leave views fetch their own rows, so a capture remounts them via this
@@ -324,7 +328,7 @@ export default function LeavePlannerPage() {
             )}
             {plannerTab === 'special' && canViewYearPlanners && <SpecialLeavePlanner />}
             {plannerTab === 'weekends' && <WeekendPlanner />}
-            {plannerTab === 'interns' && isAdmin && <InternRotationsPlanner />}
+            {plannerTab === 'interns' && isAdmin && <InternRotationsPlanner onChanged={() => setRotationsVersion(v => v + 1)} />}
             {plannerTab === 'holidays' && <PublicHolidaysPlanner />}
           </>
         )}

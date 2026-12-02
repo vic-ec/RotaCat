@@ -382,6 +382,9 @@ export default function ShiftMenu({
   // The leave behind this shift's absence (CancelLeaveModal's shape), when
   // there is any: offered as "Cancel …'s leave", for leave recorded in error.
   cancelLeaveRequest = null, onCancelLeave, onChangeLeaveDates,
+  // The doctor holds this shift while on approved leave and is working it
+  // as a locum: onWorkAsLocum(entry) keeps the leave and re-marks the shift.
+  onWorkAsLocum,
   // The cover on a shift a doctor came off: take it off (reopen / close),
   // move it to another shift, or change why the doctor is off.
   // shiftsForDate(date) -> [{ code, label }] for that day's columns.
@@ -722,6 +725,13 @@ export default function ShiftMenu({
     const cancelLeaveGroup = cancelLeaveRequest && {
       title: 'The leave',
       choices: [
+        // On leave but working this shift: say so, rather than cancel or
+        // change the leave. The name is no longer struck through.
+        !entry?.vacated_profile_id && holder && onWorkAsLocum && {
+          value: 'work-as-locum',
+          label: `${holder} is working this shift as a locum`,
+          hint: `The leave stays as it is. Shown as a locum, [${holder.split(' ').pop()}]; these hours don't count towards their contract.`,
+        },
         onChangeLeaveDates && {
           value: 'change-leave',
           label: `Change ${leaveWho} leave dates`,
@@ -734,7 +744,7 @@ export default function ShiftMenu({
         },
       ].filter(Boolean),
     }
-    const groups = {
+    const baseGroups = {
       add: [{ choices: [
         { value: 'pick', label: 'Add a doctor or locum', hint: 'Pick who works this shift' },
         // The same two ways to open a slot as a shift with no cover has.
@@ -775,7 +785,12 @@ export default function ShiftMenu({
         ] },
         absentGroup,
       ],
-    }[kind].concat(kind === 'add' || kind === 'slot' ? [] : [cancelLeaveGroup]).filter(g => g && g.choices.length > 0)
+    }[kind]
+    // A doctor on leave who still holds the shift: the leave comes first,
+    // since that is what the admin has come to sort out. Otherwise last.
+    const leaveFirst = cancelLeaveRequest && !entry?.vacated_profile_id
+    const groups = (kind === 'add' || kind === 'slot' ? baseGroups : leaveFirst ? [cancelLeaveGroup, ...baseGroups] : [...baseGroups, cancelLeaveGroup])
+      .filter(g => g && g.choices.length > 0)
 
     const run = chosen => {
       switch (chosen.value) {
@@ -786,6 +801,7 @@ export default function ShiftMenu({
         case 'late': onLateArrival(entry); close(); break
         case 'cancel-leave': onCancelLeave(cancelLeaveRequest); close(); break
         case 'change-leave': onChangeLeaveDates(cancelLeaveRequest); close(); break
+        case 'work-as-locum': onWorkAsLocum(entry); close(); break
         case 'advertise': onAdvertise(entry); close(); break
         case 'unadvertise': onUnadvertise(entry); close(); break
         case 'add-advertise': if (kind === 'add') onOpenSlot('advertise'); else onAddCover(entry, 'advertise'); close(); break

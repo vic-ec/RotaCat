@@ -176,7 +176,11 @@ export async function assignCover({ rosterMonthId, cover, date, shiftCode, shift
   })
   const who = coverName(cover, nameOf)
   const prior = holderName(entryBefore, nameOf)
-  const description = prior && !entryBefore.is_locum && entryBefore.profile_id
+  // The same doctor, re-marked as a locum (working a shift during leave).
+  const sameDoctor = entryBefore?.profile_id && !entryBefore.is_locum && cover.kind === 'locum' && cover.id === entryBefore.profile_id
+  const description = sameDoctor
+    ? `${prior || who} now works ${shiftLabel(date, shiftCode)} as a locum`
+    : prior && !entryBefore.is_locum && entryBefore.profile_id
     ? `${prior} replaced with ${who} on ${shiftLabel(date, shiftCode)}`
     : `${who} put on ${shiftLabel(date, shiftCode)}`
   return { batchId, description, logError }

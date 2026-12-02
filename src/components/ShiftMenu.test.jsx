@@ -85,6 +85,17 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     expect(onOpenSlot2).toHaveBeenCalledWith('open')
   })
 
+  it('a doctor on leave who holds the shift: the leave group leads, with "working this shift as a locum"', async () => {
+    const user = userEvent.setup()
+    const onWorkAsLocum = vi.fn()
+    const leave = { id: 'leave-1', leave_type: 'annual', date_from: '2026-08-08', date_to: '2026-08-14', status: 'approved', profiles: { name: 'Alice Anderson', surname: '' } }
+    open(row, { cancelLeaveRequest: leave, onCancelLeave: vi.fn(), onChangeLeaveDates: vi.fn(), onWorkAsLocum })
+    const radios = within(dialog()).getAllByRole('radio')
+    expect(radios[0]).toBe(option('Alice Anderson is working this shift as a locum'))
+    await choose(user, 'Alice Anderson is working this shift as a locum')
+    expect(onWorkAsLocum).toHaveBeenCalledWith(row)
+  })
+
   it('the close button sits on the top row, beside the name', () => {
     open(row)
     const header = screen.getByTestId('shift-menu-header')

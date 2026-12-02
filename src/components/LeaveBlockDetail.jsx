@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import Tag from './Tag'
 import CancelLeaveModal from './CancelLeaveModal'
+import ChangeLeaveDatesModal from './ChangeLeaveDatesModal'
+import { formatShortDateRange } from '../lib/dateRange'
 import { CANCELLABLE_STATUSES } from '../lib/leaveCancellation'
 import SectionLabel from './SectionLabel'
 import LeaveRequestSummary from './LeaveRequestSummary'
@@ -37,6 +39,7 @@ const STATUS_TONE = { approved: 'success', rejected: 'danger', cancelled: 'neutr
 
 export default function LeaveBlockDetail({ request, onClose, showClose, canCancel = false, onCancelled }) {
   const [cancelling, setCancelling] = useState(false)
+  const [changingDates, setChangingDates] = useState(false)
   const doctor = request.profiles || {}
   const categoryLabel = doctor.category ? labelForLeaveCategory(doctor.category, doctor.contract_type) : null
   const annualLeaveDays = request.leave_type === 'annual' && request.annual_leave_days != null ? request.annual_leave_days : null
@@ -98,6 +101,20 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
             <DetailLine label="Approved on">{formatDateTime(request.reviewed_at) || '—'}</DetailLine>
           </>
         )}
+        {request.dates_changed_at && (
+          <div data-testid="leave-dates-changed">
+            <DetailLine label="Dates changed on">{formatDateTime(request.dates_changed_at) || '—'}</DetailLine>
+            {request.original_date_from && request.original_date_to && (
+              <DetailLine label="Original dates">{formatShortDateRange(request.original_date_from.slice(0, 10), request.original_date_to.slice(0, 10))} {request.original_date_to.slice(0, 4)}</DetailLine>
+            )}
+            {request.dates_change_reason && (
+              <div className="mt-1">
+                <SectionLabel>Reason for the change</SectionLabel>
+                <p className="mt-0.5 text-xs text-ink">{request.dates_change_reason}</p>
+              </div>
+            )}
+          </div>
+        )}
         {request.status === 'cancelled' && (
           <>
             {/* The original approval stays on record above the cancellation. */}
@@ -139,13 +156,28 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
 
         {showCancelAction && (
           <div className="mt-4 border-t border-slate-line pt-3">
-            <button type="button" onClick={() => setCancelling(true)} className="btn-danger-outline text-sm">
-              Cancel leave
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {/* Approved leave only: shorten it, or take days out. */}
+              {request.status === 'approved' && (
+                <button type="button" onClick={() => setChangingDates(true)} className="btn-secondary text-sm">
+                  Change dates
+                </button>
+              )}
+              <button type="button" onClick={() => setCancelling(true)} className="btn-danger-outline text-sm">
+                Cancel leave
+              </button>
+            </div>
           </div>
         )}
       </div>
 
+      {changingDates && (
+        <ChangeLeaveDatesModal
+          request={request}
+          onClose={() => setChangingDates(false)}
+          onChanged={() => { setChangingDates(false); onCancelled?.(request) }}
+        />
+      )}
       {cancelling && (
         <CancelLeaveModal
           request={request}

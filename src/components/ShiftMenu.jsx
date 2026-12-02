@@ -381,7 +381,7 @@ export default function ShiftMenu({
   shiftCodeOf, monthStart, monthEnd, isOnLeave,
   // The leave behind this shift's absence (CancelLeaveModal's shape), when
   // there is any: offered as "Cancel …'s leave", for leave recorded in error.
-  cancelLeaveRequest = null, onCancelLeave,
+  cancelLeaveRequest = null, onCancelLeave, onChangeLeaveDates,
   // The cover on a shift a doctor came off: take it off (reopen / close),
   // move it to another shift, or change why the doctor is off.
   // shiftsForDate(date) -> [{ code, label }] for that day's columns.
@@ -715,13 +715,24 @@ export default function ShiftMenu({
     const leaveLabel = cancelLeaveRequest
       ? (LEAVE_TYPE_LABELS[cancelLeaveRequest.leave_type] || 'leave').toLowerCase()
       : ''
-    const cancelLeaveGroup = !entry?.vacated_profile_id && cancelLeaveRequest && onCancelLeave && {
+    // Change dates is offered on a struck-through name too (the doctor is
+    // back early, or part of the leave moved); Cancel only where the doctor
+    // still holds the shift (a struck name has Put back for that).
+    const leaveWho = possessive(cancelLeaveRequest?.profiles?.name || 'this doctor')
+    const cancelLeaveGroup = cancelLeaveRequest && {
       title: 'The leave',
-      choices: [{
-        value: 'cancel-leave',
-        label: `Cancel ${possessive(cancelLeaveRequest.profiles?.name || 'this doctor')} ${leaveLabel}`,
-        hint: 'Only the leave, if it was recorded in error. The shift stays as it is.',
-      }],
+      choices: [
+        onChangeLeaveDates && {
+          value: 'change-leave',
+          label: `Change ${leaveWho} leave dates`,
+          hint: 'End it early, start it later, or take days out of the middle',
+        },
+        !entry?.vacated_profile_id && onCancelLeave && {
+          value: 'cancel-leave',
+          label: `Cancel ${leaveWho} ${leaveLabel}`,
+          hint: 'Only the leave, if it was recorded in error. The shift stays as it is.',
+        },
+      ].filter(Boolean),
     }
     const groups = {
       add: [{ choices: [
@@ -764,7 +775,7 @@ export default function ShiftMenu({
         ] },
         absentGroup,
       ],
-    }[kind].concat(kind === 'add' || kind === 'slot' ? [] : [cancelLeaveGroup]).filter(Boolean)
+    }[kind].concat(kind === 'add' || kind === 'slot' ? [] : [cancelLeaveGroup]).filter(g => g && g.choices.length > 0)
 
     const run = chosen => {
       switch (chosen.value) {
@@ -774,6 +785,7 @@ export default function ShiftMenu({
         case 'vacancy': onVacancy(entry); close(); break
         case 'late': onLateArrival(entry); close(); break
         case 'cancel-leave': onCancelLeave(cancelLeaveRequest); close(); break
+        case 'change-leave': onChangeLeaveDates(cancelLeaveRequest); close(); break
         case 'advertise': onAdvertise(entry); close(); break
         case 'unadvertise': onUnadvertise(entry); close(); break
         case 'add-advertise': if (kind === 'add') onOpenSlot('advertise'); else onAddCover(entry, 'advertise'); close(); break

@@ -14,7 +14,7 @@ export default function RosterShiftMenu({
   menu, setMenu, rosterMonth, entries, assignableProfiles, shiftTypes, leaveByProfile, displayNames,
   locumProfiles, locumContacts, user, nameOf, advertisedIds, shiftTypeRows, setActiveVacancy, assignCover,
   runEdit, editArgs, refreshLocums, refreshLeave, shiftTypeIdFor, calendarDays, id, absenceFor,
-  setCancelLeaveFor, setNewLocumFor, lateOptionFor, lateByEntryId, setLateFor, profileMap,
+  setCancelLeaveFor, setChangeLeaveFor, setNewLocumFor, lateOptionFor, lateByEntryId, setLateFor, profileMap,
 }) {
   return (
     <ShiftMenu
@@ -88,6 +88,7 @@ export default function RosterShiftMenu({
       isOnLeave={(profileId, date) => isOnApprovedLeave({ leaveByProfile, profileId, date })}
       cancelLeaveRequest={menu.entry ? absenceFor(menu.entry)?.cancelRequest ?? null : null}
       onCancelLeave={setCancelLeaveFor}
+      onChangeLeaveDates={setChangeLeaveFor}
       onNewLocum={(entry, mode) => setNewLocumFor({ date: menu.date, shiftCode: menu.shiftCode, entry, mode })}
       lateArrival={menu.entry && lateOptionFor(menu.entry) ? { exists: lateByEntryId.has(menu.entry.id) } : null}
       onLateArrival={entry => setLateFor(lateOptionFor(entry))}

@@ -19,6 +19,8 @@ import SectionBar from './SectionBar'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import Tag from './Tag'
 import Modal from './Modal'
+import ProfileAvatar from './ProfileAvatar'
+import { useIsDesktop } from '../lib/useIsDesktop'
 import LeaveBlockDetail from './LeaveBlockDetail'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -41,9 +43,10 @@ const CONTRACT_OPTIONS = CONTRACT_TYPE_ORDER.map(c => ({ value: c, label: CONTRA
 // first by default. What a viewer gets is whatever leave_select RLS
 // returns for them: everything for an admin, approved leave for a clerk.
 //
-// A row opens Leave details in place (an admin may cancel from there), or,
-// for an admin and a pending request, Requests with that request open so
-// it can be decided.
+// Laid out as Current & Upcoming: full width, a row per request in
+// columns, and the selected request in a sticky panel at the right on a
+// wide screen (a window below that). An admin may cancel from there; a
+// pending request carries "Review in Requests" to decide it.
 //
 // Export is planned but not scoped yet.
 export default function AllRequestsView() {
@@ -144,20 +147,54 @@ export default function AllRequestsView() {
   const sortFacetProps = { ...sortFacet, key: undefined }
   const allCollapsed = allSectionsCollapsed(months, collapsed)
 
-  function openRow(r) {
-    if (isAdmin && r.status === 'pending') {
-      navigate(`/leave?tab=requests&request=${encodeURIComponent(r.id)}`)
-      return
-    }
-    setDetail(r)
-  }
+  // Wide screens: a row's details in the sticky panel at the right (as on
+  // Current & Upcoming). Below that: a window.
+  const wide = useIsDesktop(1024)
+  const statusOptions = STATUS_CHIPS.filter(s => s === 'all' || counts[s] > 0 || chipOn(s))
+  const statusDropdown = (
+    <QuickSelectButton
+      icon={<ListChecks className="h-4 w-4" />}
+      label={`${CHIP_LABEL[currentChip] || 'Some statuses'} ${currentChip ? counts[currentChip] : shown.length}`}
+      value={currentChip}
+      onChange={pickChip}
+      options={statusOptions.map(s => ({ value: s, label: `${CHIP_LABEL[s]} · ${counts[s]}` }))}
+      isActive={currentChip !== 'all'}
+      labelFrom="always"
+      hint="Show requests by status"
+    />
+  )
+  const detailBody = detail && (
+    <>
+      <LeaveBlockDetail
+        request={detail}
+        onClose={() => setDetail(null)}
+        showClose={wide}
+        canCancel={isAdmin}
+        onCancelled={() => { setDetail(null); load() }}
+      />
+      {/* A pending request is decided on Requests, with the capacity check
+          and the decline reason that lives there. */}
+      {isAdmin && detail.status === 'pending' && (
+        <button
+          type="button"
+          onClick={() => navigate(`/leave?tab=requests&request=${encodeURIComponent(detail.id)}`)}
+          className="btn-primary mt-4 flex w-full items-center justify-center gap-1.5"
+        >
+          Review in Requests <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+    </>
+  )
 
   return (
-    <div className="mx-auto md:max-w-3xl">
-      {/* One row, as on All Leave: search, Sort, Filter and Clear on the
-          left, the year at the right edge. On a phone only the year stays
-          on the row; search, Sort and Filter move to the floating menu. */}
-      <div className="mb-3 flex flex-nowrap items-center gap-2">
+    <div>
+      {/* One row at every width. Desktop: search, Sort, Filter, clear and
+          the status, then Collapse/Expand all and the year at the right
+          edge. The status is a segmented bar from xl and a dropdown below
+          it (the bar does not fit beside everything else on a laptop). A
+          phone keeps the status, collapse and year; search, Sort and
+          Filter are the floating menu's. */}
+      <div className="mb-4 flex flex-nowrap items-center gap-2">
         <div className="hidden min-w-0 flex-1 items-center gap-2 md:flex">
           <div className="min-w-[7rem] max-w-[20rem] flex-1">
             <ClearableInput
@@ -172,21 +209,26 @@ export default function AllRequestsView() {
           <QuickSelectButton {...sortFacetProps} labelFrom="xl" hint="Sort by start date" />
           <FilterPanel groups={filterGroups} labelFrom="xl" hint="Filter by category, doctor, status, contract or leave type" />
           {filtersActive && <ClearFiltersButton onClick={clearAll} />}
+          <div className="seg-track hidden h-[30px] xl:inline-flex" role="group" aria-label="Status">
+            {statusOptions.map(s => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={chipOn(s)}
+                aria-label={`${CHIP_LABEL[s]} ${counts[s]}`}
+                title={s === 'all' ? 'Every status' : `${CHIP_LABEL[s]} only`}
+                onClick={() => pickChip(s)}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded px-3 text-xs font-medium transition-colors ${
+                  chipOn(s) ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken active:bg-canvas-sunken'
+                }`}
+              >
+                {CHIP_LABEL[s]}
+                <span className={chipOn(s) ? 'opacity-80' : 'text-ink-muted'}>{counts[s]}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        {/* Phone: the status bar would not fit across, so it is one
-            dropdown here, on the year's row. */}
-        <div className="md:hidden">
-          <QuickSelectButton
-            icon={<ListChecks className="h-4 w-4" />}
-            label={`${CHIP_LABEL[currentChip] || 'Some statuses'} ${currentChip ? counts[currentChip] : shown.length}`}
-            value={currentChip}
-            onChange={pickChip}
-            options={STATUS_CHIPS.filter(s => s === 'all' || counts[s] > 0 || chipOn(s)).map(s => ({ value: s, label: `${CHIP_LABEL[s]} · ${counts[s]}` }))}
-            isActive={currentChip !== 'all'}
-            labelFrom="always"
-            hint="Show requests by status"
-          />
-        </div>
+        <div className="xl:hidden">{statusDropdown}</div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           {months.length > 1 && (
             <button
@@ -209,102 +251,116 @@ export default function AllRequestsView() {
         filter={{ groups: filterGroups, active: filtersActive, onClearAll: clearAll, sheetTitle: 'Filters' }}
       />
 
-      {/* Status: one segmented control, the app's switch for "which of
-          these" (as the roster's view switch), each with its count. A phone
-          gets a dropdown on the year's row instead (above). */}
-      <div className="mb-3 hidden md:block">
-        <div className="seg-track h-[30px]" role="group" aria-label="Status">
-          {STATUS_CHIPS.filter(s => s === 'all' || counts[s] > 0 || chipOn(s)).map(s => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={chipOn(s)}
-              aria-label={`${CHIP_LABEL[s]} ${counts[s]}`}
-              onClick={() => pickChip(s)}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded px-3 text-xs font-medium transition-colors ${
-                chipOn(s) ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken active:bg-canvas-sunken'
-              }`}
-            >
-              {CHIP_LABEL[s]}
-              <span className={chipOn(s) ? 'opacity-80' : 'text-ink-muted'}>{counts[s]}</span>
-            </button>
-          ))}
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          {loading ? (
+            <p className="text-sm text-ink-muted">Loading requests…</p>
+          ) : error ? (
+            <p className="text-sm text-flagRed">{error}</p>
+          ) : months.length === 0 ? (
+            <div className="card p-8 text-center text-sm text-ink-muted">
+              No requests match {filtersActive ? 'these filters' : `for ${year}`}.
+            </div>
+          ) : (
+            <>
+              {months.map(month => {
+                const [y, m] = month.key.split('-').map(Number)
+                const days = month.rows.reduce((sum, r) => sum + daysOf(r), 0)
+                return (
+                  <section key={month.key} className="mb-3" data-testid={`requests-month-${month.key}`}>
+                    <SectionBar
+                      label={`${MONTH_NAMES[m - 1]} ${y}`}
+                      count={`${month.rows.length} ${month.rows.length === 1 ? 'request' : 'requests'} · ${days} ${days === 1 ? 'day' : 'days'}`}
+                      collapsed={Boolean(collapsed[month.key])}
+                      onToggle={() => setCollapsed(c => ({ ...c, [month.key]: !c[month.key] }))}
+                      className="mb-2"
+                    />
+                    {!collapsed[month.key] && (
+                      <div className="card divide-y divide-slate-line overflow-hidden">
+                        <div className={`hidden px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted ${ROW_GRID}`} aria-hidden="true">
+                          <span>Name</span><span>Category</span><span>Leave</span><span>Dates</span><span className="text-right">Days</span><span>Status</span>
+                        </div>
+                        {month.rows.map(r => (
+                          <RequestRow
+                            key={r.id}
+                            r={r}
+                            days={daysOf(r)}
+                            category={categoryOf(r)}
+                            selected={detail?.id === r.id}
+                            onClick={() => setDetail(d => (d?.id === r.id && wide ? null : r))}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )
+              })}
+              <p className="mt-2 text-xs text-ink-muted">
+                {shown.length} {shown.length === 1 ? 'request' : 'requests'} touching {year}{isAdmin ? '' : ' · approved leave only'}
+              </p>
+            </>
+          )}
         </div>
+        {wide && (
+          <aside className="sticky top-4 w-72 flex-shrink-0" data-testid="requests-panel">
+            <div className="card max-h-[calc(100dvh-2rem)] overflow-y-auto p-4">
+              {detailBody || <p className="text-sm text-ink-muted">Select a request to see its details.</p>}
+            </div>
+          </aside>
+        )}
       </div>
 
-      {loading ? (
-        <p className="text-sm text-ink-muted">Loading requests…</p>
-      ) : error ? (
-        <p className="text-sm text-flagRed">{error}</p>
-      ) : months.length === 0 ? (
-        <div className="card p-8 text-center text-sm text-ink-muted">
-          No requests match {filtersActive ? 'these filters' : `for ${year}`}.
-        </div>
-      ) : (
-        <>
-          {months.map(month => {
-            const [y, m] = month.key.split('-').map(Number)
-            const days = month.rows.reduce((sum, r) => sum + daysOf(r), 0)
-            return (
-              <section key={month.key} className="mb-3" data-testid={`requests-month-${month.key}`}>
-                <SectionBar
-                  label={`${MONTH_NAMES[m - 1]} ${y}`}
-                  count={`${month.rows.length} ${month.rows.length === 1 ? 'request' : 'requests'} · ${days} ${days === 1 ? 'day' : 'days'}`}
-                  collapsed={Boolean(collapsed[month.key])}
-                  onToggle={() => setCollapsed(c => ({ ...c, [month.key]: !c[month.key] }))}
-                  className="mb-2"
-                />
-                {!collapsed[month.key] && (
-                  <div className="card divide-y divide-slate-line overflow-hidden">
-                    {month.rows.map(r => {
-                      const name = `${r.profiles?.name || ''} ${r.profiles?.surname || ''}`.trim() || 'Doctor'
-                      const from = r.date_from.slice(0, 10)
-                      const to = r.date_to.slice(0, 10)
-                      const d = daysOf(r)
-                      const typeLabel = LEAVE_TYPE_LABELS[r.leave_type] || (r.leave_type === 'weekend_exception' ? 'Weekend off' : r.leave_type)
-                      return (
-                        <button
-                          key={r.id}
-                          type="button"
-                          onClick={() => openRow(r)}
-                          aria-label={`${name}, ${typeLabel}, ${formatShortDateRange(from, to)}, ${reviewStatusLabel(r.status)}. Open`}
-                          className="flex min-h-[44px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
-                        >
-                          <LeaveTypeIcon leaveType={r.leave_type} size="sm" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium text-ink">{name}</span>
-                            <span className="block truncate text-xs text-ink-muted">
-                              <span className="hidden sm:inline">{categoryOf(r)} · </span>{typeLabel} · {formatShortDateRange(from, to)}
-                            </span>
-                          </span>
-                          <span className="hidden w-14 flex-shrink-0 text-right text-xs text-ink-muted sm:block">
-                            {r.leave_type === 'weekend_exception' ? '—' : `${d} ${d === 1 ? 'day' : 'days'}`}
-                          </span>
-                          <Tag variant="status" tone={STATUS_TONE[r.status] || 'neutral'}>{reviewStatusLabel(r.status)}</Tag>
-                          <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </section>
-            )
-          })}
-          <p className="mt-2 text-xs text-ink-muted">
-            {shown.length} {shown.length === 1 ? 'request' : 'requests'} touching {year}{isAdmin ? '' : ' · approved leave only'}
-          </p>
-        </>
-      )}
-
-      {detail && (
+      {detail && !wide && (
         <Modal title="Leave details" onClose={() => setDetail(null)}>
-          <LeaveBlockDetail
-            request={detail}
-            canCancel={isAdmin}
-            onCancelled={() => { setDetail(null); load() }}
-          />
+          {detailBody}
         </Modal>
       )}
     </div>
+  )
+}
+
+// Columns from md (Name · Category · Leave · Dates · Days · Status), as
+// Current & Upcoming reads; a phone keeps the two-line row.
+const ROW_GRID = 'md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.3fr)_3.5rem_7.5rem] md:items-center md:gap-3'
+
+function RequestRow({ r, days, category, selected, onClick }) {
+  const name = `${r.profiles?.name || ''} ${r.profiles?.surname || ''}`.trim() || 'Doctor'
+  const from = r.date_from.slice(0, 10)
+  const to = r.date_to.slice(0, 10)
+  const typeLabel = LEAVE_TYPE_LABELS[r.leave_type] || (r.leave_type === 'weekend_exception' ? 'Weekend off' : r.leave_type)
+  const dates = formatShortDateRange(from, to)
+  const dayText = r.leave_type === 'weekend_exception' ? '—' : `${days} ${days === 1 ? 'day' : 'days'}`
+  const status = <Tag variant="status" tone={STATUS_TONE[r.status] || 'neutral'}>{reviewStatusLabel(r.status)}</Tag>
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected || undefined}
+      aria-label={`${name}, ${typeLabel}, ${dates}, ${reviewStatusLabel(r.status)}. Open`}
+      className={`flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken ${ROW_GRID} ${selected ? 'bg-accent-tint' : ''}`}
+    >
+      {/* Phone: icon, name over type and dates, status, chevron. */}
+      <span className="flex min-w-0 flex-1 items-center gap-3 md:hidden">
+        <LeaveTypeIcon leaveType={r.leave_type} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-ink">{name}</span>
+          <span className="block truncate text-xs text-ink-muted">{typeLabel} · {dates}</span>
+        </span>
+        {status}
+        <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+      </span>
+      <span className="hidden min-w-0 items-center gap-2.5 md:flex">
+        <ProfileAvatar profile={r.profiles} size={30} />
+        <span className="truncate text-sm font-semibold text-ink">{name}</span>
+      </span>
+      <span className="hidden truncate text-sm text-ink-muted md:block">{category}</span>
+      <span className="hidden min-w-0 items-center gap-1.5 md:flex">
+        <LeaveTypeIcon leaveType={r.leave_type} size="sm" />
+        <span className="truncate text-sm text-ink">{typeLabel}</span>
+      </span>
+      <span className="hidden truncate text-sm text-ink md:block">{dates}</span>
+      <span className="hidden text-right text-sm text-ink-muted md:block">{dayText}</span>
+      <span className="hidden md:block">{status}</span>
+    </button>
   )
 }

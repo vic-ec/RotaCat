@@ -247,7 +247,7 @@ describe('LeaveApprovalQueue', () => {
     const dialog = await openPanel(user)
     // Gone from beside the Capacity assessment heading.
     expect(within(dialog).queryByRole('button', { name: 'View calendar' })).not.toBeInTheDocument()
-    const calendar = within(dialog).getByRole('button', { name: 'View request on calendar' })
+    const calendar = within(dialog).getByRole('button', { name: 'View Jane’s request in the Annual planner' })
     expect(calendar.className).toMatch(/text-accent/)
     expect(calendar).not.toHaveClass('w-full')
     const year = within(dialog).getByRole('link', { name: 'View Jane’s Year' })

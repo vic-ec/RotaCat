@@ -154,10 +154,10 @@ async function showAll(view, user) {
 // Bulk Copy/Clear month+quarter now live behind desktop's "More Actions"
 // trigger (the same menu mobile's ⋮ opens) rather than 4 always-visible
 // buttons — opens it, clicks the action by its label, and returns (the
-// menu closes itself on click, same as every ActionSheet action here).
+// menu closes itself on click). On desktop it is a dropdown of menuitems.
 async function clickMoreAction(user, label) {
   await user.click(screen.getByRole('button', { name: 'More Actions' }))
-  await user.click(await screen.findByRole('button', { name: label }))
+  await user.click(await screen.findByRole('menuitem', { name: label }))
 }
 
 describe('WeekendPlannerView', () => {
@@ -1024,8 +1024,9 @@ describe('WeekendPlannerView', () => {
       await view.findByText('August 2026')
 
       await user.click(view.getByRole('button', { name: 'More Actions' }))
-      const menu = await screen.findByRole('dialog', { name: 'More actions' })
-      expect(within(menu).getByRole('button', { name: 'Review log' })).toBeInTheDocument()
+      // Desktop's kebab is a dropdown under the button, not a sheet.
+      const menu = await screen.findByRole('menu', { name: 'More actions' })
+      expect(within(menu).getByRole('menuitem', { name: 'Review log' })).toBeInTheDocument()
     })
 
     it('desktop: the toolbar row is search alone — the stepper and scope moved into the request panel in the sticky rail', async () => {
@@ -1190,8 +1191,8 @@ describe('WeekendPlannerView', () => {
       const view = await desktop()
       await view.findByText('August 2026')
       await user.click(screen.getByRole('button', { name: 'More Actions' }))
-      expect(await screen.findByRole('button', { name: 'Copy August 2026' })).toBeDisabled()
-      expect(screen.getByRole('button', { name: 'Copy Aug-Oct 2026' })).toBeDisabled()
+      expect(await screen.findByRole('menuitem', { name: 'Copy August 2026' })).toBeDisabled()
+      expect(screen.getByRole('menuitem', { name: 'Copy Aug-Oct 2026' })).toBeDisabled()
     })
 
     it('admin: paste modal counts an already-assigned skip under fill-empty, and switches to a delete-first note under Overwrite', async () => {

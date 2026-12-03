@@ -24,7 +24,7 @@ const TABS = [
 // caching), since rotation blocks are meant to be freely editable,
 // including last-minute swaps, and every capacity-counting call site
 // elsewhere in the app depends on seeing that edit immediately.
-export default function InternRotationsPlanner() {
+export default function InternRotationsPlanner({ onChanged }) {
   const { profile } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState('active')
@@ -85,6 +85,15 @@ export default function InternRotationsPlanner() {
     setInterns(profilesRes.data || [])
     setRotations(rotationsData)
     setInitialLoading(false)
+  }
+
+  // Every mutation refetches through here, not load() directly, so the
+  // page above can refresh its own Rotations tab badge (LeavePlannerPage's
+  // endOfRotationBadge) — that count is a separate fetch, and used to stay
+  // at its on-mount value after the queue below had already been cleared.
+  async function reload() {
+    await load()
+    onChanged?.()
   }
 
   // One-shot "open this doctor's card" deep link — the Staff account
@@ -151,15 +160,15 @@ export default function InternRotationsPlanner() {
       startDate: rotation.start_date, endDate: rotation.end_date, ...patch,
     }
     await updateInternRotation(rotation.id, next)
-    await load()
+    await reload()
   }
   async function createRotationRaw(draft) {
     await createInternRotation(draft)
-    await load()
+    await reload()
   }
   async function deleteRotationRaw(rotation) {
     await deleteInternRotation(rotation.id, rotation.doctor_id)
-    await load()
+    await reload()
   }
 
   // End-of-rotation queue actions (EndOfRotationQueue below).
@@ -168,7 +177,7 @@ export default function InternRotationsPlanner() {
       .update({ scheduled_inactive_date: date })
       .eq('id', doctorId)
     if (updateError) throw new Error(updateError.message)
-    await load()
+    await reload()
   }
 
   // Upcoming tab actions (RotationStatusTable below).
@@ -177,14 +186,14 @@ export default function InternRotationsPlanner() {
       .update({ scheduled_active_date: date })
       .eq('id', doctorId)
     if (updateError) throw new Error(updateError.message)
-    await load()
+    await reload()
   }
   async function activateNow(doctorId) {
     const { error: updateError } = await supabase.from('profiles')
       .update({ is_active: true, scheduled_active_date: null })
       .eq('id', doctorId)
     if (updateError) throw new Error(updateError.message)
-    await load()
+    await reload()
   }
 
   // Completed tab's Reactivate (RotationStatusTable below) — a

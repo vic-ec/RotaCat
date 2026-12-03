@@ -63,6 +63,18 @@ describe('InternRotationsMatrix', () => {
     expect(screen.getByTitle('Ivy Intern')).toBeInTheDocument()
   })
 
+  it('lists a doctor only in the years their rotations touch', () => {
+    // Rae's one block ends 31 Dec 2027; Ivy's last block is open-ended.
+    renderMatrix({ year: 2028 })
+    expect(screen.queryByTitle('Rae Registrar')).not.toBeInTheDocument()
+    expect(screen.getByTitle('Ivy Intern')).toBeInTheDocument()
+  })
+
+  it('keeps the selected doctor listed in a year their rotations do not touch', () => {
+    renderMatrix({ year: 2028, selectedDoctorId: 'registrar-1' })
+    expect(screen.getAllByTitle('Rae Registrar').length).toBeGreaterThan(0)
+  })
+
   it('shows the 4-state legend, with no standalone "OT" option', async () => {
     const user = userEvent.setup()
     renderMatrix()

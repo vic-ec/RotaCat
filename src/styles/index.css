@@ -21,6 +21,12 @@
   --color-canvas: 243 245 246;                /* #F3F5F6 — the app canvas (SPEC app-theme); was #FEFFFE */
   /* The ring round an avatar's status badge (white by day; the canvas at night). */
   --color-badge-ring: 255 255 255;
+  /* The undo toast: dark on the light theme, as toasts are. */
+  --color-toast-bg: 31 41 55;
+  --color-toast-ink: 255 255 255;
+  --color-toast-muted: 200 212 208;
+  --color-toast-action: 134 207 193;
+  --color-toast-edge: 31 41 55;
   --color-canvas-raised: 255 255 255;         /* #FFFFFF */
   --color-canvas-sunken: 220 238 231;         /* #DCEEE7 */
   --color-canvas-cool: 241 248 245;           /* #F1F8F5 */
@@ -366,6 +372,13 @@
   /* The ring round an avatar's status badge: the app background, so the
      badge reads as cut out of the avatar (white glared at night). */
   --color-badge-ring: 10 16 14;
+  /* The undo toast at night: a raised dark panel with a mint edge, not the
+     near-white slab that inverting the ink gave. */
+  --color-toast-bg: 31 51 46;
+  --color-toast-ink: 214 222 220;
+  --color-toast-muted: 160 179 172;
+  --color-toast-action: 134 207 193;
+  --color-toast-edge: 110 189 174;
   --color-canvas-raised: 22 36 33;              /* #162421 — cards and modals; dark and only faintly green so section headers and the mint accent carry the colour */
   --color-canvas-sunken: 17 27 25;              /* #111B19 */
   --color-canvas-cool: 27 43 39;                /* #1B2B27 */

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from './supabase'
 import Modal from '../components/Modal'
+import { LEAVE_DETAIL_SELECT } from './leaveRequests'
 import LeaveBlockDetail from '../components/LeaveBlockDetail'
 
 // Planner rows that open the leave request behind them — the people listed
@@ -34,7 +35,7 @@ export function usePlannerLeaveLink({ onChanged } = {}) {
     }
     const { data } = await supabase
       .from('leave_requests')
-      .select('*, profiles!leave_requests_profile_id_fkey(name, surname, category, contract_type)')
+      .select(LEAVE_DETAIL_SELECT)
       .eq('id', entry.id)
       .maybeSingle()
     if (data) setDetail(data)

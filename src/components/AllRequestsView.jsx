@@ -4,7 +4,7 @@ import { CalendarArrowDown, CalendarArrowUp, ChevronRight, ChevronsDownUp, Chevr
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { datesInRange, formatShortDateRange } from '../lib/dateRange'
-import { LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS } from '../lib/leaveRequests'
+import { LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS, LEAVE_DETAIL_SELECT } from '../lib/leaveRequests'
 import { labelForLeaveCategory, columnForLeaveCategory, LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN } from '../lib/leaveYearGrid'
 import { CONTRACT_TYPE_ORDER, CONTRACT_TYPE_LABEL } from '../lib/doctorSort'
 import { reviewStatusLabel } from '../lib/statusLabels'
@@ -73,7 +73,7 @@ export default function AllRequestsView() {
     setError('')
     const { data, error: err } = await supabase
       .from('leave_requests')
-      .select('*, profiles!leave_requests_profile_id_fkey(name, surname, category, contract_type)')
+      .select(LEAVE_DETAIL_SELECT)
       .lte('date_from', `${year}-12-31`)
       .gte('date_to', `${year}-01-01`)
       .order('date_from', { ascending: false })

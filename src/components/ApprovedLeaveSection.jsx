@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { todayStr, formatShortDateRange } from '../lib/dateRange'
-import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
+import { LEAVE_TYPE_LABELS, LEAVE_DETAIL_SELECT } from '../lib/leaveRequests'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import SectionBar from './SectionBar'
 import Modal from './Modal'
@@ -29,7 +29,7 @@ export default function ApprovedLeaveSection({ searchQuery = '', leaveTypeFilter
   async function load() {
     const { data } = await supabase
       .from('leave_requests')
-      .select('*, profiles!leave_requests_profile_id_fkey(name, surname, category, contract_type)')
+      .select(LEAVE_DETAIL_SELECT)
       .eq('status', 'approved')
       .gte('date_to', todayStr())
       .order('date_from', { ascending: true })

@@ -371,7 +371,7 @@ export default function LocumContactsPanel({ onLinked, onCount }) {
                   <Link
                     to={`/roster/${s.rosterMonthId}?date=${s.date}&entry=${s.id}`}
                     onClick={() => setShiftsFor(null)}
-                    className="flex-shrink-0 text-xs font-medium text-accent hover:underline"
+                    className="flex-shrink-0 text-sm font-medium text-accent hover:underline"
                   >
                     View on roster ›
                   </Link>

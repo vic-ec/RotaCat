@@ -1,27 +1,21 @@
 import ProfileAvatar from './ProfileAvatar'
 import SectionLabel from './SectionLabel'
-import { LeaveDateRange } from './DateCard'
 import { naturalLeavePeriodLabel } from '../lib/leaveRequests'
-import { parseLocalDate } from '../lib/dateRange'
 
 // Identity + requested-period summary for the leave-request review drawer —
 // the top of the content hierarchy, per the redesign's "who is requesting,
 // what leave and dates" priority. Leads with a natural-language sentence
-// ("3–11 October 2026 · 9 calendar days") rather than the compact start/end
-// DateCards; those only earn their place back when the range actually
-// crosses a month or year boundary, where the plain sentence alone reads
-// ambiguously (see naturalLeavePeriodLabel's own comment).
+// ("3–11 October 2026 · 9 calendar days"), always as text. UPDATED: the
+// start/end date blocks it used to add for a range crossing a month are
+// gone; the sentence already names both months ("25 Jul – 7 Aug 2026"),
+// and every leave window now reads the dates the same way.
 export default function LeaveRequestSummary({
   request, fullName, categoryLabel, totalDays, annualLeaveDays,
-  publicHolidayFrom, publicHolidayTo,
+  publicHolidayFrom = false, publicHolidayTo = false,
   // `periodOnly`: the dates alone, for a card that lists the day counts
   // itself just below (LeaveBlockDetail).
   periodOnly = false,
 }) {
-  const from = parseLocalDate(request.date_from)
-  const to = parseLocalDate(request.date_to)
-  const crossesMonth = from.getMonth() !== to.getMonth() || from.getFullYear() !== to.getFullYear()
-
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -40,15 +34,12 @@ export default function LeaveRequestSummary({
         {!periodOnly && annualLeaveDays != null && (
           <p className="mt-0.5 text-xs text-ink-muted">{annualLeaveDays} annual-leave day{annualLeaveDays === 1 ? '' : 's'}</p>
         )}
-        {crossesMonth && (
-          <div className="mt-3">
-            <LeaveDateRange
-              dateFrom={request.date_from}
-              dateTo={request.date_to}
-              publicHolidayFrom={publicHolidayFrom}
-              publicHolidayTo={publicHolidayTo}
-            />
-          </div>
+        {/* What the old date blocks marked: a start or end on a public
+            holiday, as a line of text. */}
+        {(publicHolidayFrom || publicHolidayTo) && (
+          <p className="mt-0.5 text-xs text-ink-muted">
+            {publicHolidayFrom && publicHolidayTo ? 'Starts and ends on a public holiday' : publicHolidayFrom ? 'Starts on a public holiday' : 'Ends on a public holiday'}
+          </p>
         )}
       </div>
     </div>

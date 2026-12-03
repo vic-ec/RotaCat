@@ -37,7 +37,7 @@ function DetailLine({ label, children }) {
 // once the database confirms so the host can refetch and close the detail.
 const STATUS_TONE = { approved: 'success', rejected: 'danger', cancelled: 'neutral' }
 
-export default function LeaveBlockDetail({ request, onClose, showClose, canCancel = false, onCancelled }) {
+export default function LeaveBlockDetail({ request, onClose, showClose, canCancel = false, onCancelled, showIdentity = true }) {
   const [cancelling, setCancelling] = useState(false)
   const [changingDates, setChangingDates] = useState(false)
   const doctor = request.profiles || {}
@@ -78,6 +78,7 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
         totalDays={calDays}
         annualLeaveDays={annualLeaveDays}
         periodOnly
+        showIdentity={showIdentity}
       />
 
       <div className="mt-4 border-t border-slate-line pt-3">

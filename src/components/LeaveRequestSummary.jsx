@@ -15,16 +15,19 @@ export default function LeaveRequestSummary({
   // `periodOnly`: the dates alone, for a card that lists the day counts
   // itself just below (LeaveBlockDetail).
   periodOnly = false,
+  // `showIdentity`: false drops the avatar, name and category row, for a
+  // window that already names the person above (the day's name stepper).
+  showIdentity = true,
 }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      {showIdentity && <div className="flex items-center gap-3">
         <ProfileAvatar profile={{ id: request.profile_id, ...request.profiles }} size={40} />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">{fullName}</p>
           {categoryLabel && <p className="mt-0.5 truncate text-xs text-ink-muted">{categoryLabel}</p>}
         </div>
-      </div>
+      </div>}
 
       <div>
         <SectionLabel>Requested period</SectionLabel>

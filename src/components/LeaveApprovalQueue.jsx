@@ -153,7 +153,7 @@ function LeaveRequestDetailPanel({
             the request on its planner (opens on its first day) and the
             doctor's year — the same page and icon as My Year. Above the
             decline box, so that box stays next to Confirm decline. */}
-        <div className="flex flex-col items-start gap-2.5 border-t border-slate-line pt-4">
+        <div className="flex flex-col items-start gap-3 border-t border-slate-line pt-4">
           <button
             type="button"
             onClick={onOpenCalendar}
@@ -161,6 +161,8 @@ function LeaveRequestDetailPanel({
           >
             <CalendarSearch className="h-4 w-4 flex-shrink-0" aria-hidden="true" /> View request on calendar
           </button>
+          {/* The same line as the one above the links, between them. */}
+          <div className="w-full border-t border-slate-line" aria-hidden="true" />
           <Link
             to={`/my-year/${request.profile_id}`}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"

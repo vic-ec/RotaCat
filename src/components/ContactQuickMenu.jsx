@@ -4,6 +4,7 @@ import WhatsAppIcon from './icons/WhatsAppIcon'
 import { fetchContactCard, getCachedContactCard } from '../lib/contactCard'
 import { computeAnchoredPosition } from '../lib/popoverPosition'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
+import { useHoverOpen } from '../lib/useHoverOpen'
 import { phoneSmsHref, phoneTelHref, phoneWhatsAppHref } from '../lib/phone'
 
 // The contact menu the Staff list and the Dashboard share: Message and Call
@@ -26,8 +27,11 @@ function computeFlyoutPosition(anchorRect, width) {
 // One row of a quick-action menu: a link when `href` is set (opens the
 // relevant app directly), otherwise a button (open a flyout, or say the
 // detail is missing). `expandable` rows get a chevron (up when closed,
-// down when open) and go bold while their flyout is open.
-export function QuickActionRow({ icon, label, href, external, muted, expandable, expanded, disabled, title, onClick }) {
+// down when open) and go bold while their flyout is open. `onHoverOpen`,
+// when given, also opens the flyout when a mouse rests on the row (desktop
+// submenus open on hover and on click) — it gets the row's element.
+export function QuickActionRow({ icon, label, href, external, muted, expandable, expanded, disabled, title, onClick, onHoverOpen }) {
+  const hover = useHoverOpen(disabled ? null : onHoverOpen)
   const className = `flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken disabled:cursor-not-allowed disabled:opacity-50 ${
     muted ? 'font-normal text-ink-light' : expanded ? 'font-semibold text-ink' : 'font-medium text-ink'
   }`
@@ -48,7 +52,7 @@ export function QuickActionRow({ icon, label, href, external, muted, expandable,
     )
   }
   return (
-    <button type="button" onClick={onClick} disabled={disabled} title={title} className={className}>
+    <button type="button" onClick={onClick} disabled={disabled} title={title} {...hover} className={className}>
       {content}
     </button>
   )
@@ -139,6 +143,7 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               expanded={section === 'message'}
               disabled={loading}
               onClick={e => toggle('message', e.currentTarget)}
+              onHoverOpen={el => { if (section !== 'message') toggle('message', el) }}
             />
             <QuickActionRow
               icon={<Phone className="h-5 w-5" />}
@@ -147,6 +152,7 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               expanded={section === 'call'}
               disabled={loading}
               onClick={e => toggle('call', e.currentTarget)}
+              onHoverOpen={el => { if (section !== 'call') toggle('call', el) }}
             />
             <QuickActionRow
               icon={<Mail className="h-5 w-5" />}

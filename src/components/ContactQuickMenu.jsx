@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Mail, MessageSquareText, Phone, Smartphone } from 'lucide-react'
 import WhatsAppIcon from './icons/WhatsAppIcon'
 import { fetchContactCard, getCachedContactCard } from '../lib/contactCard'
-import { computeAnchoredPosition } from '../lib/popoverPosition'
+import { computeAnchoredPosition, computeFlyoutBesidePosition } from '../lib/popoverPosition'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
 import { useHoverOpen } from '../lib/useHoverOpen'
+import { useIsDesktop } from '../lib/useIsDesktop'
 import { phoneSmsHref, phoneTelHref, phoneWhatsAppHref } from '../lib/phone'
 
 // The contact menu the Staff list and the Dashboard share: Message and Call
@@ -46,7 +47,7 @@ export function QuickActionRow({ icon, label, href, external, muted, expandable,
   )
   if (href) {
     return (
-      <a href={href} title={title} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} onClick={onClick} className={className}>
+      <a href={href} title={title} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} onClick={onClick} {...hover} className={className}>
         {content}
       </a>
     )
@@ -61,11 +62,16 @@ export function QuickActionRow({ icon, label, href, external, muted, expandable,
 // The Message / Call flyout: Mobile (SMS or a phone call) and WhatsApp.
 // `onPicked` closes the menus once a link is followed; `onMissing`, when
 // given, is called on a tap with no number (the Staff list's toast);
-// without it the rows show disabled.
-export function ContactFlyout({ section, anchor, phone, menuRef, onPicked, onMissing }) {
+// without it the rows show disabled. `beside` (a menu row's flyout on a
+// desktop) puts it to the right of the row, clear of the rows below it,
+// instead of under the row where it would cover them; a phone, or a
+// flyout from a bare icon, keeps it below.
+export function ContactFlyout({ section, anchor, phone, menuRef, onPicked, onMissing, beside = false }) {
+  const isDesktop = useIsDesktop(768)
   const mobileHref = section === 'message' ? phoneSmsHref(phone) : phoneTelHref(phone)
   const waHref = phoneWhatsAppHref(phone)
   const width = 176
+  const position = beside && isDesktop ? computeFlyoutBesidePosition(anchor, width, 2 * 44 + 8) : computeFlyoutPosition(anchor, width)
   const row = (href, extra) => (href
     ? { href, onClick: onPicked, ...extra }
     : onMissing ? { onClick: onMissing } : { disabled: true, title: 'No mobile on file' })
@@ -74,7 +80,7 @@ export function ContactFlyout({ section, anchor, phone, menuRef, onPicked, onMis
       ref={menuRef}
       role="menu"
       aria-label={section === 'message' ? 'Message' : 'Call'}
-      style={{ ...computeFlyoutPosition(anchor, width), width }}
+      style={{ ...position, width }}
       className="fixed z-[55] overflow-hidden rounded-xl border border-edge bg-canvas-raised py-1 shadow-raised"
     >
       <QuickActionRow icon={<Smartphone className="h-[18px] w-[18px]" />} label="Mobile" muted {...row(mobileHref)} />
@@ -161,12 +167,13 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               disabled={!email}
               title={email ? undefined : loading ? undefined : 'No email on file'}
               onClick={email ? close : undefined}
+              onHoverOpen={() => { if (section) { setSection(null); setSectionAnchor(null) } }}
             />
           </>
         )}
       </div>
       {section && sectionAnchor && (
-        <ContactFlyout section={section} anchor={sectionAnchor} phone={phone} menuRef={flyoutRef} onPicked={close} />
+        <ContactFlyout section={section} anchor={sectionAnchor} phone={phone} menuRef={flyoutRef} onPicked={close} beside />
       )}
     </>
   )

@@ -312,6 +312,7 @@ export default function StaffListPage() {
         <ContactFlyout
           section={secondaryFor}
           anchor={secondaryAnchor}
+          beside={Boolean(quickActionAnchor)}
           phone={quickActionPerson.phone}
           menuRef={secondaryMenuRef}
           onPicked={closeQuickActions}

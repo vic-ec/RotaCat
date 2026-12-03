@@ -17,7 +17,7 @@ import WeekendRequestsList from './WeekendRequestsList'
 // fast glance — status + assignments only, reusing WeekendInspector's own
 // read-only AssignmentSummaryRow rather than rebuilding that breakdown a
 // second time.
-export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday, doctorById, displayNames, myRequest, myRequestName, exceptions = [], onClose }) {
+export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday, doctorById, displayNames, myRequest, myRequestName, exceptions = [], onClose, onDataChanged }) {
   const coverage = weekendCoverageSummary(bySaturday)
   const needsPlanning = coverage.openGroups.length > 0
   const badge = weekendBadge(saturday, weekendIndex)
@@ -51,7 +51,7 @@ export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday,
             <AssignmentSummaryRow key={group.key} group={group} groupEntries={bySaturday[group.key] || []} doctorById={doctorById} displayNames={displayNames} />
           ))}
         </div>
-        <WeekendRequestsList exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} />
+        <WeekendRequestsList exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
       </div>
     </ActionSheet>
   )

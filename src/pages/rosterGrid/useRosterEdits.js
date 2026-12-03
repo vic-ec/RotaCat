@@ -32,7 +32,7 @@ export function useRosterEdits({ id, user, entries, shiftTypes, nameById, refres
   // Every edit ends here: the toast for it, and a quiet re-read.
   function pushUndo(result) {
     if (!result) return
-    setLastAction({ batchId: result.batchId, label: `Saved — ${result.description}`, byUserId: user.id })
+    setLastAction({ batchId: result.batchId, label: `Saved. ${result.description}`, byUserId: user.id })
     setToastVisible(true)
     setEditNotice(result.logError ? `This change was saved, but could not be written to History (${result.logError}).` : '')
   }

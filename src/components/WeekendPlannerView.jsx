@@ -346,7 +346,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
       )}
 
       {requestOpen && (
-        <Modal title="Request weekend off" onClose={() => setRequestOpen(false)} centered>
+        <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)}
             initialLeaveType="weekend_exception"
             initialDateFrom={requestSaturday}

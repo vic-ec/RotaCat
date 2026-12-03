@@ -335,7 +335,7 @@ export default function LeavePlannerPage() {
       </div>
 
       {captureOpen && (
-        <Modal title="Capture leave for a doctor" onClose={() => setCaptureOpen(false)} centered>
+        <Modal title="Capture leave for a doctor" onClose={() => setCaptureOpen(false)}>
           {/* Stays open after a capture, so several can be logged in one
               sitting; the views behind refresh each time. */}
           <LeaveRequestForm onCancel={() => setCaptureOpen(false)} captureOnly initialLeaveType="sick" onSubmitted={() => setTeamLeaveVersion(v => v + 1)} />

@@ -542,7 +542,7 @@ export default function GenerationConfigPage() {
           ? { title: 'Starting the run', detail: 'Asking for a runner…' }
           : describeJob(job)
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center scrim-strong px-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center scrim px-4">
             <div role="dialog" aria-modal="true" aria-labelledby="generating-title" className="card w-full max-w-sm p-6 text-center">
               <SpinnerIcon className="mx-auto mb-4 h-9 w-9 animate-spin text-accent" />
               <h2 id="generating-title" className="font-display text-base font-bold text-ink">

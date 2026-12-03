@@ -313,7 +313,7 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
       </div>
 
       {requestOpen && (
-        <Modal title="Request weekend off" onClose={() => setRequestOpen(false)} centered>
+        <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)}
             initialLeaveType="weekend_exception"
             initialDateFrom={requestSaturday}

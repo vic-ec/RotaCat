@@ -222,7 +222,7 @@ export default function SpecialPlannerOverview({
       </div>
 
       {requestOpen && (
-        <Modal title="Request special leave" onClose={() => setRequestOpen(false)} centered>
+        <Modal title="Request special leave" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="special_leave" onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
         </Modal>
       )}

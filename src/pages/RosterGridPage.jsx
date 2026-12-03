@@ -350,7 +350,7 @@ export default function RosterGridPage() {
       )}
 
       {absenceOpen && rosterMonth && (
-        <Modal title="Capture leave or absence" onClose={() => setAbsenceOpen(false)} centered>
+        <Modal title="Capture leave or absence" onClose={() => setAbsenceOpen(false)}>
           {/* Approved on the spot, like Team Leave's Capture leave. Stays
               open so several can be entered in one sitting from the paper
               roster; the grid's leave re-reads after each. */}

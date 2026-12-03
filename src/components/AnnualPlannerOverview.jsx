@@ -280,7 +280,7 @@ export default function AnnualPlannerOverview({
       </div>
 
       {requestOpen && (
-        <Modal title="Request annual leave" onClose={() => setRequestOpen(false)} centered>
+        <Modal title="Request annual leave" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="annual" onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
         </Modal>
       )}

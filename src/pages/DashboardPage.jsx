@@ -578,7 +578,7 @@ export default function DashboardPage() {
           )}
 
           {leaveForm === 'request' && (
-            <Modal title="Request leave" onClose={() => setLeaveForm(null)} centered>
+            <Modal title="Request leave" onClose={() => setLeaveForm(null)}>
               <LeaveRequestForm onCancel={() => setLeaveForm(null)} onSubmitted={() => { setLeaveForm(null); loadDoctorWidgets({ silent: true }) }} />
             </Modal>
           )}
@@ -709,7 +709,7 @@ export default function DashboardPage() {
             <SectionHeading>Needs attention</SectionHeading>
             {lateOpen && <LateArrivalModal onClose={() => setLateOpen(false)} />}
             {leaveForm === 'capture' && (
-              <Modal title="Capture leave for a doctor" onClose={() => setLeaveForm(null)} centered>
+              <Modal title="Capture leave for a doctor" onClose={() => setLeaveForm(null)}>
                 <LeaveRequestForm onCancel={() => setLeaveForm(null)} captureOnly initialLeaveType="sick" onSubmitted={() => { loadAdminWidgets({ silent: true }) }} />
               </Modal>
             )}

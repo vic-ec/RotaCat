@@ -8,6 +8,7 @@ import ProfileAvatar from './ProfileAvatar'
 import ContactQuickMenu from './ContactQuickMenu'
 import { prefetchContactCards } from '../lib/contactCard'
 import { PanelRows, PanelRow } from './PanelRows'
+import { useOnCall, holderName } from '../lib/onCall'
 
 // The admin Dashboard's "On shift": who is on now (grouped by shift, each
 // with its end time) and who starts next. One row per shift (PanelRows, as
@@ -96,6 +97,11 @@ function rosterLink(board, now) {
 
 export default function OnShiftPanel() {
   const [board, setBoard] = useState(null)
+  // Whoever holds the call right now (after any handover) over the
+  // roster's name for today.
+  const onCall = useOnCall()
+  const consultant = onCall.holder ? holderName(onCall.holder) : board?.consultant
+  const consultantId = onCall.holder ? onCall.holder.id : board?.consultantId
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => new Date())
   // The contact menu open from a name: { key, profileId | contactId, name,
@@ -161,21 +167,21 @@ export default function OnShiftPanel() {
             ))}
           </PanelRows>
         )}
-        {board?.consultant && (
+        {consultant && (
           <p className="border-t border-slate-line px-4 py-2.5 text-sm text-ink-muted" data-testid="on-call">
             On call Consultant:{' '}
-            {board.consultantId ? (
+            {consultantId ? (
               <button
                 type="button"
-                onClick={e => openContact({ key: 'on-call', profileId: board.consultantId, name: board.consultant, meta: 'Consultant on call' }, e.currentTarget)}
-                aria-label={`${board.consultant}, consultant on call. Contact`}
+                onClick={e => openContact({ key: 'on-call', profileId: consultantId, name: consultant, meta: 'Consultant on call' }, e.currentTarget)}
+                aria-label={`${consultant}, consultant on call. Contact`}
                 aria-haspopup="menu"
                 className="font-semibold text-ink underline decoration-slate-line underline-offset-2 hover:text-accent hover:decoration-accent"
               >
-                {board.consultant}
+                {consultant}
               </button>
             ) : (
-              <span className="font-semibold text-ink">{board.consultant}</span>
+              <span className="font-semibold text-ink">{consultant}</span>
             )}
           </p>
         )}

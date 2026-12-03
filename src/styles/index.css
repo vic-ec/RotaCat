@@ -85,6 +85,9 @@
   --color-groupOdd-tint: 226 232 240;         /* #E2E8F0 */
   /* danger */
   --color-danger: 220 38 38;                  /* #DC2626 */
+  /* onCall — the consultant-on-call switch: orange on, grey off */
+  --color-onCall: 217 119 11;                 /* #D9770B */
+  --color-onCall-off: 138 151 148;            /* #8A9794 */
   --color-danger-dark: 185 28 28;             /* #B91C1C */
   --color-danger-bg: 254 226 226;             /* #FEE2E2 */
   /* dateWeekend */
@@ -427,6 +430,9 @@
   --color-groupOdd-tint: 21 29 40;              /* #151D28 */
   /* danger */
   --color-danger: 232 114 114;                  /* #E87272 */
+  /* onCall */
+  --color-onCall: 224 138 30;                   /* #E08A1E */
+  --color-onCall-off: 85 99 95;                 /* #55635F */
   --color-danger-dark: 240 158 158;             /* #F09E9E */
   --color-danger-bg: 51 19 19;                  /* #331313 */
   /* dateWeekend */

@@ -8,6 +8,8 @@ import LateArrivalModal from '../components/LateArrivalModal'
 import OnShiftPanel from '../components/OnShiftPanel'
 import ContactQuickMenu from '../components/ContactQuickMenu'
 import UpcomingShiftsPanel from '../components/UpcomingShiftsPanel'
+import OnCallSwitch from '../components/OnCallSwitch'
+import { useOnCall, onCallDate, holderName } from '../lib/onCall'
 import { prefetchContactCards } from '../lib/contactCard'
 import { PanelRows, PanelRow, PanelLabel } from '../components/PanelRows'
 import { useAuth } from '../context/AuthContext'
@@ -105,7 +107,13 @@ export default function DashboardPage() {
   const [myShifts, setMyShifts] = useState([])
   const [coworkersByKey, setCoworkersByKey] = useState({})
   // The consultant on call per date in the week ahead: { id, name }.
-  const [onCallByDate, setOnCallByDate] = useState({})
+  const [rosterOnCallByDate, setOnCallByDate] = useState({})
+  // Whoever holds the call right now (the roster's consultant, or whoever
+  // it was handed to) replaces the rostered name on the current call day.
+  const onCall = useOnCall()
+  const onCallByDate = onCall.holder
+    ? { ...rosterOnCallByDate, [onCallDate()]: { id: onCall.holder.id, name: holderName(onCall.holder) } }
+    : rosterOnCallByDate
   // The contact menu open from an on-call name; tapping it again closes it.
   const [contact, setContact] = useState(null)
   const contactTriggerRef = useRef(null)
@@ -459,6 +467,10 @@ export default function DashboardPage() {
                   : 'Here\'s what\'s happening.'}
           </p>
         </div>
+        {/* Desktop has no top header: the on-call switch (consultants only)
+            takes the page's top right corner. On a phone it is in the
+            header beside the avatar (AppLayout). */}
+        <div className="hidden flex-shrink-0 md:block"><OnCallSwitch /></div>
       </div>
 
       {loading && <p className="mt-6 text-sm text-ink-muted">Loading…</p>}

@@ -6,7 +6,7 @@ import RosterDayRow from './RosterDayRow'
 // as it was.
 export default function RosterRowsGrid({ rosterBase, wideGrid, leaveCols, rosterScale, visibleDays, row }) {
   return (
-    <div className="-mx-4 overflow-x-auto md:mx-0" style={{ fontSize: `${rosterBase}px` }}>
+    <div data-roster-bleed className="-mx-4 overflow-x-auto md:mx-0" style={{ fontSize: `${rosterBase}px` }}>
       <table
         className="w-full table-fixed border-separate border-spacing-0"
         style={{ minWidth: Math.round(((wideGrid ? 580 : 495) + (leaveCols ? 6 + 2 * 107 : 0)) * rosterScale) }}

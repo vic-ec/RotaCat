@@ -234,7 +234,19 @@ export default function InternRotationsMatrix({
 
   // The grid filters on the rotations its rows show (the displayed year);
   // the right-now panel below filters on today's instead.
-  const searchedDoctors = doctors.filter(d => matchesSearch(d, search))
+  // A doctor only gets a row in the years their rotations actually touch —
+  // someone whose last block ends 31 Dec isn't listed under the next year,
+  // however long they stay active (a scheduled deactivation only flips
+  // is_active on its date). Two exceptions keep rows reachable: a doctor
+  // with no rotations at all has no period to go by, so they stay listed;
+  // and the selected doctor stays put, so the row doesn't vanish from
+  // under the editor while its blocks are being added or changed.
+  function listedInYear(d) {
+    if (d.id === selectedDoctorId) return true
+    const own = rotationsByDoctorId.get(d.id) || []
+    return own.length === 0 || monthlyTypeKeys(own, year).some(Boolean)
+  }
+  const searchedDoctors = doctors.filter(d => listedInYear(d) && matchesSearch(d, search))
   const filteredDoctors = searchedDoctors.filter(d => matchesRotationFilter(
     d, monthlyTypeKeys(rotationsByDoctorId.get(d.id) || [], year).filter(Boolean), rotationFilter,
   ))

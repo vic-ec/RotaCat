@@ -743,7 +743,16 @@
      the whole screen — for reading it in landscape and for screenshots. */
   body.roster-fullscreen [data-app-chrome] { display: none !important; }
   body.roster-fullscreen [data-app-shell] { padding-bottom: 0 !important; }
-  body.roster-fullscreen [data-app-main] { padding: 0.25rem !important; }
+  body.roster-fullscreen [data-app-main] {
+    padding: 0.25rem !important;
+    /* Clear the notch / rounded corners when the phone is turned sideways. */
+    padding-left: max(0.25rem, env(safe-area-inset-left)) !important;
+    padding-right: max(0.25rem, env(safe-area-inset-right)) !important;
+  }
+  /* The grid and header bar bleed past the normal 16px page padding with
+     negative side margins; fullscreen padding is only 4px, so they'd run off
+     the screen edge. Keep them inside it. */
+  body.roster-fullscreen [data-roster-bleed] { margin-left: 0 !important; margin-right: 0 !important; }
   /* Popups: one surface for every hover hint and tap-to-read note in the
      app, so they look the same everywhere and in both day and night
      themes — the raised card colour, its hairline edge and lift shadow,

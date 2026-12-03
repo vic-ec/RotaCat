@@ -14,6 +14,7 @@ import AnnualLeavePlanner from '../components/AnnualLeavePlanner'
 import SpecialLeavePlanner from '../components/SpecialLeavePlanner'
 import WeekendPlanner from '../components/WeekendPlanner'
 import LeaveAuditReport from '../components/LeaveAuditReport'
+import AllRequestsView from '../components/AllRequestsView'
 import InternRotationsPlanner from '../components/InternRotationsPlanner'
 import PublicHolidaysPlanner from '../components/PublicHolidaysPlanner'
 import LeaveRulesPage from '../components/LeaveRulesPage'
@@ -154,7 +155,9 @@ export default function LeavePlannerPage() {
   // Annual/Special planners' All view. Clerks get that same All-view
   // visibility into Annual/Special/Weekends now too, so Team leave is
   // redundant for them as well and stays hidden; admins keep it, unaffected.
-  const showTeamLeaveTab = isAdmin || (!canSubmitLeave && !isClerk)
+  // UPDATED: clerks now get Team Leave too, for All requests alone (their
+  // only sub-tab; Current & Upcoming stays hidden for them, as above).
+  const showTeamLeaveTab = isAdmin || isClerk || !canSubmitLeave
   // Requests: admins get the approval queue, doctors get their own full
   // history — and the tab says so ("My Requests"), since for a doctor it is
   // only ever their own list, and "Requests" alongside "My leave" read as
@@ -195,8 +198,11 @@ export default function LeavePlannerPage() {
   // never becomes invisible after a year rolls over. Same component, same
   // layout/FAB/date pickers — only which tab reaches it has changed.
   const teamTabs = [
-    { key: 'current', label: 'Current & Upcoming Leave' },
+    ...(isClerk && !isAdmin ? [] : [{ key: 'current', label: 'Current & Upcoming Leave' }]),
     ...(isAdmin ? [{ key: 'all', label: 'All Leave' }] : []),
+    // Every request of the year, any type and status (AllRequestsView).
+    // Admins and clerks; RLS gives a clerk approved leave only.
+    ...(isAdmin || isClerk ? [{ key: 'requests', label: 'All requests' }] : []),
   ]
 
   // Tab selection lives in the URL (?tab=...&sub=...), not plain component
@@ -214,7 +220,7 @@ export default function LeavePlannerPage() {
   // Same `sub` param Planners uses — never read together, since `tab` picks
   // exactly one of the two sub-nav'd sections at a time.
   const requestedTeamTab = searchParams.get('sub')
-  const teamTab = teamTabs.some(t => t.key === requestedTeamTab) ? requestedTeamTab : 'current'
+  const teamTab = teamTabs.some(t => t.key === requestedTeamTab) ? requestedTeamTab : teamTabs[0]?.key
 
   function setTab(nextTab) {
     setSearchParams(prev => {
@@ -307,6 +313,7 @@ export default function LeavePlannerPage() {
           <>
             {teamTab === 'current' && <LeaveListView key={teamLeaveVersion} leading={captureButton} onCapture={onCapture} />}
             {teamTab === 'all' && isAdmin && <LeaveAuditReport key={teamLeaveVersion} leading={captureButton} onCapture={onCapture} />}
+            {teamTab === 'requests' && (isAdmin || isClerk) && <AllRequestsView key={teamLeaveVersion} />}
           </>
         )}
         {tab === 'requests' && (

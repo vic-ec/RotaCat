@@ -14,7 +14,7 @@ import WeekendTableRow from './WeekendTableRow'
 // (request panel over the Selected weekend card). `row` carries the props
 // every WeekendTableRow shares.
 export default function WeekendDesktopView({
-  onBackToYear, searchQuery, setSearchQuery, monthStatusCounts, textSize, setTextSize, isAdmin, weekendMenuItems,
+  onDataChanged, onBackToYear, searchQuery, setSearchQuery, monthStatusCounts, textSize, setTextSize, isAdmin, weekendMenuItems,
   rosterBase, searchedSaturdays, monthSaturdays, row, renderRequestPanel, inspectorSaturday, byWeekend,
   displayNames, doctorById, myRequestsBySaturday, exceptionsBySaturday, myName, canViewRequests, editingSaturday,
   setEditingSaturday, setClearWeekendTarget, copyWeekend, openWeekendPaste, clipboard,
@@ -113,6 +113,7 @@ export default function WeekendDesktopView({
               isAdmin={isAdmin}
               myRequest={myRequestsBySaturday.get(inspectorSaturday)}
               exceptions={exceptionsBySaturday.get(inspectorSaturday) || []}
+              onDataChanged={onDataChanged}
               myRequestName={myName}
               canViewRequests={canViewRequests}
               editing={editingSaturday === inspectorSaturday}

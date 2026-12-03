@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, Mail, MessageSquareText, Phone, Smartphone } from 'lucide-react'
+import { ChevronDown, ChevronRight, Mail, MessageSquareText, Phone, Smartphone } from 'lucide-react'
 import WhatsAppIcon from './icons/WhatsAppIcon'
 import { fetchContactCard, getCachedContactCard } from '../lib/contactCard'
 import { computeAnchoredPosition, computeFlyoutBesidePosition } from '../lib/popoverPosition'
@@ -31,8 +31,12 @@ function computeFlyoutPosition(anchorRect, width) {
 // down when open) and go bold while their flyout is open. `onHoverOpen`,
 // when given, also opens the flyout when a mouse rests on the row (desktop
 // submenus open on hover and on click) — it gets the row's element.
-export function QuickActionRow({ icon, label, href, external, muted, expandable, expanded, disabled, title, onClick, onHoverOpen }) {
+// `beside`: the row's flyout opens to the right on a desktop (see
+// ContactFlyout), so its chevron points right there, not up/down.
+export function QuickActionRow({ icon, label, href, external, muted, expandable, expanded, disabled, title, onClick, onHoverOpen, beside = false }) {
   const hover = useHoverOpen(disabled ? null : onHoverOpen)
+  const isDesktop = useIsDesktop(768)
+  const pointsRight = beside && isDesktop
   const className = `flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken disabled:cursor-not-allowed disabled:opacity-50 ${
     muted ? 'font-normal text-ink-light' : expanded ? 'font-semibold text-ink' : 'font-medium text-ink'
   }`
@@ -40,8 +44,9 @@ export function QuickActionRow({ icon, label, href, external, muted, expandable,
     <>
       {icon && <span className="flex flex-shrink-0 items-center text-ink-muted">{icon}</span>}
       <span className="flex-1">{label}</span>
-      {expandable && (
-        <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${expanded ? '' : 'rotate-180'}`} aria-hidden="true" />
+      {expandable && (pointsRight
+        ? <ChevronRight className={`h-4 w-4 flex-shrink-0 ${expanded ? 'text-ink' : 'text-ink-muted'}`} aria-hidden="true" />
+        : <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${expanded ? '' : 'rotate-180'}`} aria-hidden="true" />
       )}
     </>
   )
@@ -150,6 +155,7 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               disabled={loading}
               onClick={e => toggle('message', e.currentTarget)}
               onHoverOpen={el => { if (section !== 'message') toggle('message', el) }}
+              beside
             />
             <QuickActionRow
               icon={<Phone className="h-5 w-5" />}
@@ -159,6 +165,7 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               disabled={loading}
               onClick={e => toggle('call', e.currentTarget)}
               onHoverOpen={el => { if (section !== 'call') toggle('call', el) }}
+              beside
             />
             <QuickActionRow
               icon={<Mail className="h-5 w-5" />}

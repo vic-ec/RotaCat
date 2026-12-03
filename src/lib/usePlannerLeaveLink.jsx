@@ -2,49 +2,69 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from './supabase'
-import Modal from '../components/Modal'
 import { LEAVE_DETAIL_SELECT } from './leaveRequests'
-import LeaveBlockDetail from '../components/LeaveBlockDetail'
+import LeaveDetailsWindow from '../components/LeaveDetailsWindow'
 
 // Planner rows that open the leave request behind them — the people listed
 // in a planner's right-hand panel (Selected day, Selected weekend, the
 // month's On leave list). Admin only: only an admin may open someone
 // else's request.
-//   - approved: the same Leave details window as Requests → Approved
-//     (Change dates, Cancel leave), opened in place over the planner
+//   - approved: the Leave details window (LeaveDetailsWindow), opened in
+//     place over the planner, its name stepper walking everyone in the
+//     same list (`entries`), headed by `heading` (the day, month or
+//     weekend) with an "n/n on leave" count
 //   - pending: Requests with that request's drawer open, `from=<planner>`
-//     so Requests offers "‹ Special planner" back
+//     so Requests offers "‹ Special planner" back. Stepped onto from an
+//     approved one, a pending request shows its details with a "Review in
+//     Requests" button.
 //
 // usePlannerLeaveLink() returns { canOpen, open, modal }: render `modal`
 // once, inside the panel (inside a phone sheet, so a tap in the window
 // counts as inside the sheet and doesn't close it).
-export function usePlannerLeaveLink({ onChanged } = {}) {
+export function usePlannerLeaveLink({ onChanged, entries = [], heading } = {}) {
   const { isAdmin } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [detail, setDetail] = useState(null)
+  const [rows, setRows] = useState([])
+  const [currentId, setCurrentId] = useState(null)
 
   const canOpen = entry => Boolean(isAdmin && entry?.id)
 
+  function review(entry) {
+    const sub = searchParams.get('sub')
+    navigate(`/leave?tab=requests&request=${encodeURIComponent(entry.id)}${sub ? `&from=${encodeURIComponent(sub)}` : ''}`)
+  }
+
   async function open(entry) {
     if (!canOpen(entry)) return
-    if (entry.status === 'pending') {
-      const sub = searchParams.get('sub')
-      navigate(`/leave?tab=requests&request=${encodeURIComponent(entry.id)}${sub ? `&from=${encodeURIComponent(sub)}` : ''}`)
-      return
-    }
+    if (entry.status === 'pending') { review(entry); return }
+    const ids = [...new Set([entry.id, ...entries.map(e => e?.id).filter(Boolean)])]
     const { data } = await supabase
       .from('leave_requests')
       .select(LEAVE_DETAIL_SELECT)
-      .eq('id', entry.id)
-      .maybeSingle()
-    if (data) setDetail(data)
+      .in('id', ids)
+    const byId = new Map((data || []).map(r => [r.id, r]))
+    if (!byId.has(entry.id)) return
+    // The list's own order, so the stepper walks it as it reads.
+    const ordered = entries.length ? [...new Set(entries.map(e => e?.id))].map(id => byId.get(id)).filter(Boolean) : [byId.get(entry.id)]
+    setRows(ordered.length ? ordered : [byId.get(entry.id)])
+    setCurrentId(entry.id)
   }
 
-  const modal = detail && (
-    <Modal title="Leave details" onClose={() => setDetail(null)}>
-      <LeaveBlockDetail request={detail} canCancel onCancelled={() => { setDetail(null); onChanged?.() }} />
-    </Modal>
+  const current = rows.find(r => r.id === currentId) || null
+  const close = () => { setCurrentId(null); setRows([]) }
+  const modal = current && (
+    <LeaveDetailsWindow
+      requests={rows}
+      current={current}
+      onSelect={r => setCurrentId(r.id)}
+      heading={heading || 'Leave details'}
+      countLabel="on leave"
+      onClose={close}
+      canCancel={r => r.status === 'approved'}
+      onCancelled={() => { close(); onChanged?.() }}
+      onReview={review}
+    />
   )
 
   return { canOpen, open, modal }

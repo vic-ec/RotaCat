@@ -18,10 +18,10 @@ import { formatShortDateRange } from '../../lib/dateRange'
 //   entries   entriesInRange's output: { profileId, surname, category,
 //             contractType, status, dateFrom, dateTo }
 export default function MonthSummary({
-  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), rotationsByDoctorId, isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
+  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), rotationsByDoctorId, isAdmin, chip, onOpenMonth, requestsHref, onDataChanged, heading,
 }) {
   // Admin: each person opens their request (see PlannerLeaveLink).
-  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged, entries, heading })
   return (
     <div>
       <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-line pt-3">

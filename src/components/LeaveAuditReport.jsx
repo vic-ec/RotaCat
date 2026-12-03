@@ -10,8 +10,7 @@ import LegendSheet from './LegendSheet'
 import RowActionIcon from './RowActionIcon'
 import CancelLeaveModal from './CancelLeaveModal'
 import ChangeLeaveDatesModal from './ChangeLeaveDatesModal'
-import LeaveBlockDetail from './LeaveBlockDetail'
-import Modal from './Modal'
+import LeaveDetailsWindow from './LeaveDetailsWindow'
 import { CANCELLABLE_STATUSES } from '../lib/leaveCancellation'
 import { supabase } from '../lib/supabase'
 import { todayStr } from '../lib/dateRange'
@@ -698,9 +697,9 @@ export default function LeaveAuditReport({ leading = null }) {
           style={{ ...computeAnchoredPosition(detail.rect, 300, { maxHeight: 460 }), width: 300 }}
           className="fixed z-50 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl border border-edge bg-canvas-raised p-4 shadow-raised"
         >
-          <LeaveBlockDetail
-            request={detail.request}
-            showClose
+          <LeaveDetailsWindow
+            variant="panel"
+            current={detail.request}
             onClose={() => setDetail(null)}
             canCancel
             onCancelled={() => { setDetail(null); load() }}
@@ -709,11 +708,13 @@ export default function LeaveAuditReport({ leading = null }) {
         document.body,
       )}
       {detail && (!detail.rect || !isDesktopWide) && (
-        <Modal title="Leave details" onClose={() => setDetail(null)}>
-          <div data-testid="all-leave-detail">
-            <LeaveBlockDetail request={detail.request} canCancel onCancelled={() => { setDetail(null); load() }} />
-          </div>
-        </Modal>
+        <LeaveDetailsWindow
+          testId="all-leave-detail"
+          current={detail.request}
+          onClose={() => setDetail(null)}
+          canCancel
+          onCancelled={() => { setDetail(null); load() }}
+        />
       )}
 
       {changeTarget && (

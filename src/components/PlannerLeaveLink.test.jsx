@@ -8,9 +8,9 @@ import { usePlannerLeaveLink } from '../lib/usePlannerLeaveLink'
 let mockAuth = { isAdmin: true }
 vi.mock('../context/AuthContext', () => ({ useAuth: () => mockAuth }))
 
-const maybeSingle = vi.fn()
+const inIds = vi.fn()
 vi.mock('../lib/supabase', () => ({
-  supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }) },
+  supabase: { from: () => ({ select: () => ({ in: inIds }) }) },
 }))
 vi.mock('./LeaveBlockDetail', () => ({ default: ({ request }) => <p>Detail for {request.id}</p> }))
 
@@ -20,7 +20,7 @@ function Probe() {
 }
 
 function List({ entries }) {
-  const link = usePlannerLeaveLink()
+  const link = usePlannerLeaveLink({ entries, heading: 'Sat, 1 Aug 2026' })
   return (
     <>
       <ul>
@@ -46,14 +46,38 @@ function renderList(entries) {
 }
 
 describe('planner leave rows', () => {
-  beforeEach(() => { mockAuth = { isAdmin: true }; maybeSingle.mockReset() })
+  beforeEach(() => { mockAuth = { isAdmin: true }; inIds.mockReset() })
 
   it('an approved row opens Leave details in place', async () => {
-    maybeSingle.mockResolvedValue({ data: { id: 'lr-1' } })
+    inIds.mockResolvedValue({ data: [{ id: 'lr-1', status: 'approved', profiles: { name: 'Megan', surname: 'Landes', category: 'MO' } }] })
     const user = userEvent.setup()
     renderList([{ id: 'lr-1', name: 'Landes', status: 'approved' }])
     await user.click(screen.getByRole('button', { name: 'Landes. Open leave details' }))
-    expect(await screen.findByRole('dialog', { name: 'Leave details' })).toHaveTextContent('Detail for lr-1')
+    const dialog = await screen.findByRole('dialog', { name: 'Leave details' })
+    expect(dialog).toHaveTextContent('Detail for lr-1')
+    expect(dialog).toHaveTextContent('Sat, 1 Aug 2026')
+    expect(dialog).toHaveTextContent('1/1')
+  })
+
+  it("the name stepper walks the day's requests and loops round", async () => {
+    const p = (name, surname) => ({ name, surname, category: 'MO' })
+    inIds.mockResolvedValue({ data: [
+      { id: 'b', status: 'approved', profiles: p('Nadine', 'Venter') },
+      { id: 'a', status: 'approved', profiles: p('Megan', 'Landes') },
+      { id: 'c', status: 'approved', profiles: p('Sipho', 'Jantjies') },
+    ] })
+    const user = userEvent.setup()
+    renderList([{ id: 'a', name: 'Landes', status: 'approved' }, { id: 'b', name: 'Venter', status: 'approved' }, { id: 'c', name: 'Jantjies', status: 'approved' }])
+    await user.click(screen.getByRole('button', { name: 'Landes. Open leave details' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Leave details' })
+    expect(dialog).toHaveTextContent('1/3')
+    expect(dialog).toHaveTextContent('Megan Landes')
+    await user.click(screen.getByRole('button', { name: 'Previous request' }))
+    expect(dialog).toHaveTextContent('3/3')
+    expect(dialog).toHaveTextContent('Detail for c')
+    await user.click(screen.getByRole('button', { name: 'Next request' }))
+    expect(dialog).toHaveTextContent('Detail for a')
+    expect(screen.getByRole('button', { name: 'Previous request' })).toBeEnabled()
   })
 
   it('a pending row opens Requests with it open, offering the way back to this planner', async () => {

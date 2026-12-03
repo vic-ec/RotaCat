@@ -18,10 +18,9 @@ import ClearableInput from './ClearableInput'
 import SectionBar from './SectionBar'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import Tag from './Tag'
-import Modal from './Modal'
 import ProfileAvatar from './ProfileAvatar'
 import { useIsDesktop } from '../lib/useIsDesktop'
-import LeaveBlockDetail from './LeaveBlockDetail'
+import LeaveDetailsWindow from './LeaveDetailsWindow'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const STATUS_TONE = { approved: 'success', rejected: 'danger', cancelled: 'neutral', pending: 'warning' }
@@ -163,27 +162,22 @@ export default function AllRequestsView() {
       hint="Show requests by status"
     />
   )
-  const detailBody = detail && (
-    <>
-      <LeaveBlockDetail
-        request={detail}
-        onClose={() => setDetail(null)}
-        showClose={wide}
-        canCancel={isAdmin}
-        onCancelled={() => { setDetail(null); load() }}
-      />
-      {/* A pending request is decided on Requests, with the capacity check
-          and the decline reason that lives there. */}
-      {isAdmin && detail.status === 'pending' && (
-        <button
-          type="button"
-          onClick={() => navigate(`/leave?tab=requests&request=${encodeURIComponent(detail.id)}`)}
-          className="btn-primary mt-4 flex w-full items-center justify-center gap-1.5"
-        >
-          Review in Requests <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-    </>
+  // The selected request's month: the window is headed by it and its name
+  // stepper walks that month's requests, as the list shows them.
+  const detailMonth = detail ? months.find(m => m.rows.some(r => r.id === detail.id)) : null
+  const detailWindow = variant => detail && (
+    <LeaveDetailsWindow
+      variant={variant}
+      requests={detailMonth?.rows ?? [detail]}
+      current={detail}
+      onSelect={setDetail}
+      heading={detailMonth ? `${MONTH_NAMES[Number(detailMonth.key.slice(5, 7)) - 1]} ${detailMonth.key.slice(0, 4)}` : 'Leave details'}
+      countLabel="requests"
+      onClose={() => setDetail(null)}
+      canCancel={isAdmin}
+      onCancelled={() => { setDetail(null); load() }}
+      onReview={isAdmin ? r => navigate(`/leave?tab=requests&request=${encodeURIComponent(r.id)}`) : undefined}
+    />
   )
 
   return (
@@ -304,16 +298,14 @@ export default function AllRequestsView() {
         {wide && (
           <aside className="sticky top-4 w-72 flex-shrink-0" data-testid="requests-panel">
             <div className="card max-h-[calc(100dvh-2rem)] overflow-y-auto p-4">
-              {detailBody || <p className="text-sm text-ink-muted">Select a request to see its details.</p>}
+              {detailWindow('panel') || <p className="text-sm text-ink-muted">Select a request to see its details.</p>}
             </div>
           </aside>
         )}
       </div>
 
       {detail && !wide && (
-        <Modal title="Leave details" onClose={() => setDetail(null)}>
-          {detailBody}
-        </Modal>
+        detailWindow('modal')
       )}
     </div>
   )

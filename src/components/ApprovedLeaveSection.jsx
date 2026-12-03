@@ -5,8 +5,7 @@ import { todayStr, formatShortDateRange } from '../lib/dateRange'
 import { LEAVE_TYPE_LABELS, LEAVE_DETAIL_SELECT } from '../lib/leaveRequests'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import SectionBar from './SectionBar'
-import Modal from './Modal'
-import LeaveBlockDetail from './LeaveBlockDetail'
+import LeaveDetailsWindow from './LeaveDetailsWindow'
 
 // Under the admin Requests queue: approved leave that is current or still
 // to come, so its dates can be changed (or it can be cancelled) from the
@@ -76,9 +75,16 @@ export default function ApprovedLeaveSection({ searchQuery = '', leaveTypeFilter
         </div>
       )}
       {detail && (
-        <Modal title="Leave details" onClose={() => setDetail(null)}>
-          <LeaveBlockDetail request={detail} canCancel onCancelled={() => { setDetail(null); load() }} />
-        </Modal>
+        <LeaveDetailsWindow
+          requests={shown}
+          current={detail}
+          onSelect={setDetail}
+          heading="Approved leave"
+          countLabel="requests"
+          onClose={() => setDetail(null)}
+          canCancel
+          onCancelled={() => { setDetail(null); load() }}
+        />
       )}
     </section>
   )

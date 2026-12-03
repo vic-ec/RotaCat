@@ -11,7 +11,7 @@ import LeaveRequestSummary from './LeaveRequestSummary'
 import { labelForLeaveCategory } from '../lib/leaveYearGrid'
 import {
   LEAVE_TYPE_LABELS,
-  formatDMY, formatDateTime, totalCalendarDays, totalLeaveDays,
+  formatDateTime, totalCalendarDays, totalLeaveDays,
 } from '../lib/leaveMatrix'
 import { reviewStatusLabel } from '../lib/statusLabels'
 
@@ -79,6 +79,7 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
         annualLeaveDays={annualLeaveDays}
         periodOnly
         showIdentity={showIdentity}
+        fullPeriod
       />
 
       <div className="mt-4 border-t border-slate-line pt-3">
@@ -90,7 +91,6 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
           </Tag>
         </div>
 
-        <DetailLine label="Exact dates">{formatDMY(request.date_from)} – {formatDMY(request.date_to)}</DetailLine>
         <DetailLine label="Calendar days">{calDays}</DetailLine>
         <DetailLine label="Leave days">{leaveDays}</DetailLine>
         <DetailLine label="Submitted">{formatDateTime(request.created_at) || '—'}</DetailLine>

@@ -45,7 +45,7 @@ export default function WeekendInspector({
         </p>
       )}
 
-      <WeekendRequestsList exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
+      <WeekendRequestsList heading={formatWeekendRange(saturday)} exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
 
       {/* No assignments list here: the names are read off — and, while
           editing, changed on — the weekend's own row in the table beside

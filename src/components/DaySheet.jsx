@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Info } from 'lucide-react'
 import Modal from './Modal'
 import { DayStepper } from './DateStepper'
+import BackToRequestLink from './BackToRequestLink'
 import { formatWeekdayDate } from '../lib/dateRange'
 
 // One day's details as a phone bottom sheet — the one shape Team Leave's
@@ -25,6 +26,8 @@ export default function DaySheet({ date, onStep, onClose, count, footer, childre
       onClose={onClose}
       footer={footer}
     >
+      {/* The sheet covers the planner's own back link on a phone. */}
+      <BackToRequestLink className="mb-3" />
       {children}
     </Modal>
   )

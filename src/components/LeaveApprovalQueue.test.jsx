@@ -13,9 +13,9 @@ function LocationProbe() {
   return <p data-testid="location-probe">{location.pathname}{location.search}</p>
 }
 
-function renderQueueWithLocationProbe(props) {
+function renderQueueWithLocationProbe(props, url = '/leave?tab=requests') {
   return render(
-    <MemoryRouter initialEntries={['/leave?tab=requests']}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/leave" element={<><LeaveApprovalQueue {...props} /><LocationProbe /></>} />
       </Routes>
@@ -512,6 +512,38 @@ describe('LeaveApprovalQueue', () => {
 
     await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=weekends&wyear=2026&wview=month&wmonth=9')
+  })
+
+  it('the open request lives in the address, so coming back reopens it', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueueWithLocationProbe()
+    await openPanel(user)
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('request=req-1')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    expect(screen.getByTestId('location-probe')).not.toHaveTextContent('request=')
+  })
+
+  it('arriving with request=<id> opens that request\'s drawer', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    renderQueueWithLocationProbe({}, '/leave?tab=requests&request=req-1')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Jane Doe')
+  })
+
+  it('a request that is no longer pending opens nothing and says why', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    renderQueueWithLocationProbe({}, '/leave?tab=requests&request=req-gone')
+    expect(await screen.findByRole('status')).toHaveTextContent('That request is no longer pending.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('location-probe')).not.toHaveTextContent('request=')
+  })
+
+  it('"View Calendar" carries the way back to the request', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueueWithLocationProbe()
+    await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('fromRequest=req-1&fromRequestName=Jane')
   })
 
   it('declining requires a non-empty reason before the confirm button is enabled', async () => {

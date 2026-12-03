@@ -7,6 +7,7 @@ import Modal from '../components/Modal'
 import LeaveRequestForm from '../components/LeaveRequestForm'
 import LeaveDashboard from '../components/LeaveDashboard'
 import LeaveApprovalQueue from '../components/LeaveApprovalQueue'
+import BackToRequestLink from '../components/BackToRequestLink'
 import MyRequestHistory from '../components/MyRequestHistory'
 import LeaveListView from '../components/LeaveListView'
 import AnnualLeavePlanner from '../components/AnnualLeavePlanner'
@@ -224,6 +225,11 @@ export default function LeavePlannerPage() {
       // `from` left over from an earlier visit gets cleared here rather
       // than resurfacing a back link that doesn't apply to this visit.
       next.delete('from')
+      // Likewise the way back to a request (BackToRequestLink) and an open
+      // request drawer: both belong to the visit that set them.
+      next.delete('fromRequest')
+      next.delete('fromRequestName')
+      next.delete('request')
       return next
     }, { replace: true })
   }
@@ -320,6 +326,7 @@ export default function LeavePlannerPage() {
         {tab === 'rules' && <div className="mx-auto md:max-w-2xl"><LeaveRulesPage /></div>}
         {tab === 'planners' && (
           <>
+            <BackToRequestLink className="mb-4" />
             {plannerTab === 'annual' && canViewYearPlanners && (
               <AnnualLeavePlanner
                 deepLinkMonth={deepLinkMonth}

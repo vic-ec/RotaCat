@@ -1,6 +1,6 @@
 import LeaveTypeIcon from './LeaveTypeIcon'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, CalendarArrowDown, CalendarArrowUp, CalendarSearch, Check, Grid2x2Check, ListFilter, X } from 'lucide-react'
 import RequestRow from './RequestRow'
 import { supabase } from '../lib/supabase'
@@ -215,8 +215,24 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
   const [sortDirection, setSortDirection] = useState('asc')
   const [searchQuery, setSearchQuery] = useState('')
   const [leaveTypeFilter, setLeaveTypeFilter] = useState('all')
-  // The request whose review drawer is currently open, if any.
-  const [expandedId, setExpandedId] = useState(null)
+  // The request whose review drawer is open, if any. In the address
+  // (`request=<id>`) rather than plain state, so leaving for a planner or a
+  // doctor's year and coming back — by BackToRequestLink, the app's own
+  // back, or the phone's back gesture — reopens the same request.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const expandedId = searchParams.get('request')
+  function setExpandedId(id) {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      if (id) next.set('request', id)
+      else next.delete('request')
+      return next
+    }, { replace: true })
+  }
+  // Set when the address names a request that is no longer pending (it was
+  // approved or declined meanwhile), so the admin isn't left wondering why
+  // no drawer opened.
+  const [goneNotice, setGoneNotice] = useState(false)
   // Which sections are folded, keyed by section: Pending open, Approved
   // folded until wanted. Lives here, not in each section, so the page can
   // offer Expand all once every section on screen is folded (as Staff
@@ -233,6 +249,13 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
   const [affectedByRequestId, setAffectedByRequestId] = useState({})
 
   useEffect(() => { loadQueue() }, [])
+  useEffect(() => {
+    if (loading || !expandedId) return
+    if (!requests.some(r => r.id === expandedId)) {
+      setGoneNotice(true)
+      setExpandedId(null)
+    }
+  }, [loading, expandedId, requests]) // eslint-disable-line react-hooks/exhaustive-deps -- setExpandedId is redefined every render
 
   useEffect(() => {
     if (!expandedId) return
@@ -283,14 +306,19 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
   // them (the Special planner excludes them). Every other type: the Special
   // planner's month workspace with the first day selected, so its Selected
   // day card lists the request (pending or approved).
+  //
+  // Every route also carries `fromRequest`/`fromRequestName`, which the
+  // planner reads to show "‹ Back to <name>'s request" (BackToRequestLink).
   function openInCalendar(request) {
     const [year, month] = request.date_from.split('-')
+    const firstName = request.profiles?.name || request.profiles?.surname || ''
+    const back = `&fromRequest=${encodeURIComponent(request.id)}${firstName ? `&fromRequestName=${encodeURIComponent(firstName)}` : ''}`
     if (request.leave_type === 'annual') {
-      navigate(`/leave?tab=planners&sub=annual&month=${year}-${month}&highlight=${request.date_from}`)
+      navigate(`/leave?tab=planners&sub=annual&month=${year}-${month}&highlight=${request.date_from}${back}`)
     } else if (request.leave_type === 'weekend_exception') {
-      navigate(`/leave?tab=planners&sub=weekends&wyear=${year}&wview=month&wmonth=${Number(month)}`)
+      navigate(`/leave?tab=planners&sub=weekends&wyear=${year}&wview=month&wmonth=${Number(month)}${back}`)
     } else {
-      navigate(`/leave?tab=planners&sub=special&syear=${year}&sview=workspace&smonth=${Number(month)}&sday=${request.date_from}`)
+      navigate(`/leave?tab=planners&sub=special&syear=${year}&sview=workspace&smonth=${Number(month)}&sday=${request.date_from}${back}`)
     }
   }
 
@@ -342,10 +370,22 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
   const displayedRequests = sortDirection === 'asc' ? filteredRequests : [...filteredRequests].reverse()
   const filtersActive = Boolean(searchQuery) || leaveTypeFilter !== 'all'
 
-  const backLink = onBack && (
-    <button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-light hover:text-ink">
-      <ChevronLeft className="h-4 w-4" /> {backLabel}
-    </button>
+  const backLink = (
+    <>
+      {onBack && (
+        <button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-light hover:text-ink">
+          <ChevronLeft className="h-4 w-4" /> {backLabel}
+        </button>
+      )}
+      {goneNotice && (
+        <p role="status" className="mb-4 flex items-start justify-between gap-2 rounded-lg bg-canvas-sunken px-3 py-2 text-sm text-ink-light">
+          That request is no longer pending. It may already have been approved or declined.
+          <button type="button" onClick={() => setGoneNotice(false)} aria-label="Dismiss" className="flex-shrink-0 text-ink-muted hover:text-ink">
+            <X className="h-4 w-4" />
+          </button>
+        </p>
+      )}
+    </>
   )
 
   if (loading) return <>{backLink}<p className="text-sm text-ink-muted">Loading pending requests…</p></>

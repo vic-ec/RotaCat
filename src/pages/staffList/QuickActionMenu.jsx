@@ -16,6 +16,9 @@ export default function QuickActionMenu({
   const menuWidth = 224
   const positionStyle = computeAnchoredPosition(quickActionAnchor, menuWidth)
 
+  // Resting the mouse on any row that has no flyout closes the open one.
+  const closeFlyout = el => { if (secondaryFor) toggleSecondary(secondaryFor, el) }
+
   function missing() {
     return () => { contactMissing(quickActionPerson.name || quickActionPerson.surname || 'this person'); closeQuickActions() }
   }
@@ -48,16 +51,19 @@ export default function QuickActionMenu({
         label="Mail"
         href={mailHref}
         onClick={mailHref ? closeQuickActions : missing('Mail')}
+        onHoverOpen={closeFlyout}
       />
       {isAdmin && quickActionPerson.role === 'doctor' && quickActionPerson.is_approved !== false && (
         <QuickActionRow
           label={`${quickActionPerson.name || quickActionPerson.surname || 'Their'}’s year`}
+          onHoverOpen={closeFlyout}
           onClick={() => { const id = quickActionPerson.id; closeQuickActions(); navigate(`/my-year/${id}`) }}
         />
       )}
       {isAdmin && (
         <QuickActionRow
           label="Update status"
+          onHoverOpen={closeFlyout}
           onClick={() => { requestToggleActive(quickActionPerson); closeQuickActions() }}
         />
       )}
@@ -68,6 +74,7 @@ export default function QuickActionMenu({
       {isAdmin && (
         <QuickActionRow
           label="Regenerate password"
+          onHoverOpen={closeFlyout}
           onClick={() => { setRegeneratePasswordFor(quickActionPerson); closeQuickActions() }}
         />
       )}

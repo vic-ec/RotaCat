@@ -33,7 +33,8 @@ export default defineConfig({
             type: 'image/png'
           },
           {
-            src: 'icon-512.png',
+            // Extra padding so the face survives Android's circle/squircle masks
+            src: 'icon-512-maskable.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'

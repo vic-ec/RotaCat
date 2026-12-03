@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarArrowDown, CalendarArrowUp, ChevronRight, ChevronsDownUp } from 'lucide-react'
+import { CalendarArrowDown, CalendarArrowUp, ChevronRight, ChevronsDownUp, ChevronsUpDown, ListChecks } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { datesInRange, formatShortDateRange } from '../lib/dateRange'
@@ -16,7 +16,6 @@ import ClearFiltersButton from './ClearFiltersButton'
 import FloatingActionMenu from './FloatingActionMenu'
 import ClearableInput from './ClearableInput'
 import SectionBar from './SectionBar'
-import ExpandAllButton from './ExpandAllButton'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import Tag from './Tag'
 import Modal from './Modal'
@@ -104,6 +103,9 @@ export default function AllRequestsView() {
   // nothing ticked).
   const chipOn = s => (s === 'all' ? statusFilter.size === 0 : statusFilter.size === 1 && statusFilter.has(s))
   const pickChip = s => setStatusFilter(s === 'all' ? new Set() : new Set([s]))
+  // The one status the chips show as on, or null when the Filter holds
+  // several.
+  const currentChip = STATUS_CHIPS.find(chipOn) ?? null
 
   // Months in list order, each holding its requests. A request sits under
   // the month it starts in, so one that began last December and runs into
@@ -171,7 +173,32 @@ export default function AllRequestsView() {
           <FilterPanel groups={filterGroups} labelFrom="xl" hint="Filter by category, doctor, status, contract or leave type" />
           {filtersActive && <ClearFiltersButton onClick={clearAll} />}
         </div>
-        <div className="ml-auto flex-shrink-0">
+        {/* Phone: the status bar would not fit across, so it is one
+            dropdown here, on the year's row. */}
+        <div className="md:hidden">
+          <QuickSelectButton
+            icon={<ListChecks className="h-4 w-4" />}
+            label={`${CHIP_LABEL[currentChip] || 'Some statuses'} ${currentChip ? counts[currentChip] : shown.length}`}
+            value={currentChip}
+            onChange={pickChip}
+            options={STATUS_CHIPS.filter(s => s === 'all' || counts[s] > 0 || chipOn(s)).map(s => ({ value: s, label: `${CHIP_LABEL[s]} · ${counts[s]}` }))}
+            isActive={currentChip !== 'all'}
+            labelFrom="always"
+            hint="Show requests by status"
+          />
+        </div>
+        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+          {months.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(allCollapsed ? {} : Object.fromEntries(months.map(m => [m.key, true])))}
+              aria-label={allCollapsed ? 'Expand all' : 'Collapse all'}
+              title={allCollapsed ? 'Expand all months' : 'Collapse all months'}
+              className="btn-utility h-[30px] w-[30px] flex-shrink-0 p-0"
+            >
+              {allCollapsed ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
+            </button>
+          )}
           <DateStepper unit="year" year={year} onChange={setYear} nowrap showToday={false} />
         </div>
       </div>
@@ -182,20 +209,27 @@ export default function AllRequestsView() {
         filter={{ groups: filterGroups, active: filtersActive, onClearAll: clearAll, sheetTitle: 'Filters' }}
       />
 
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Status">
-        {STATUS_CHIPS.filter(s => s === 'all' || counts[s] > 0 || chipOn(s)).map(s => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={chipOn(s)}
-            onClick={() => pickChip(s)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-              chipOn(s) ? 'border-accent bg-accent text-white' : 'border-slate-line bg-canvas-raised text-ink-light hover:bg-canvas-sunken'
-            }`}
-          >
-            {CHIP_LABEL[s]} {counts[s]}
-          </button>
-        ))}
+      {/* Status: one segmented control, the app's switch for "which of
+          these" (as the roster's view switch), each with its count. A phone
+          gets a dropdown on the year's row instead (above). */}
+      <div className="mb-3 hidden md:block">
+        <div className="seg-track h-[30px]" role="group" aria-label="Status">
+          {STATUS_CHIPS.filter(s => s === 'all' || counts[s] > 0 || chipOn(s)).map(s => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={chipOn(s)}
+              aria-label={`${CHIP_LABEL[s]} ${counts[s]}`}
+              onClick={() => pickChip(s)}
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded px-3 text-xs font-medium transition-colors ${
+                chipOn(s) ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken active:bg-canvas-sunken'
+              }`}
+            >
+              {CHIP_LABEL[s]}
+              <span className={chipOn(s) ? 'opacity-80' : 'text-ink-muted'}>{counts[s]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
@@ -208,21 +242,6 @@ export default function AllRequestsView() {
         </div>
       ) : (
         <>
-          {/* Folds every month at once; once all are folded, Expand all
-              (below the list) takes over. */}
-          {!allCollapsed && months.length > 1 && (
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setCollapsed(Object.fromEntries(months.map(m => [m.key, true])))}
-                title="Fold every month"
-                className="btn-utility flex items-center gap-1.5 px-2.5 py-1 text-xs"
-              >
-                <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden="true" />
-                Collapse all
-              </button>
-            </div>
-          )}
           {months.map(month => {
             const [y, m] = month.key.split('-').map(Number)
             const days = month.rows.reduce((sum, r) => sum + daysOf(r), 0)
@@ -271,7 +290,6 @@ export default function AllRequestsView() {
               </section>
             )
           })}
-          {allCollapsed && <ExpandAllButton onExpandAll={() => setCollapsed({})} />}
           <p className="mt-2 text-xs text-ink-muted">
             {shown.length} {shown.length === 1 ? 'request' : 'requests'} touching {year}{isAdmin ? '' : ' · approved leave only'}
           </p>

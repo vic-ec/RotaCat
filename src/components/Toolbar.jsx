@@ -75,7 +75,7 @@ function ClearIcon(props) {
 // names happen to be on staff right now.
 // `labelFrom`: the width its word label shows from ('sm' by default; 'xl'
 // keeps it an icon on anything narrower than a wide desktop).
-const LABEL_FROM = { sm: 'hidden sm:inline', xl: 'hidden xl:inline' }
+const LABEL_FROM = { sm: 'hidden sm:inline', xl: 'hidden xl:inline', always: 'inline' }
 export function ToolbarFacet({ icon, label, value, onChange, options, isActive, disabled = false, compact = false, variant = 'pill', alwaysSearchable = false, labelFrom = 'sm', hint, countWhenActive = false }) {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState(null)

@@ -59,8 +59,8 @@ describe('AllRequestsView', () => {
     const user = userEvent.setup()
     renderView()
     await screen.findByText('Ann Mokoena')
-    expect(screen.getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'Rejected 1' }))
+    expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Rejected 1' }))
     expect(screen.queryByText('Ann Mokoena')).not.toBeInTheDocument()
     expect(screen.getByText('Kay Naidoo')).toBeInTheDocument()
   })
@@ -109,11 +109,11 @@ describe('AllRequestsView', () => {
     renderView()
     await screen.findByText('Ann Mokoena')
     expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Approved 1' }))
+    await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Approved 1' }))
     const filter = screen.getAllByRole('button', { name: 'Filter' })[0]
     expect(filter).toHaveTextContent('1')
     await user.click(screen.getByRole('button', { name: 'Clear all filters' }))
-    expect(screen.getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Kay Naidoo')).toBeInTheDocument()
   })
 
@@ -127,4 +127,15 @@ describe('AllRequestsView', () => {
     expect(screen.getByText('Kay Naidoo')).toBeInTheDocument()
     expect(screen.queryByText('Ann Mokoena')).not.toBeInTheDocument()
   })
+
+  it('phone: the status is one dropdown on the year row', async () => {
+    const user = userEvent.setup()
+    renderView()
+    await screen.findByText('Ann Mokoena')
+    await user.click(screen.getByTitle('Show requests by status'))
+    await user.click(screen.getByRole('button', { name: 'Rejected · 1' }))
+    expect(screen.queryByText('Ann Mokoena')).not.toBeInTheDocument()
+    expect(screen.getByTitle('Show requests by status')).toHaveTextContent('Rejected 1')
+  })
 })
+

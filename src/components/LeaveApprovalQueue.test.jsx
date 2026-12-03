@@ -452,6 +452,28 @@ describe('LeaveApprovalQueue', () => {
     })
   })
 
+  it('pending requests sit under a collapsible "Pending review" header; Expand all appears once every section is folded', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueue()
+
+    const pending = within(await screen.findByTestId('pending-requests-section'))
+    const header = pending.getByRole('button', { name: /Pending review 1/ })
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+    expect(pending.getByText('Jane Doe')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Expand all' })).not.toBeInTheDocument()
+
+    await user.click(header)
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(pending.queryByText('Jane Doe')).not.toBeInTheDocument()
+    // The Approved section starts folded, so folding Pending folds everything.
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+    expect(pending.getByText('Jane Doe')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Approved · current and upcoming/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Expand all' })).not.toBeInTheDocument()
+  })
+
   it('"View Calendar" on an annual leave request navigates to the Annual month workspace with a highlight', async () => {
     getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
     const user = userEvent.setup()

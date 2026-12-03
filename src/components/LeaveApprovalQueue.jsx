@@ -14,6 +14,9 @@ import AffectedLeaveList from './AffectedLeaveList'
 import LeaveRequestDecisionFooter from './LeaveRequestDecisionFooter'
 import FloatingActionMenu from './FloatingActionMenu'
 import ApprovedLeaveSection from './ApprovedLeaveSection'
+import SectionBar from './SectionBar'
+import ExpandAllButton from './ExpandAllButton'
+import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import { getApprovalWarnings, approveLeaveRequest, rejectLeaveRequest } from '../lib/leaveApprovals'
 import { LEAVE_TYPE_OPTIONS, fetchAffectedLeaveForRequest } from '../lib/leaveRequests'
 import { datesInRange } from '../lib/dateRange'
@@ -189,6 +192,15 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
   const [leaveTypeFilter, setLeaveTypeFilter] = useState('all')
   // The request whose review drawer is currently open, if any.
   const [expandedId, setExpandedId] = useState(null)
+  // Which sections are folded, keyed by section: Pending open, Approved
+  // folded until wanted. Lives here, not in each section, so the page can
+  // offer Expand all once every section on screen is folded (as Staff
+  // List does).
+  const [collapsedSections, setCollapsedSections] = useState({ approved: true })
+  const [approvedRowCount, setApprovedRowCount] = useState(0)
+  const toggleSection = key => setCollapsedSections(prev => ({ ...prev, [key]: !prev[key] }))
+  const sectionsOnScreen = [{ key: 'pending' }, ...(approvedRowCount > 0 ? [{ key: 'approved' }] : [])]
+  const allCollapsed = allSectionsCollapsed(sectionsOnScreen, collapsedSections)
   // Per-request "who else is already away" list, fetched lazily the first
   // time its drawer opens (undefined = not fetched yet). The capacity gauge
   // needs no fetch of its own: it reads the same live capacity re-check
@@ -390,7 +402,9 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
         )
       })()}
 
-      {displayedRequests.length === 0 ? (
+      <section data-testid="pending-requests-section">
+      <SectionBar label="Pending review" count={displayedRequests.length} collapsed={Boolean(collapsedSections.pending)} onToggle={() => toggleSection('pending')} className="mb-2" />
+      {collapsedSections.pending ? null : displayedRequests.length === 0 ? (
         <div className="card p-10 text-center">
           <p className="mb-3 text-sm text-ink-muted">No pending requests match these filters.</p>
           {filtersActive && (
@@ -428,9 +442,18 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
         </div>
       </div>
       )}
+      </section>
 
       {/* Approved leave still to come: change its dates, or cancel it. */}
-      <ApprovedLeaveSection searchQuery={searchQuery} leaveTypeFilter={leaveTypeFilter} />
+      <ApprovedLeaveSection
+        searchQuery={searchQuery}
+        leaveTypeFilter={leaveTypeFilter}
+        collapsed={Boolean(collapsedSections.approved)}
+        onToggle={() => toggleSection('approved')}
+        onRowsLoaded={setApprovedRowCount}
+      />
+
+      {allCollapsed && <ExpandAllButton onExpandAll={() => setCollapsedSections({})} />}
 
       {expandedRequest && (() => {
         const fullName = `${expandedRequest.profiles?.name || ''} ${expandedRequest.profiles?.surname || ''}`.trim()

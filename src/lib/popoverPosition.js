@@ -47,3 +47,19 @@ export function computeAnchoredPosition(anchorRect, width, { forceDown = false, 
     ? { left, top: anchorRect.bottom + margin }
     : { left, bottom: vh - anchorRect.top + margin }
 }
+
+// Placement for a submenu that flies out BESIDE a menu row (desktop ⋮ menu
+// → Font size / Show / Layout): to the right of the row, overlapping its
+// top edge, or to the left when the right would run off screen. Clamped
+// so it never leaves the viewport vertically either — `height` is the
+// flyout's expected height (rows × row height), a refinement only.
+export function computeFlyoutBesidePosition(rowRect, width, height = 0) {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const gap = 4
+  const fitsRight = rowRect.right + gap + width <= vw - 8
+  const left = fitsRight ? rowRect.right + gap : Math.max(8, rowRect.left - gap - width)
+  let top = rowRect.top - 4
+  if (height > 0 && top + height > vh - 8) top = Math.max(8, vh - 8 - height)
+  return { left, top }
+}

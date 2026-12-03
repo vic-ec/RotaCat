@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, Mail, MessageSquareText, Phone, Smartphone } from 'lucide-react'
+import { ChevronDown, ChevronRight, Mail, MessageSquareText, Phone, Smartphone } from 'lucide-react'
 import WhatsAppIcon from './icons/WhatsAppIcon'
 import { fetchContactCard, getCachedContactCard } from '../lib/contactCard'
-import { computeAnchoredPosition } from '../lib/popoverPosition'
+import { computeAnchoredPosition, computeFlyoutBesidePosition } from '../lib/popoverPosition'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
+import { useHoverOpen } from '../lib/useHoverOpen'
+import { useIsDesktop } from '../lib/useIsDesktop'
 import { phoneSmsHref, phoneTelHref, phoneWhatsAppHref } from '../lib/phone'
 
 // The contact menu the Staff list and the Dashboard share: Message and Call
@@ -26,8 +28,15 @@ function computeFlyoutPosition(anchorRect, width) {
 // One row of a quick-action menu: a link when `href` is set (opens the
 // relevant app directly), otherwise a button (open a flyout, or say the
 // detail is missing). `expandable` rows get a chevron (up when closed,
-// down when open) and go bold while their flyout is open.
-export function QuickActionRow({ icon, label, href, external, muted, expandable, expanded, disabled, title, onClick }) {
+// down when open) and go bold while their flyout is open. `onHoverOpen`,
+// when given, also opens the flyout when a mouse rests on the row (desktop
+// submenus open on hover and on click) — it gets the row's element.
+// `beside`: the row's flyout opens to the right on a desktop (see
+// ContactFlyout), so its chevron points right there, not up/down.
+export function QuickActionRow({ icon, label, href, external, muted, expandable, expanded, disabled, title, onClick, onHoverOpen, beside = false }) {
+  const hover = useHoverOpen(disabled ? null : onHoverOpen)
+  const isDesktop = useIsDesktop(768)
+  const pointsRight = beside && isDesktop
   const className = `flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken disabled:cursor-not-allowed disabled:opacity-50 ${
     muted ? 'font-normal text-ink-light' : expanded ? 'font-semibold text-ink' : 'font-medium text-ink'
   }`
@@ -35,20 +44,21 @@ export function QuickActionRow({ icon, label, href, external, muted, expandable,
     <>
       {icon && <span className="flex flex-shrink-0 items-center text-ink-muted">{icon}</span>}
       <span className="flex-1">{label}</span>
-      {expandable && (
-        <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${expanded ? '' : 'rotate-180'}`} aria-hidden="true" />
+      {expandable && (pointsRight
+        ? <ChevronRight className={`h-4 w-4 flex-shrink-0 ${expanded ? 'text-ink' : 'text-ink-muted'}`} aria-hidden="true" />
+        : <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${expanded ? '' : 'rotate-180'}`} aria-hidden="true" />
       )}
     </>
   )
   if (href) {
     return (
-      <a href={href} title={title} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} onClick={onClick} className={className}>
+      <a href={href} title={title} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} onClick={onClick} {...hover} className={className}>
         {content}
       </a>
     )
   }
   return (
-    <button type="button" onClick={onClick} disabled={disabled} title={title} className={className}>
+    <button type="button" onClick={onClick} disabled={disabled} title={title} {...hover} className={className}>
       {content}
     </button>
   )
@@ -57,11 +67,16 @@ export function QuickActionRow({ icon, label, href, external, muted, expandable,
 // The Message / Call flyout: Mobile (SMS or a phone call) and WhatsApp.
 // `onPicked` closes the menus once a link is followed; `onMissing`, when
 // given, is called on a tap with no number (the Staff list's toast);
-// without it the rows show disabled.
-export function ContactFlyout({ section, anchor, phone, menuRef, onPicked, onMissing }) {
+// without it the rows show disabled. `beside` (a menu row's flyout on a
+// desktop) puts it to the right of the row, clear of the rows below it,
+// instead of under the row where it would cover them; a phone, or a
+// flyout from a bare icon, keeps it below.
+export function ContactFlyout({ section, anchor, phone, menuRef, onPicked, onMissing, beside = false }) {
+  const isDesktop = useIsDesktop(768)
   const mobileHref = section === 'message' ? phoneSmsHref(phone) : phoneTelHref(phone)
   const waHref = phoneWhatsAppHref(phone)
   const width = 176
+  const position = beside && isDesktop ? computeFlyoutBesidePosition(anchor, width, 2 * 44 + 8) : computeFlyoutPosition(anchor, width)
   const row = (href, extra) => (href
     ? { href, onClick: onPicked, ...extra }
     : onMissing ? { onClick: onMissing } : { disabled: true, title: 'No mobile on file' })
@@ -70,7 +85,7 @@ export function ContactFlyout({ section, anchor, phone, menuRef, onPicked, onMis
       ref={menuRef}
       role="menu"
       aria-label={section === 'message' ? 'Message' : 'Call'}
-      style={{ ...computeFlyoutPosition(anchor, width), width }}
+      style={{ ...position, width }}
       className="fixed z-[55] overflow-hidden rounded-xl border border-edge bg-canvas-raised py-1 shadow-raised"
     >
       <QuickActionRow icon={<Smartphone className="h-[18px] w-[18px]" />} label="Mobile" muted {...row(mobileHref)} />
@@ -139,6 +154,8 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               expanded={section === 'message'}
               disabled={loading}
               onClick={e => toggle('message', e.currentTarget)}
+              onHoverOpen={el => { if (section !== 'message') toggle('message', el) }}
+              beside
             />
             <QuickActionRow
               icon={<Phone className="h-5 w-5" />}
@@ -147,6 +164,8 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               expanded={section === 'call'}
               disabled={loading}
               onClick={e => toggle('call', e.currentTarget)}
+              onHoverOpen={el => { if (section !== 'call') toggle('call', el) }}
+              beside
             />
             <QuickActionRow
               icon={<Mail className="h-5 w-5" />}
@@ -155,12 +174,13 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               disabled={!email}
               title={email ? undefined : loading ? undefined : 'No email on file'}
               onClick={email ? close : undefined}
+              onHoverOpen={() => { if (section) { setSection(null); setSectionAnchor(null) } }}
             />
           </>
         )}
       </div>
       {section && sectionAnchor && (
-        <ContactFlyout section={section} anchor={sectionAnchor} phone={phone} menuRef={flyoutRef} onPicked={close} />
+        <ContactFlyout section={section} anchor={sectionAnchor} phone={phone} menuRef={flyoutRef} onPicked={close} beside />
       )}
     </>
   )

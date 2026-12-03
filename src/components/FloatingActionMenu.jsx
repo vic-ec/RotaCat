@@ -232,6 +232,7 @@ export default function FloatingActionMenu({ search, sort, filter, legend, moreM
               <PageActionsMenu
                 title={moreMenu.title}
                 items={moreMenu.items}
+                presentation="sheet"
                 trigger={onClick => (
                   <FabItem {...stagger('more')} icon={EllipsisVertical} label="More actions" onClick={() => { onClick(); setOpen(false) }} />
                 )}

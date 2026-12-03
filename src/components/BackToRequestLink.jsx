@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 // "‹ Back to Tayla's request": the way back from a planner to the Requests
-// drawer it was opened from. The drawer's "View request on calendar" (and
+// drawer it was opened from. The drawer's "View …’s request in the … planner" (and
 // a request row's calendar icon) add `fromRequest=<id>` and
 // `fromRequestName=<first name>` to the planner's address; this link reads
 // them and opens Requests with that request's drawer open again

@@ -24,6 +24,14 @@ import { REVIEW_STATUS_LABELS } from '../lib/statusLabels'
 
 const LEAVE_TYPE_LABELS = Object.fromEntries(LEAVE_TYPE_OPTIONS.map(o => [o.value, o.label]))
 
+// The planner a request is shown on (its tab's name): annual leave on
+// Annual, a weekend off on Weekend, every other type on Special.
+function plannerNameFor(leaveType) {
+  if (leaveType === 'annual') return 'Annual'
+  if (leaveType === 'weekend_exception') return 'Weekend'
+  return 'Special'
+}
+
 const CATEGORY_LABELS = {
   MO:         'Medical Officer',
   Registrar:  'Registrar',
@@ -159,7 +167,8 @@ function LeaveRequestDetailPanel({
             onClick={onOpenCalendar}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
           >
-            <CalendarSearch className="h-4 w-4 flex-shrink-0" aria-hidden="true" /> View request on calendar
+            <CalendarSearch className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            View {request.profiles?.name || request.profiles?.surname || 'their'}’s request in the {plannerNameFor(request.leave_type)} planner
           </button>
           {/* The same line as the one above the links, between them. */}
           <div className="w-full border-t border-slate-line" aria-hidden="true" />

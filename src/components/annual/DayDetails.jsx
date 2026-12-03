@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { TriangleAlert } from 'lucide-react'
+import { CircleQuestionMark, TriangleAlert } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { formatWeekdayDate, formatShortDateRange } from '../../lib/dateRange'
 import {
@@ -99,12 +99,25 @@ export default function DayDetails({
   const overbookedNote = 'No slot is free for your category. You can still submit for an emergency; an admin must approve it as overbooked leave.'
   const phPill = phName && <p className="mt-1 inline-block rounded bg-ink/5 px-2 py-0.5 text-sm font-medium text-ink-light">{phName}</p>
 
+  // How the pools work, behind the status box's (?) in both variants: the
+  // pools are separate, so a slot in one is never free for the other.
+  const sharedLabel = LEAVE_FULL_TIME_POOL_LABEL.replace(/, ([^,]*)$/, ' and $1')
+  const poolsInfo = (
+    <>
+      <p>
+        {sharedLabel} share the main pool of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'}.
+        {separatePools.map(c => ` The ${c.label} pool has ${c.max} ${c.max === 1 ? 'slot' : 'slots'} of its own, which no other category can use.`)}
+        {' '}{ceiling} slots in total. The pools are separate: a slot in one cannot be used by the other.
+      </p>
+      {canSubmitLeave && !hasRoomForMe && <p>{overbookedNote}</p>}
+    </>
+  )
+
   if (variant === 'sheet') {
     const word = totalSlots === 0 ? 'Free'
       : totalSlots < ceiling ? `${totalSlots} of ${ceiling} slots used`
       : totalSlots === ceiling ? 'Full'
       : 'Over capacity'
-    const sharedLabel = LEAVE_FULL_TIME_POOL_LABEL.replace(/, ([^,]*)$/, ' and $1')
     return (
       <DaySheet
         date={date}
@@ -129,16 +142,8 @@ export default function DayDetails({
             line={myColumnDef ? `${word} · ${hasRoomForMe ? 'room' : 'no room'} for ${myColumnDef.label}` : statusLine}
             subline={[`Main pool ${poolTaken}/${maxFullTime}`, ...separatePools.map(c => `${c.label} ${c.count}/${c.max}`)].join(' · ')}
             infoLabel="About these numbers"
-            info={(
-              <>
-                <p>
-                  {sharedLabel} share the main pool of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'}.
-                  {separatePools.map(c => ` The ${c.label} pool has ${c.max} ${c.max === 1 ? 'slot' : 'slots'} of its own, which no other category can use.`)}
-                  {' '}{ceiling} slots in total.
-                </p>
-                {canSubmitLeave && !hasRoomForMe && <p>{overbookedNote}</p>}
-              </>
-            )}
+            info={poolsInfo}
+            icon={<CircleQuestionMark className="h-4 w-4" />}
           />
           {allPeople}
           {reviews}
@@ -163,22 +168,29 @@ export default function DayDetails({
           (never colour alone), the viewer's own room on the second line,
           then each pool on its own — read from the live limits, never
           hard-coded. */}
-      <div className={`mt-3 rounded-lg p-3 ring-1 ring-inset ${dayState.tint} ${dayState.ringDark}`}>
-        <p className={`text-sm font-bold ${dayState.text}`}>{statusLine}</p>
-        {myColumnDef && (
-          <p className="mt-0.5 text-xs font-medium text-ink">
-            {hasRoomForMe ? 'Room' : 'No room'} for your category ({myColumnDef.label})
+      <div className="mt-3">
+        <DayStatus
+          toneClassName={`${dayState.tint} ${dayState.ringDark}`}
+          textClassName={dayState.text}
+          line={statusLine}
+          infoLabel="About these numbers"
+          info={poolsInfo}
+          icon={<CircleQuestionMark className="h-4 w-4" />}
+        >
+          {myColumnDef && (
+            <p className="mt-0.5 text-xs font-medium text-ink">
+              {hasRoomForMe ? 'Room' : 'No room'} for your category ({myColumnDef.label})
+            </p>
+          )}
+          <p className="mt-1.5 text-xs text-ink-light">
+            {LEAVE_FULL_TIME_POOL_LABEL.replace(/, /g, ' · ')}: {poolTaken} of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'} used
           </p>
-        )}
-        <p className="mt-1.5 text-xs text-ink-light">
-          {LEAVE_FULL_TIME_POOL_LABEL.replace(/, /g, ' · ')}: {poolTaken} of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'} used
-        </p>
-        {separatePools.map(c => (
-          <p key={c.key} className="text-xs text-ink-light">
-            {c.label}: {c.count} of {c.max} {c.max === 1 ? 'slot' : 'slots'} used
-          </p>
-        ))}
-        <p className="mt-1.5 text-[11px] text-ink-muted">The two pools are separate: the OT Intern slot cannot be used by other categories.</p>
+          {separatePools.map(c => (
+            <p key={c.key} className="text-xs text-ink-light">
+              {c.label}: {c.count} of {c.max} {c.max === 1 ? 'slot' : 'slots'} used
+            </p>
+          ))}
+        </DayStatus>
       </div>
 
       {allPeople}

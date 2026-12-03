@@ -410,7 +410,7 @@ describe('MonthWorkspace', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    it('status box: the day\'s count in words and its own colour, the viewer\'s room, both pools, and the fixed note', async () => {
+    it('status box: the day\'s count in words and its own colour, the viewer\'s room, both pools, and the pools note behind a (?)', async () => {
       mockAuth = { user: { id: 'doctor-1' }, isAdmin: false, canSubmitLeave: true, profile: { category: 'Registrar' } }
       const user = userEvent.setup()
       renderWorkspace()
@@ -421,7 +421,9 @@ describe('MonthWorkspace', () => {
       expect(card.getByText('No room for your category (Registrar)')).toBeInTheDocument()
       expect(card.getByText('MO · Registrar · EC Intern: 2 of 2 slots used')).toBeInTheDocument()
       expect(card.getByText('OT Intern: 0 of 1 slot used')).toBeInTheDocument()
-      expect(card.getByText('The two pools are separate: the OT Intern slot cannot be used by other categories.')).toBeInTheDocument()
+      expect(card.queryByText(/The pools are separate/)).not.toBeInTheDocument()
+      await user.click(card.getByRole('button', { name: 'About these numbers' }))
+      expect(card.getByText(/The pools are separate: a slot in one cannot be used by the other/)).toBeInTheDocument()
     })
 
     it('reads "Free · 0 of 3 slots used" with room, "Full · 3 of 3" at the ceiling, and "Over capacity · N on leave, 3 slots" past it', async () => {

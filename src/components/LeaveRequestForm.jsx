@@ -257,6 +257,16 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   const needsOldDateConfirm = isCapture && Boolean(dateFrom) && dateFrom < leaveYearStart()
   useEffect(() => { setOldDateConfirmed(false) }, [dateFrom, subjectId])
 
+  // Picking From fills an empty To with the same day, so a single day is
+  // one pick, and a longer span's To picker opens on From's month rather
+  // than today's. To follows From only when it is empty or now earlier
+  // than From; a range already set is left alone. (Weekend off does the
+  // same with Sunday, in handleWeekendSaturdayChange below.)
+  function handleFromChange(value) {
+    setDateFrom(value)
+    if (value && (!dateTo || dateTo < value)) setDateTo(value)
+  }
+
   function handleWeekendSaturdayChange(value) {
     setDateFrom(value)
     if (!value) { setDateTo(''); return }
@@ -376,7 +386,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         // Two equal columns that end flush with the fields above, rather
         // than two fixed-width buttons stopping short of the right edge.
         <div className="grid grid-cols-2 gap-3">
-          <DateFieldButton id="leave-date-from" label="From" required fullWidth value={dateFrom} onChange={setDateFrom} />
+          <DateFieldButton id="leave-date-from" label="From" required fullWidth value={dateFrom} onChange={handleFromChange} />
           <DateFieldButton id="leave-date-to" label="To" required fullWidth min={dateFrom || undefined} value={dateTo} onChange={setDateTo} />
         </div>
       )}

@@ -87,6 +87,7 @@ describe('LeaveRequestForm', () => {
     await user.click(await screen.findByText('Rivers, Sam'))
 
     await user.type(screen.getByLabelText('From'), '2026-11-20')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-11-20')
     expect(await screen.findByTestId('roster-overlap-note')).toHaveTextContent('Rostered on 20 Nov — capturing leave will not remove the shift.')
     // The warning links to that day on the roster, in a new tab.
@@ -136,6 +137,7 @@ describe('LeaveRequestForm', () => {
     expect(screen.queryByTestId('leave-overlap-note')).not.toBeInTheDocument()
 
     await user.type(screen.getByLabelText('From'), '2099-11-20')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2099-11-21')
     expect(await screen.findByTestId('leave-overlap-note')).toHaveTextContent('Already captured: Sick leave, 20 Nov (approved).')
     expect(screen.getByRole('button', { name: 'Capture leave' })).toBeDisabled()
@@ -152,12 +154,38 @@ describe('LeaveRequestForm', () => {
     expect(await screen.findByRole('checkbox', { name: /before the current leave year/ })).toBeRequired()
   })
 
+  it('picking From fills an empty To with the same day, so a single day is one pick', async () => {
+    const user = userEvent.setup()
+    render(<LeaveRequestForm />)
+    await user.type(screen.getByLabelText('From'), '2026-08-10')
+    expect(screen.getByLabelText('To')).toHaveValue('2026-08-10')
+  })
+
+  it('To follows From only when it would otherwise be earlier; a later To is kept', async () => {
+    const user = userEvent.setup()
+    render(<LeaveRequestForm />)
+    const from = screen.getByLabelText('From')
+    const to = screen.getByLabelText('To')
+    await user.type(from, '2026-08-10')
+    await user.clear(to)
+    await user.type(to, '2026-08-14')
+    // Moving From within the range leaves the chosen To alone…
+    await user.clear(from)
+    await user.type(from, '2026-08-12')
+    expect(to).toHaveValue('2026-08-14')
+    // …moving it past To pulls To along.
+    await user.clear(from)
+    await user.type(from, '2026-08-20')
+    expect(to).toHaveValue('2026-08-20')
+  })
+
   it('submits a normal annual leave request with the entered date range', async () => {
     submitLeaveRequest.mockResolvedValue(undefined)
     const user = userEvent.setup()
     render(<LeaveRequestForm />)
 
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
     await user.type(screen.getByLabelText('How many days will be taken as annual leave?'), '5')
     await user.click(screen.getByRole('button', { name: /submit request/i }))
@@ -181,6 +209,7 @@ describe('LeaveRequestForm', () => {
     render(<LeaveRequestForm />)
 
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
     await user.type(screen.getByLabelText('How many days will be taken as annual leave?'), '5')
     await user.click(screen.getByRole('button', { name: /submit request/i }))
@@ -214,6 +243,7 @@ describe('LeaveRequestForm', () => {
     render(<LeaveRequestForm />)
 
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
 
     expect(await screen.findByText('1 of 2 slots taken')).toBeInTheDocument()
@@ -235,6 +265,7 @@ describe('LeaveRequestForm', () => {
     render(<LeaveRequestForm />)
 
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
 
     expect(await screen.findByText('2 of 2 slots taken')).toBeInTheDocument()
@@ -264,6 +295,7 @@ describe('LeaveRequestForm', () => {
     render(<LeaveRequestForm />)
 
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
     await user.click(await screen.findByText('MO', { selector: 'button *' }))
     await user.click(await screen.findByRole('option', { name: 'Registrar' }))
@@ -279,6 +311,7 @@ describe('LeaveRequestForm', () => {
     render(<LeaveRequestForm />)
 
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
 
     await waitFor(() => expect(fetchAnnualCapacityPreview).toHaveBeenCalled())
@@ -293,6 +326,7 @@ describe('LeaveRequestForm', () => {
     await user.click(screen.getByText('Annual leave'))
     await user.click(await screen.findByRole('option', { name: 'Special leave' }))
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
 
     expect(await screen.findByText(/4 doctors already have special leave requests/)).toBeInTheDocument()
@@ -308,6 +342,7 @@ describe('LeaveRequestForm', () => {
     await user.click(screen.getByText('Annual leave'))
     await user.click(await screen.findByRole('option', { name: 'Special leave' }))
     await user.type(screen.getByLabelText('From'), '2026-08-10')
+    await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-08-14')
 
     await waitFor(() => expect(fetchSpecialLeavePressure).toHaveBeenCalled())

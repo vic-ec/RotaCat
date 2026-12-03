@@ -225,12 +225,12 @@ describe('LeaveAuditReport (admin HR-audit view)', () => {
     expect(within(adaRow).getAllByText('0')).toHaveLength(AUDIT_LEAVE_COLUMNS.length - 1)
   })
 
-  it('shows a Clear filters link once a filter is active, and clears it', async () => {
+  it('shows the Clear all filters (x) once a filter is active, and clears it', async () => {
     const user = userEvent.setup()
     render(<LeaveAuditReport />)
     await screen.findByText(/\bZephyr\b/)
 
-    expect(screen.queryByText('Clear filters')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument()
 
     await openGroup(user, 'Category')
     await pickOption(user, 'MO')
@@ -241,7 +241,7 @@ describe('LeaveAuditReport (admin HR-audit view)', () => {
     // it (see useDismissablePopover), so close it explicitly before the
     // "Clear filters" click can actually land.
     await user.keyboard('{Escape}')
-    await user.click(screen.getByText('Clear filters'))
+    await user.click(screen.getByRole('button', { name: 'Clear all filters' }))
     expect(screen.getByText(/\bAdams\b/)).toBeInTheDocument() // Registrar is back
   })
 

@@ -291,4 +291,14 @@ describe('FloatingActionMenu', () => {
     const { container } = renderMenu({ hidden: true, moreMenu: { items: [{ key: 'a', label: 'A', onClick: () => {} }] } })
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('the Filter button shows how many filters are on', () => {
+    render(<FloatingActionMenu filter={{
+      groups: [{ key: 'c', label: 'Category', options: [], selected: new Set(['MO', 'Registrar']), onChange: () => {} }],
+      facets: [{ key: 't', label: 'Type', options: [], value: 'x', onChange: () => {}, isActive: true }],
+      active: true,
+    }} />)
+    expect(screen.getByTitle('Filter')).toHaveTextContent('3')
+  })
 })
+

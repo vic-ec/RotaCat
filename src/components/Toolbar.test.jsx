@@ -77,4 +77,12 @@ describe('Toolbar', () => {
     expect(yearNav.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(mobileRow(container)).queryByRole('button', { name: 'Year nav' })).not.toBeInTheDocument()
   })
+
+  it('a set filter facet shows a count of 1; Sort shows none', () => {
+    const facet = (key, label, isActive) => ({ key, label, icon: null, value: 'a', onChange: () => {}, options: [{ value: 'a', label: 'A' }], isActive })
+    render(<Toolbar searchValue="" onSearchChange={() => {}} sortFacets={[facet('sort', 'Sort', true)]} filterFacets={[facet('type', 'Type', true)]} mobileMode="inline" />)
+    expect(screen.getAllByRole('button', { name: 'Type' })[0]).toHaveTextContent('1')
+    expect(screen.getAllByRole('button', { name: 'Sort' })[0]).not.toHaveTextContent('1')
+  })
 })
+

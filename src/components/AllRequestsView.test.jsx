@@ -92,4 +92,39 @@ describe('AllRequestsView', () => {
     await user.click(await screen.findByRole('button', { name: /Ann Mokoena.*Open/ }))
     expect(screen.getByRole('dialog', { name: 'Leave details' })).toHaveTextContent('Detail r1 read-only')
   })
+
+  it('Collapse all folds every month; Expand all brings them back', async () => {
+    const user = userEvent.setup()
+    renderView()
+    await screen.findByText('Ann Mokoena')
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(screen.queryByText('Ann Mokoena')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Collapse all' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByText('Ann Mokoena')).toBeInTheDocument()
+  })
+
+  it('a status chip ticks Status in the Filter (with its count), and Clear all filters resets both', async () => {
+    const user = userEvent.setup()
+    renderView()
+    await screen.findByText('Ann Mokoena')
+    expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approved 1' }))
+    const filter = screen.getAllByRole('button', { name: 'Filter' })[0]
+    expect(filter).toHaveTextContent('1')
+    await user.click(screen.getByRole('button', { name: 'Clear all filters' }))
+    expect(screen.getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Kay Naidoo')).toBeInTheDocument()
+  })
+
+  it('filters by leave type from the Filter button', async () => {
+    const user = userEvent.setup()
+    renderView()
+    await screen.findByText('Ann Mokoena')
+    await user.click(screen.getAllByRole('button', { name: 'Filter' })[0])
+    await user.click(screen.getByRole('button', { name: /^Leave type/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Study/ }))
+    expect(screen.getByText('Kay Naidoo')).toBeInTheDocument()
+    expect(screen.queryByText('Ann Mokoena')).not.toBeInTheDocument()
+  })
 })

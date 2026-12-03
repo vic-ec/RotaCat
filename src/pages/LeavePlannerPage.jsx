@@ -202,7 +202,7 @@ export default function LeavePlannerPage() {
     ...(isAdmin ? [{ key: 'all', label: 'All Leave' }] : []),
     // Every request of the year, any type and status (AllRequestsView).
     // Admins and clerks; RLS gives a clerk approved leave only.
-    ...(isAdmin || isClerk ? [{ key: 'requests', label: 'All requests' }] : []),
+    ...(isAdmin || isClerk ? [{ key: 'requests', label: 'All Requests' }] : []),
   ]
 
   // Tab selection lives in the URL (?tab=...&sub=...), not plain component

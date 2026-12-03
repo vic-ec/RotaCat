@@ -519,6 +519,8 @@ describe('LeaveApprovalQueue', () => {
 
     const confirmBtn = within(dialog).getByRole('button', { name: 'Confirm decline' })
     expect(confirmBtn).toBeDisabled()
+    // Decline puts the admin straight into the reason box.
+    expect(within(dialog).getByLabelText('Reason for declining')).toHaveFocus()
 
     await user.type(within(dialog).getByLabelText('Reason for declining'), 'Overlaps a staffing gap')
     expect(confirmBtn).toBeEnabled()

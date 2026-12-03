@@ -159,6 +159,10 @@ function LeaveRequestDetailPanel({
               onChange={e => onRejectNotesChange(e.target.value)}
               placeholder="Required — visible to the doctor…"
               rows={3}
+              // The box appears only once Decline is chosen, so focusing
+              // it on mount lands the admin in it with the accent ring
+              // (the same highlight the login fields get) — no second tap.
+              autoFocus
               className="input-field w-full"
             />
           </div>

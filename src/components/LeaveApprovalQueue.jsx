@@ -238,18 +238,18 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
     setWarningsById(Object.fromEntries(warningEntries))
   }
 
-  // "View Calendar" jumps to the Annual planner's month workspace for this
-  // request's month, with that date's review modal pre-opened — only fully
-  // meaningful for annual leave, since the Annual planner's data (and its
-  // month workspace) is scoped to leave_type='annual'. For any other type,
-  // land on the Special tab instead — it doesn't have a per-day modal yet
-  // (see FUTURE_IDEAS.md), but it's still the right neighbourhood.
+  // "View Calendar" opens the planner on the request's FIRST day. Annual
+  // leave goes to the Annual planner's month workspace with that date's
+  // review modal pre-opened (the Annual planner's data is scoped to
+  // leave_type='annual'). Every other type goes to the Special planner's
+  // month workspace for that month, with the first day selected so its
+  // Selected day card lists the request (pending or approved).
   function openInCalendar(request) {
+    const [year, month] = request.date_from.split('-')
     if (request.leave_type === 'annual') {
-      const month = request.date_from.slice(0, 7)
-      navigate(`/leave?tab=planners&sub=annual&month=${month}&highlight=${request.date_from}`)
+      navigate(`/leave?tab=planners&sub=annual&month=${year}-${month}&highlight=${request.date_from}`)
     } else {
-      navigate('/leave?tab=planners&sub=special')
+      navigate(`/leave?tab=planners&sub=special&syear=${year}&sview=workspace&smonth=${Number(month)}&sday=${request.date_from}`)
     }
   }
 

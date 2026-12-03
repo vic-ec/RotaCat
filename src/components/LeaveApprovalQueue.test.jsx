@@ -461,7 +461,7 @@ describe('LeaveApprovalQueue', () => {
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=annual&month=2026-08&highlight=2026-08-10')
   })
 
-  it('"View Calendar" on a non-annual request navigates to the Special tab instead', async () => {
+  it('"View Calendar" on a non-annual request opens the Special month workspace on the request\'s first day', async () => {
     mockResponses['leave_requests:select'] = {
       data: [{ ...PENDING_REQUEST, leave_type: 'sick' }],
       error: null,
@@ -471,7 +471,7 @@ describe('LeaveApprovalQueue', () => {
     renderQueueWithLocationProbe()
 
     await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=special')
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=special&syear=2026&sview=workspace&smonth=8&sday=2026-08-10')
   })
 
   it('declining requires a non-empty reason before the confirm button is enabled', async () => {

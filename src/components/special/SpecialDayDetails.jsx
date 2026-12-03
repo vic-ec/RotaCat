@@ -1,3 +1,4 @@
+import { CircleQuestionMark } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { formatWeekdayDate, formatShortDateRange } from '../../lib/dateRange'
 import { COLUMN_BADGE_LABEL, capacityStateForCount } from '../../lib/leaveYearGrid'
@@ -9,8 +10,9 @@ import DaySheet, { DayCount, DayStatus } from '../DaySheet'
 
 // The Special month view's SELECTED DAY content — the counterpart of
 // annual/DayDetails: `variant` 'card' for the desktop rail (mounted by
-// PlannerDetailsCard), 'sheet' for a phone's DaySheet, where the guideline
-// note sits behind an (i) and the request action is pinned at the bottom.
+// PlannerDetailsCard), 'sheet' for a phone's DaySheet, where the request
+// action is pinned at the bottom. In both, the guideline note sits behind a
+// (?) to the right of the "n of 3" line rather than taking a line of its own.
 // It replaced the centred DayPanel modal. Read-only apart from the way to ask: approving special leave
 // lives in Planners → Requests, and the 3-doctor figure is a guideline,
 // not a cap, so the request action is always offered.
@@ -28,6 +30,7 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
     : count === cap ? `At guideline · ${cap} of ${cap} on special leave`
     : `Over guideline · ${count} on special leave, guideline ${cap}`
 
+  const guidelineIcon = <CircleQuestionMark className="h-4 w-4" />
   const guidelineNote = `Guideline of ${cap} doctors on special leave at once, any category. It is not a cap: requests still go through and an admin decides.`
   const people = rows.length === 0 ? (
     <p className="mt-3 text-sm text-ink-muted">No one is on special leave this day.</p>
@@ -81,6 +84,7 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
             line={count === cap ? `At guideline · ${cap} of ${cap}` : count > cap ? `Over guideline · ${count} on special leave` : statusLine}
             infoLabel="About the guideline"
             info={<p>{guidelineNote}</p>}
+            icon={guidelineIcon}
           />
           {people}
         </div>
@@ -100,9 +104,15 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
       )}
       {phPill}
 
-      <div className={`mt-3 rounded-lg p-3 ring-1 ring-inset ${state.tint} ${state.ringDark}`}>
-        <p className={`text-sm font-bold ${state.text}`}>{statusLine}</p>
-        <p className="mt-1 text-xs text-ink-muted">{guidelineNote}</p>
+      <div className="mt-3">
+        <DayStatus
+          toneClassName={`${state.tint} ${state.ringDark}`}
+          textClassName={state.text}
+          line={statusLine}
+          infoLabel="About the guideline"
+          info={<p>{guidelineNote}</p>}
+          icon={guidelineIcon}
+        />
       </div>
 
       {people}

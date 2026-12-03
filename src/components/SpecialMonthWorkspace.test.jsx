@@ -213,6 +213,8 @@ describe('SpecialMonthWorkspace', () => {
       renderWorkspace()
       const card = await selectDay(user, '2026-08-10')
       expect(card.getByText('2 of 3 on special leave')).toBeInTheDocument()
+      expect(card.queryByText(/It is not a cap/)).not.toBeInTheDocument()
+      await user.click(card.getByRole('button', { name: 'About the guideline' }))
       expect(card.getByText(/It is not a cap/)).toBeInTheDocument()
       expect(card.getByText('Ellis')).toBeInTheDocument()
       expect(card.getByText(/MO · Maternity · /)).toBeInTheDocument()

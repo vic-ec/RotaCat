@@ -46,9 +46,9 @@ export function DayCount({ value, label, title, toneClassName = 'border border-s
 }
 
 // A day's status in one line (and an optional small second line), with
-// the explanation behind an (i) that opens in place — not an anchored
+// the explanation behind an (i) — or the `icon` given — that opens in place — not an anchored
 // popover, which would sit outside the sheet and close it when tapped.
-export function DayStatus({ toneClassName, textClassName, line, subline, info, infoLabel }) {
+export function DayStatus({ toneClassName, textClassName, line, subline, info, infoLabel, icon }) {
   const [open, setOpen] = useState(false)
   const infoId = useId()
   return (
@@ -68,7 +68,7 @@ export function DayStatus({ toneClassName, textClassName, line, subline, info, i
             title={infoLabel}
             className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors hover:bg-canvas-raised/70 ${textClassName}`}
           >
-            <Info className="h-4 w-4" />
+            {icon ?? <Info className="h-4 w-4" />}
           </button>
         )}
       </div>

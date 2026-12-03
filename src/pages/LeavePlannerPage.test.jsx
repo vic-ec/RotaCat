@@ -71,6 +71,7 @@ vi.mock('../components/AnnualLeavePlanner', () => ({
 vi.mock('../components/SpecialLeavePlanner', () => ({ default: () => <div>SpecialStub</div> }))
 vi.mock('../components/WeekendPlanner', () => ({ default: () => <div>WeekendsStub</div> }))
 vi.mock('../components/LeaveAuditReport', () => ({ default: () => <div>AuditStub</div> }))
+vi.mock('../components/AllRequestsView', () => ({ default: () => <div>AllRequestsStub</div> }))
 vi.mock('../components/InternRotationsPlanner', () => ({ default: () => <div>InternRotationsStub</div> }))
 vi.mock('../components/LeaveRulesPage', () => ({ default: () => <div>RulesStub</div> }))
 
@@ -181,15 +182,14 @@ describe('LeavePlannerPage', () => {
     expect(screen.queryByRole('button', { name: 'Audit' })).not.toBeInTheDocument()
   })
 
-  it('clerk: defaults to Planners > Annual, no My leave/Team Leave/Requests', async () => {
+  it('clerk: defaults to Planners > Annual; Team Leave holds All requests only; no My leave/Requests', async () => {
     mockAuth = { isLocum: false, isAdmin: false, canSubmitLeave: false, isClerk: true }
     renderPage()
     expect(screen.getByText('AnnualStub')).toBeInTheDocument() // clerk's Planner nav link lands here, not Team Leave
     expect(screen.queryByRole('button', { name: 'My leave' })).not.toBeInTheDocument()
-    // Clerks get the same All-view visibility into Annual/Special/Weekends
-    // a plain doctor gets from those tabs, so Team Leave is redundant and
-    // hidden for them too — same as it already is for doctors.
-    expect(screen.queryByRole('button', { name: 'Team Leave' })).not.toBeInTheDocument()
+    // Team Leave is there for All requests alone: Current & Upcoming stays
+    // hidden for a clerk (the planners already give them that picture).
+    expect(screen.getByRole('button', { name: 'Team Leave' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Requests' })).not.toBeInTheDocument()
 
     expect(screen.getByRole('button', { name: 'Special' })).toBeInTheDocument()
@@ -197,6 +197,10 @@ describe('LeavePlannerPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Weekends' }))
     expect(screen.getByText('WeekendsStub')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Team Leave' }))
+    expect(screen.getByText('AllRequestsStub')).toBeInTheDocument()
+    expect(screen.queryByText('TeamLeaveStub')).not.toBeInTheDocument()
   })
 
   it('Rules tab renders the full in-app policy page', async () => {

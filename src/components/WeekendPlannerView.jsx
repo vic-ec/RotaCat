@@ -327,6 +327,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
 
           {/* ── Desktop: weekend-first summary table + inspector (see file-level comment for rationale) ── */}
           <WeekendDesktopView
+            onDataChanged={load}
             onBackToYear={onBackToYear} searchQuery={searchQuery} setSearchQuery={setSearchQuery}
             monthStatusCounts={monthStatusCounts} textSize={textSize} setTextSize={setTextSize} isAdmin={isAdmin}
             weekendMenuItems={weekendMenuItems} rosterBase={rosterBase} searchedSaturdays={searchedSaturdays}
@@ -379,6 +380,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
           exceptions={exceptionsBySaturday.get(detailSaturday) || []}
           myRequestName={myName}
           onClose={() => setDetailSaturday(null)}
+          onDataChanged={load}
         />
       )}
 

@@ -13,7 +13,7 @@ import WeekendRequestsList from './WeekendRequestsList'
 // a stale picker open.
 export default function WeekendInspector({
   saturday, weekendIndex, bySaturday, displayNames, doctorById, isAdmin, myRequest, myRequestName, canViewRequests,
-  exceptions = [], editing = false, onToggleEditing, onClearWeekend, onCopyWeekend, onPasteWeekend, hasWeekendClipboard,
+  exceptions = [], onDataChanged, editing = false, onToggleEditing, onClearWeekend, onCopyWeekend, onPasteWeekend, hasWeekendClipboard,
 }) {
 
   const coverage = weekendCoverageSummary(bySaturday)
@@ -45,7 +45,7 @@ export default function WeekendInspector({
         </p>
       )}
 
-      <WeekendRequestsList exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} />
+      <WeekendRequestsList exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
 
       {/* No assignments list here: the names are read off — and, while
           editing, changed on — the weekend's own row in the table beside

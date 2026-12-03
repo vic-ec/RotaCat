@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X as CloseIcon } from 'lucide-react'
 import { DEFAULT_RULES_URL } from './InlineRuleHint'
 
@@ -21,7 +22,8 @@ export default function LegendSheet({ title = 'Legend', trigger, children, ruleI
   return (
     <>
       {trigger(() => setOpen(true))}
-      {open && (
+      {/* On <body>, like Modal: see there. */}
+      {open && createPortal(
         // `pointer-events-auto` for the same reason ActionSheet carries it —
         // see that component: rendered from FloatingActionMenu's stack, this
         // overlay would otherwise inherit `pointer-events: none` and let
@@ -57,7 +59,8 @@ export default function LegendSheet({ title = 'Legend', trigger, children, ruleI
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

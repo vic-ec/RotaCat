@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
@@ -37,7 +38,8 @@ export default function SlideOverPanel({ fallbackPath = '/', children, footer })
 
   useDismissablePopover(true, close, panelRef)
 
-  return (
+  // On <body>, like Modal: see there.
+  return createPortal(
     <>
       {/* This is aria-modal, but nothing dimmed the page behind it — so the
           list underneath stayed at full brightness and competed with the
@@ -64,6 +66,7 @@ export default function SlideOverPanel({ fallbackPath = '/', children, footer })
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }

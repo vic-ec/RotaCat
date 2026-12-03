@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
 import { useSwipeToDismiss } from '../lib/useSwipeToDismiss'
 import { useBodyScrollLock } from '../lib/useBodyScrollLock'
@@ -43,7 +44,12 @@ export default function Modal({
   // stops a scroll that runs off the end of the body from continuing there.
   useBodyScrollLock(true)
 
-  return (
+  // Drawn straight onto <body>, not where the caller renders it. A modal
+  // opened from inside a panel (a planner's right-hand card, a sticky
+  // toolbar) otherwise sits in that panel's stacking layer, and anything
+  // the page raises above the panel (the calendar's selected day) drew on
+  // top of the modal and its scrim.
+  return createPortal(
     <div
       className={`fixed inset-0 z-50 flex justify-center scrim md:items-center md:p-4 ${
         centered ? 'items-center p-4' : 'items-end'
@@ -81,6 +87,7 @@ export default function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

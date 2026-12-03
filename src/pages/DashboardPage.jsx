@@ -80,12 +80,14 @@ function SectionHeading({ children, to, linkLabel }) {
 function AttentionRow({ to, count, label }) {
   return (
     <Link to={to} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-canvas-cool">
-      <span className="flex items-baseline gap-3">
+      {/* The number and the warning sign share one fixed, centred column,
+          so they line up on one axis down the card. */}
+      <span className="flex items-baseline gap-2">
         {/* A row about one thing (a roster that isn't out) has no count —
             an amber warning sign holds the number's place. Amber is the
             roster's own draft colour, which is what these rows are about. */}
         {count != null
-          ? <span className="min-w-[1.25rem] font-display text-xl font-bold text-ink">{count}</span>
+          ? <span className="min-w-[1.25rem] text-center font-display text-xl font-bold text-ink">{count}</span>
           : <span className="flex min-w-[1.25rem] justify-center self-center" aria-hidden="true"><TriangleAlert className="h-4 w-4 text-flagAmber" /></span>}
         <span className="text-sm text-ink-light">{label}</span>
       </span>

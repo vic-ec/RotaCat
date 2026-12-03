@@ -239,16 +239,21 @@ describe('LeaveApprovalQueue', () => {
     expect(within(dialog).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
-  it('the drawer\'s "View calendar" action is a subtle link beside the Capacity assessment heading, not a full-width button', async () => {
+  it('the drawer ends with two left-aligned links: the request on the calendar, then the doctor\'s year', async () => {
     getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
     const user = userEvent.setup()
     renderQueue()
 
     const dialog = await openPanel(user)
-    const link = within(dialog).getByRole('button', { name: /View calendar/ })
-    expect(link.className).not.toMatch(/btn-secondary/)
-    expect(link).not.toHaveClass('w-full')
-    expect(link.className).toMatch(/text-accent/)
+    // Gone from beside the Capacity assessment heading.
+    expect(within(dialog).queryByRole('button', { name: 'View calendar' })).not.toBeInTheDocument()
+    const calendar = within(dialog).getByRole('button', { name: 'View request on calendar' })
+    expect(calendar.className).toMatch(/text-accent/)
+    expect(calendar).not.toHaveClass('w-full')
+    const year = within(dialog).getByRole('link', { name: 'View Jane’s Year' })
+    expect(year).toHaveAttribute('href', '/my-year/doctor-1')
+    // Calendar first, then the year.
+    expect(calendar.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('renders a back link naming backLabel (arrow + label, no "Back to" prefix) and calls onBack when clicked', async () => {

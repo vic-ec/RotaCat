@@ -1,7 +1,7 @@
 import LeaveTypeIcon from './LeaveTypeIcon'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, CalendarArrowDown, CalendarArrowUp, CalendarSearch, Check, ListFilter, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ChevronLeft, CalendarArrowDown, CalendarArrowUp, CalendarSearch, Check, Grid2x2Check, ListFilter, X } from 'lucide-react'
 import RequestRow from './RequestRow'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -134,7 +134,6 @@ function LeaveRequestDetailPanel({
           warnings={warnings}
           warned={warned}
           warningsLoading={warningsLoading}
-          onViewCalendar={onOpenCalendar}
         />
 
         <AffectedLeaveList
@@ -149,6 +148,26 @@ function LeaveRequestDetailPanel({
             <p className="text-sm italic text-ink-light">&quot;{request.notes}&quot;</p>
           </div>
         )}
+
+        {/* Ways out to the wider picture, left-aligned under the request:
+            the request on its planner (opens on its first day) and the
+            doctor's year — the same page and icon as My Year. Above the
+            decline box, so that box stays next to Confirm decline. */}
+        <div className="flex flex-col items-start gap-2.5 border-t border-slate-line pt-4">
+          <button
+            type="button"
+            onClick={onOpenCalendar}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+          >
+            <CalendarSearch className="h-4 w-4 flex-shrink-0" aria-hidden="true" /> View request on calendar
+          </button>
+          <Link
+            to={`/my-year/${request.profile_id}`}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+          >
+            <Grid2x2Check className="h-4 w-4 flex-shrink-0" aria-hidden="true" /> View {request.profiles?.name || request.profiles?.surname || 'their'}’s Year
+          </Link>
+        </div>
 
         {rejecting && (
           <div className="space-y-1.5">

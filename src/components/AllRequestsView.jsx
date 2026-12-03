@@ -4,7 +4,7 @@ import { CalendarArrowDown, CalendarArrowUp, ChevronRight, ChevronsDownUp, Chevr
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { datesInRange, formatShortDateRange } from '../lib/dateRange'
-import { LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS } from '../lib/leaveRequests'
+import { LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS, LEAVE_DETAIL_SELECT } from '../lib/leaveRequests'
 import { labelForLeaveCategory, columnForLeaveCategory, LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN } from '../lib/leaveYearGrid'
 import { CONTRACT_TYPE_ORDER, CONTRACT_TYPE_LABEL } from '../lib/doctorSort'
 import { reviewStatusLabel } from '../lib/statusLabels'
@@ -18,10 +18,9 @@ import ClearableInput from './ClearableInput'
 import SectionBar from './SectionBar'
 import LeaveTypeIcon from './LeaveTypeIcon'
 import Tag from './Tag'
-import Modal from './Modal'
 import ProfileAvatar from './ProfileAvatar'
 import { useIsDesktop } from '../lib/useIsDesktop'
-import LeaveBlockDetail from './LeaveBlockDetail'
+import LeaveDetailsWindow from './LeaveDetailsWindow'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const STATUS_TONE = { approved: 'success', rejected: 'danger', cancelled: 'neutral', pending: 'warning' }
@@ -73,7 +72,7 @@ export default function AllRequestsView() {
     setError('')
     const { data, error: err } = await supabase
       .from('leave_requests')
-      .select('*, profiles!leave_requests_profile_id_fkey(name, surname, category, contract_type)')
+      .select(LEAVE_DETAIL_SELECT)
       .lte('date_from', `${year}-12-31`)
       .gte('date_to', `${year}-01-01`)
       .order('date_from', { ascending: false })
@@ -163,27 +162,22 @@ export default function AllRequestsView() {
       hint="Show requests by status"
     />
   )
-  const detailBody = detail && (
-    <>
-      <LeaveBlockDetail
-        request={detail}
-        onClose={() => setDetail(null)}
-        showClose={wide}
-        canCancel={isAdmin}
-        onCancelled={() => { setDetail(null); load() }}
-      />
-      {/* A pending request is decided on Requests, with the capacity check
-          and the decline reason that lives there. */}
-      {isAdmin && detail.status === 'pending' && (
-        <button
-          type="button"
-          onClick={() => navigate(`/leave?tab=requests&request=${encodeURIComponent(detail.id)}`)}
-          className="btn-primary mt-4 flex w-full items-center justify-center gap-1.5"
-        >
-          Review in Requests <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-    </>
+  // The selected request's month: the window is headed by it and its name
+  // stepper walks that month's requests, as the list shows them.
+  const detailMonth = detail ? months.find(m => m.rows.some(r => r.id === detail.id)) : null
+  const detailWindow = variant => detail && (
+    <LeaveDetailsWindow
+      variant={variant}
+      requests={detailMonth?.rows ?? [detail]}
+      current={detail}
+      onSelect={setDetail}
+      heading={detailMonth ? `${MONTH_NAMES[Number(detailMonth.key.slice(5, 7)) - 1]} ${detailMonth.key.slice(0, 4)}` : 'Leave details'}
+      countLabel="requests"
+      onClose={() => setDetail(null)}
+      canCancel={isAdmin}
+      onCancelled={() => { setDetail(null); load() }}
+      onReview={isAdmin ? r => navigate(`/leave?tab=requests&request=${encodeURIComponent(r.id)}`) : undefined}
+    />
   )
 
   return (
@@ -304,16 +298,14 @@ export default function AllRequestsView() {
         {wide && (
           <aside className="sticky top-4 w-72 flex-shrink-0" data-testid="requests-panel">
             <div className="card max-h-[calc(100dvh-2rem)] overflow-y-auto p-4">
-              {detailBody || <p className="text-sm text-ink-muted">Select a request to see its details.</p>}
+              {detailWindow('panel') || <p className="text-sm text-ink-muted">Select a request to see its details.</p>}
             </div>
           </aside>
         )}
       </div>
 
       {detail && !wide && (
-        <Modal title="Leave details" onClose={() => setDetail(null)}>
-          {detailBody}
-        </Modal>
+        detailWindow('modal')
       )}
     </div>
   )

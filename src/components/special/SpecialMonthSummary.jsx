@@ -19,10 +19,10 @@ import { specialCapacityBarLabels } from '../../lib/specialPlanner'
 //   totalDays  days in the month
 //   entries    specialMonthEntries' rows, one per request
 export default function SpecialMonthSummary({
-  stats, buckets, totalDays, entries, displayNames = new Map(), rotationsByDoctorId, isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
+  stats, buckets, totalDays, entries, displayNames = new Map(), rotationsByDoctorId, isAdmin, chip, onOpenMonth, requestsHref, onDataChanged, heading,
 }) {
   // Admin: each person opens their request (see PlannerLeaveLink).
-  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged, entries, heading })
   const atGuideline = stats.pressureDays
   return (
     <div>

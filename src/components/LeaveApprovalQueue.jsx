@@ -24,12 +24,13 @@ import { REVIEW_STATUS_LABELS } from '../lib/statusLabels'
 
 const LEAVE_TYPE_LABELS = Object.fromEntries(LEAVE_TYPE_OPTIONS.map(o => [o.value, o.label]))
 
-// The planner a request is shown on (its tab's name): annual leave on
-// Annual, a weekend off on Weekend, every other type on Special.
+// The planner a request is shown on: annual leave on the Annual Leave
+// planner, a weekend off on the Weekend planner, every other type on the
+// Special Leave planner.
 function plannerNameFor(leaveType) {
-  if (leaveType === 'annual') return 'Annual'
+  if (leaveType === 'annual') return 'Annual Leave'
   if (leaveType === 'weekend_exception') return 'Weekend'
-  return 'Special'
+  return 'Special Leave'
 }
 
 const CATEGORY_LABELS = {

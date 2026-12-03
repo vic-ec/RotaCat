@@ -51,7 +51,7 @@ export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday,
             <AssignmentSummaryRow key={group.key} group={group} groupEntries={bySaturday[group.key] || []} doctorById={doctorById} displayNames={displayNames} />
           ))}
         </div>
-        <WeekendRequestsList exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
+        <WeekendRequestsList heading={formatWeekendRange(saturday)} exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
       </div>
     </ActionSheet>
   )

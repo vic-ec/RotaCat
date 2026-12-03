@@ -715,3 +715,9 @@ export async function submitLeaveRequest({
   if (!isCapture) return { overCapacity: capacity.overCapacity }
   return { overCapacity: capacity.overCapacity, captured: true, rosterOverlapDates: rosterConflicts, leaveRequestId: inserted?.id ?? null }
 }
+
+// What Leave details (LeaveBlockDetail) reads for one request: the doctor,
+// and the names of whoever approved or declined it, cancelled it, or
+// captured it on the doctor's behalf. Without the last three it can only
+// say "an admin". Every list that opens Leave details selects this.
+export const LEAVE_DETAIL_SELECT = '*, profiles!leave_requests_profile_id_fkey(name, surname, category, contract_type, color_code, avatar_url), reviewer:profiles!leave_requests_reviewed_by_fkey(name, surname), canceller:profiles!leave_requests_cancelled_by_fkey(name, surname), submitter:profiles!leave_requests_submitted_by_fkey(name, surname)'

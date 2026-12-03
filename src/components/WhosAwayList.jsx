@@ -7,8 +7,7 @@ import LeaveTypeIcon, { LeaveTypePill } from './LeaveTypeIcon'
 import { useIsDesktop } from '../lib/useIsDesktop'
 import FloatingActionMenu from './FloatingActionMenu'
 import SectionBar from './SectionBar'
-import Modal from './Modal'
-import LeaveBlockDetail from './LeaveBlockDetail'
+import LeaveDetailsWindow from './LeaveDetailsWindow'
 import { todayStr, formatShortDateRange } from '../lib/dateRange'
 import { LEAVE_GROUP_OPTIONS, LEAVE_TYPE_LABELS, leaveTypeGroupKey } from '../lib/leaveMatrix'
 import { LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN, columnForLeaveCategory, labelForLeaveCategory } from '../lib/leaveYearGrid'
@@ -123,6 +122,22 @@ export default function WhosAwayList({ requests, leading = null, controls = null
     })
   }, [requests, filters, q])
   const groups = groupWhosAway(filtered, today)
+  // The selected leave's group (Away today, Next 7 days…): the window is
+  // headed by it and its name stepper walks that group.
+  const detailGroup = detail ? groups.find(g => g.items.some(r => r.id === detail.id)) : null
+  const detailWindow = variant => (
+    <LeaveDetailsWindow
+      variant={variant}
+      requests={detailGroup?.items ?? [detail]}
+      current={detail}
+      onSelect={setDetail}
+      heading={detailGroup ? (detailGroup.key === 'today' ? `${detailGroup.label} · ${shortWeekdayDate(today)}` : detailGroup.label) : 'Leave details'}
+      countLabel="on leave"
+      onClose={() => setDetail(null)}
+      canCancel={canCancelLeave}
+      onCancelled={row => { setDetail(null); onLeaveCancelled?.(row) }}
+    />
+  )
 
   const setDim = (key, next) => setFilters(f => ({ ...f, [key]: next }))
   const filterGroups = [
@@ -195,15 +210,7 @@ export default function WhosAwayList({ requests, leading = null, controls = null
       {wide && (
         <aside className="sticky top-4 w-72 flex-shrink-0" data-testid="away-panel">
           <div className="card max-h-[calc(100dvh-2rem)] overflow-y-auto p-4">
-            {detail ? (
-              <LeaveBlockDetail
-                request={detail}
-                onClose={() => setDetail(null)}
-                showClose
-                canCancel={canCancelLeave}
-                onCancelled={row => { setDetail(null); onLeaveCancelled?.(row) }}
-              />
-            ) : (
+            {detail ? detailWindow('panel') : (
               <p className="text-sm text-ink-muted">Select a row to see its leave.</p>
             )}
           </div>
@@ -212,13 +219,7 @@ export default function WhosAwayList({ requests, leading = null, controls = null
       </div>
 
       {detail && !wide && (
-        <Modal title="Leave details" onClose={() => setDetail(null)}>
-          <LeaveBlockDetail
-            request={detail}
-            canCancel={canCancelLeave}
-            onCancelled={row => { setDetail(null); onLeaveCancelled?.(row) }}
-          />
-        </Modal>
+        detailWindow('modal')
       )}
     </div>
   )

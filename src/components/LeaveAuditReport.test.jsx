@@ -324,7 +324,7 @@ describe('LeaveAuditReport — By month', () => {
     fireEvent.click(march)
     const dialog = screen.getByRole('dialog', { name: 'March 2026, Ada Zephyr' })
     fireEvent.click(within(dialog).getByRole('button', { name: /Annual leave, .*Leave details/ }))
-    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
+    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Requested period')
   })
 
   it('Timeline draws each doctor\'s year as one strip of bars; a bar opens Leave details', async () => {
@@ -337,7 +337,7 @@ describe('LeaveAuditReport — By month', () => {
     const bars = within(ada).getAllByTestId('leave-bar')
     expect(bars.length).toBeGreaterThan(0)
     fireEvent.click(bars[0])
-    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Exact dates')
+    expect(await screen.findByTestId('all-leave-detail')).toHaveTextContent('Requested period')
     // The totals stay.
     expect(cells(ada).slice(2, 7).map(Number)).toEqual([12, 10, 0, 2, 14])
   })

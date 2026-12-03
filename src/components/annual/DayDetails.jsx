@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CircleQuestionMark, TriangleAlert } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { formatWeekdayDate, formatShortDateRange } from '../../lib/dateRange'
+import { formatWeekdayDate, formatWeekdayDateShort, formatShortDateRange } from '../../lib/dateRange'
 import {
   LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN, LEAVE_FULL_TIME_GROUP_KEYS, LEAVE_FULL_TIME_POOL_LABEL, COLUMN_BADGE_LABEL,
   capacityStateForCount, totalLeaveCeiling,
@@ -64,11 +64,11 @@ export default function DayDetails({
 
   // Admin: each person opens their request (approved: Leave details in
   // place; pending: Requests with it open).
-  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
 
   const allEntries = visibleColumns.flatMap(col =>
     (entriesByColumn.get(col.key) || []).map(e => ({ ...e, columnKey: col.key, columnLabel: col.label }))
   )
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged, entries: allEntries, heading: formatWeekdayDateShort(date) })
 
   const allPeople = allEntries.length === 0 ? (
     <p className="mt-3 text-sm text-ink-muted">No one is on annual leave this day.</p>

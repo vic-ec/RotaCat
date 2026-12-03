@@ -70,6 +70,13 @@ export function formatWeekdayDateShort(dateStr) {
   return `${WEEKDAY_ABBR[d.getDay()]}, ${d.getDate()} ${MONTH_ABBR[d.getMonth()]} ${d.getFullYear()}`
 }
 
+// "2026-07-25" -> "Sat 25 Jul 2026" — one end of a leave period written out
+// in full ("Sat 25 Jul 2026 to Tue 4 Aug 2026", Leave details).
+export function formatWeekdayDayMonthYear(dateStr) {
+  const d = parseLocalDate(dateStr)
+  return `${WEEKDAY_ABBR[d.getDay()]} ${d.getDate()} ${MONTH_ABBR[d.getMonth()]} ${d.getFullYear()}`
+}
+
 // "2026-07-01" -> "1 Jul 2026" — a plain date with no weekday, for ranges
 // written out in words ("From 1 Jul 2026 to 31 Dec 2026").
 export function formatDayMonthYear(dateStr) {

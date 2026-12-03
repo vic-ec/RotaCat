@@ -1,6 +1,6 @@
 import { CircleQuestionMark } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { formatWeekdayDate, formatShortDateRange } from '../../lib/dateRange'
+import { formatWeekdayDate, formatWeekdayDateShort, formatShortDateRange } from '../../lib/dateRange'
 import { COLUMN_BADGE_LABEL, capacityStateForCount } from '../../lib/leaveYearGrid'
 import { SPECIAL_LEAVE_SOFT_CAP, shortLeaveTypeLabel } from '../../lib/leaveRequests'
 import { DayStepper } from '../DateStepper'
@@ -32,7 +32,7 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
 
   // Admin: each person opens their request (approved: Leave details in
   // place; pending: Requests with it open).
-  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged, entries: rows, heading: formatWeekdayDateShort(date) })
   const guidelineIcon = <CircleQuestionMark className="h-4 w-4" />
   const guidelineNote = `Guideline of ${cap} doctors on special leave at once, any category. It is not a cap: requests still go through and an admin decides.`
   const people = rows.length === 0 ? (

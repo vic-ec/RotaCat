@@ -199,7 +199,7 @@ describe('LeaveApprovalQueue', () => {
     expect(within(dialog).queryByText(/drop supervision/i)).not.toBeInTheDocument()
   })
 
-  it('shows compact start/end DateCards only when the range crosses a month boundary', async () => {
+  it('a range across two months reads as text only, with no date blocks', async () => {
     mockResponses['leave_requests:select'] = {
       data: [{ ...PENDING_REQUEST, date_from: '2026-08-28', date_to: '2026-09-03', annual_leave_days: 7 }],
       error: null,
@@ -211,9 +211,9 @@ describe('LeaveApprovalQueue', () => {
     const dialog = await openPanel(user)
     // en-GB's short month for September renders as "Sept", not "Sep".
     expect(within(dialog).getByText('28 Aug – 3 Sept 2026 · 7 calendar days')).toBeInTheDocument()
-    // DateCard renders each end's weekday abbreviation and date number.
-    expect(within(dialog).getByText('Fri')).toBeInTheDocument() // 28 Aug 2026
-    expect(within(dialog).getByText('Thu')).toBeInTheDocument() // 3 Sep 2026
+    // The old date blocks showed each end's weekday; they are gone.
+    expect(within(dialog).queryByText('Fri')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Thu')).not.toBeInTheDocument()
   })
 
   it('closes the drawer via the corner × without approving or rejecting', async () => {
@@ -247,7 +247,7 @@ describe('LeaveApprovalQueue', () => {
     const dialog = await openPanel(user)
     // Gone from beside the Capacity assessment heading.
     expect(within(dialog).queryByRole('button', { name: 'View calendar' })).not.toBeInTheDocument()
-    const calendar = within(dialog).getByRole('button', { name: 'View Jane’s request in the Annual planner' })
+    const calendar = within(dialog).getByRole('button', { name: 'View Jane’s request in the Annual Leave planner' })
     expect(calendar.className).toMatch(/text-accent/)
     expect(calendar).not.toHaveClass('w-full')
     const year = within(dialog).getByRole('link', { name: 'View Jane’s Year' })

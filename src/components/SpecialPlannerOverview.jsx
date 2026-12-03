@@ -205,6 +205,7 @@ export default function SpecialPlannerOverview({
         <div data-testid="special-inspector" className="mt-3">
           <PlannerDetailsCard eyebrow="Selected month" title={`${selected.label} ${year}`}>
             <SpecialMonthSummary
+              heading={`${selected.label} ${year}`}
               rotationsByDoctorId={rotationsByDoctorId}
               onDataChanged={onRequestSubmitted}
               stats={selected.stats}

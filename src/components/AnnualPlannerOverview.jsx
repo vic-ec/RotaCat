@@ -262,6 +262,7 @@ export default function AnnualPlannerOverview({
         <div data-testid="annual-inspector" className="mt-3">
           <PlannerDetailsCard eyebrow="Selected month" title={`${selectedMonthLabel} ${year}`}>
             <MonthSummary
+              heading={`${selectedMonthLabel} ${year}`}
               rotationsByDoctorId={rotationsByDoctorId}
               onDataChanged={onRequestSubmitted}
               stats={monthStats}

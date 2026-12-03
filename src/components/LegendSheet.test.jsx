@@ -36,11 +36,11 @@ describe('LegendSheet', () => {
 
   it('closes on backdrop click', async () => {
     const user = userEvent.setup()
-    const { container } = renderSheet()
+    renderSheet()
     await user.click(screen.getByRole('button', { name: 'Open legend' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    await user.click(container.querySelector('.fixed.inset-0'))
+    await user.click(document.body.querySelector('.fixed.inset-0'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

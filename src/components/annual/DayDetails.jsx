@@ -10,12 +10,10 @@ import { myCategoryDaySlots } from '../../lib/monthWorkspace'
 import { resolveLeaveCapacityColumn } from '../../lib/internRotations'
 import { getApprovalWarnings, approveLeaveRequest, rejectLeaveRequest } from '../../lib/leaveApprovals'
 import { annualDaysSummary } from '../../lib/leaveRequests'
-import CategoryBadge from '../CategoryBadge'
 import { DayStepper } from '../DateStepper'
-import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { PlannerLeaveRow, PlannerPersonLine } from '../PlannerLeaveLink'
 import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import DaySheet, { DayCount, DayStatus } from '../DaySheet'
-import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 
 const GRID_COLUMNS = [...LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN]
 
@@ -82,16 +80,14 @@ export default function DayDetails({
           entry={e}
           link={leaveLink}
           label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
-          className="flex items-center justify-between gap-2 py-2 text-sm"
+          className="flex items-center gap-2 py-2 text-sm"
         >
-          <span className="flex min-w-0 items-center gap-2">
-            <CategoryBadge label={COLUMN_BADGE_LABEL[e.columnKey]} size={18} />
-            <span className="flex-shrink-0 text-sm font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
-            <span className="truncate text-xs text-ink-muted">{e.columnLabel} · {formatShortDateRange(e.dateFrom, e.dateTo)}</span>
-          </span>
-          <span className={`flex-shrink-0 text-xs font-medium ${e.status === 'pending' ? 'text-flagAmber' : 'text-success'}`}>
-            {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
-          </span>
+          <PlannerPersonLine
+            badge={COLUMN_BADGE_LABEL[e.columnKey]}
+            name={displayNames.get(e.profileId) ?? e.surname}
+            detail={formatShortDateRange(e.dateFrom, e.dateTo)}
+            status={e.status}
+          />
         </PlannerLeaveRow>
       ))}
     </ul>

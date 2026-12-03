@@ -281,7 +281,9 @@ describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
       }]],
     ])
     renderOverview({ myCategory: 'MO', approvedByDate })
-    expect(screen.getByText('OT Intern')).toBeInTheDocument()
-    expect(screen.queryByText('EC Intern')).not.toBeInTheDocument()
+    // The category reads as the row's badge: OT, not EC.
+    const row = screen.getByText('CodeSpace').closest('li')
+    expect(within(row).getByText('OT')).toBeInTheDocument()
+    expect(within(row).queryByText('EC')).not.toBeInTheDocument()
   })
 })

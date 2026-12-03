@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
-import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { PlannerLeaveRow, PlannerPersonLine } from '../PlannerLeaveLink'
+import { resolveLeaveCapacityColumn } from '../../lib/internRotations'
 import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import { ExternalLink } from 'lucide-react'
 import CapacityBar from '../CapacityBar'
 import { MonthChip } from '../CapacityLegend'
-import { labelForLeaveCategory, CAPACITY_DAY_WORDS } from '../../lib/leaveYearGrid'
+import { COLUMN_BADGE_LABEL, CAPACITY_DAY_WORDS } from '../../lib/leaveYearGrid'
 import { formatShortDateRange } from '../../lib/dateRange'
-import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 
 // The Annual overview's SELECTED MONTH card content: the stat row, the
 // month's capacity bar, who is on leave, and the two ways on — mounted in
@@ -18,7 +18,7 @@ import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 //   entries   entriesInRange's output: { profileId, surname, category,
 //             contractType, status, dateFrom, dateTo }
 export default function MonthSummary({
-  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
+  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), rotationsByDoctorId, isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
 }) {
   // Admin: each person opens their request (see PlannerLeaveLink).
   const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
@@ -45,27 +45,21 @@ export default function MonthSummary({
         {entries.length === 0 ? (
           <p className="mt-1 text-sm text-ink-muted">No leave this month.</p>
         ) : (
-          <ul className="mt-1 space-y-1">
+          <ul className="mt-1 divide-y divide-slate-line">
             {entries.map(e => (
               <PlannerLeaveRow
                 key={`${e.profileId}-${e.status}`}
                 entry={e}
                 link={leaveLink}
                 label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
-                className="flex items-baseline justify-between gap-2 text-sm"
+                className="flex items-center gap-2 py-2 text-sm"
               >
-                <span className="flex min-w-0 items-baseline gap-1.5">
-                  <span className="truncate font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
-                  <span className="flex-shrink-0 text-xs text-ink-muted">{labelForLeaveCategory(e.category, e.contractType)}</span>
-                </span>
-                <span className="flex flex-shrink-0 items-baseline gap-1.5">
-                  <span className="text-xs text-ink-muted">{formatShortDateRange(e.dateFrom, e.dateTo)}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                    e.status === 'approved' ? 'bg-success-bg text-success' : 'bg-flagAmber-bg text-flagAmber'
-                  }`}>
-                    {e.status === 'approved' ? 'Approved' : REVIEW_STATUS_LABELS.pending}
-                  </span>
-                </span>
+                <PlannerPersonLine
+                  badge={COLUMN_BADGE_LABEL[resolveLeaveCapacityColumn({ category: e.category, contractType: e.contractType, profileId: e.profileId, date: e.dateFrom, rotationsByDoctorId })]}
+                  name={displayNames.get(e.profileId) ?? e.surname}
+                  detail={formatShortDateRange(e.dateFrom, e.dateTo)}
+                  status={e.status}
+                />
               </PlannerLeaveRow>
             ))}
           </ul>

@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
-import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { PlannerLeaveRow, PlannerPersonLine } from '../PlannerLeaveLink'
+import { resolveLeaveCapacityColumn } from '../../lib/internRotations'
 import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import { ExternalLink } from 'lucide-react'
 import CapacityBar from '../CapacityBar'
 import { MonthChip } from '../CapacityLegend'
-import { CAPACITY_DAY_WORDS } from '../../lib/leaveYearGrid'
+import { COLUMN_BADGE_LABEL, CAPACITY_DAY_WORDS } from '../../lib/leaveYearGrid'
 import { SPECIAL_LEAVE_SOFT_CAP, shortLeaveTypeLabel } from '../../lib/leaveRequests'
 import { formatShortDateRange } from '../../lib/dateRange'
-import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 import { specialCapacityBarLabels } from '../../lib/specialPlanner'
 
 // The Special overview's SELECTED MONTH card content — the counterpart of
@@ -19,7 +19,7 @@ import { specialCapacityBarLabels } from '../../lib/specialPlanner'
 //   totalDays  days in the month
 //   entries    specialMonthEntries' rows, one per request
 export default function SpecialMonthSummary({
-  stats, buckets, totalDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
+  stats, buckets, totalDays, entries, displayNames = new Map(), rotationsByDoctorId, isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
 }) {
   // Admin: each person opens their request (see PlannerLeaveLink).
   const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
@@ -53,27 +53,21 @@ export default function SpecialMonthSummary({
         {entries.length === 0 ? (
           <p className="mt-1 text-sm text-ink-muted">No special leave booked or pending this month.</p>
         ) : (
-          <ul data-testid="special-month-entries" className="mt-1 space-y-1">
+          <ul data-testid="special-month-entries" className="mt-1 divide-y divide-slate-line">
             {entries.map(e => (
               <PlannerLeaveRow
                 key={`${e.profileId}-${e.leaveType}-${e.dateFrom}`}
                 entry={e}
                 link={leaveLink}
                 label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
-                className="flex items-baseline justify-between gap-2 text-sm"
+                className="flex items-center gap-2 py-2 text-sm"
               >
-                <span className="flex min-w-0 items-baseline gap-1.5">
-                  <span className="truncate font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
-                  <span className="flex-shrink-0 text-xs text-ink-muted">{shortLeaveTypeLabel(e.leaveType)}</span>
-                </span>
-                <span className="flex flex-shrink-0 items-baseline gap-1.5">
-                  <span className="text-xs text-ink-muted">{formatShortDateRange(e.dateFrom, e.dateTo)}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                    e.status === 'pending' ? 'bg-flagAmber-bg text-flagAmber' : 'bg-success-bg text-success'
-                  }`}>
-                    {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
-                  </span>
-                </span>
+                <PlannerPersonLine
+                  badge={COLUMN_BADGE_LABEL[resolveLeaveCapacityColumn({ category: e.category, contractType: e.contractType, profileId: e.profileId, date: e.dateFrom, rotationsByDoctorId })]}
+                  name={displayNames.get(e.profileId) ?? e.surname}
+                  detail={`${shortLeaveTypeLabel(e.leaveType)} · ${formatShortDateRange(e.dateFrom, e.dateTo)}`}
+                  status={e.status}
+                />
               </PlannerLeaveRow>
             ))}
           </ul>

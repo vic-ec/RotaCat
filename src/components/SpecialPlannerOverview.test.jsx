@@ -61,8 +61,8 @@ describe('SpecialPlannerOverview', () => {
     const entries = within(screen.getByTestId('special-month-entries'))
     expect(entries.getByText('Ellis')).toBeInTheDocument()
     // Shortened: "Maternity", not "Maternity leave".
-    expect(entries.getByText('Maternity')).toBeInTheDocument()
-    expect(entries.getByText('10–11 Aug')).toBeInTheDocument()
+    expect(entries.getByText(/^Maternity · /)).toBeInTheDocument()
+    expect(entries.getByText('Study · 10–11 Aug')).toBeInTheDocument()
     expect(entries.getByText('Pending review')).toBeInTheDocument()
     expect(entries.getByText('Approved')).toBeInTheDocument()
   })

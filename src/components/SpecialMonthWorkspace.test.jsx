@@ -217,7 +217,8 @@ describe('SpecialMonthWorkspace', () => {
       await user.click(card.getByRole('button', { name: 'About the guideline' }))
       expect(card.getByText(/It is not a cap/)).toBeInTheDocument()
       expect(card.getByText('Ellis')).toBeInTheDocument()
-      expect(card.getByText(/MO · Maternity · /)).toBeInTheDocument()
+      // The category is the badge, not a word in the detail line.
+      expect(card.getByText(/^Maternity · /)).toBeInTheDocument()
       expect(card.getByText('Pending review')).toBeInTheDocument()
       expect(card.getByText('Approved')).toBeInTheDocument()
     })

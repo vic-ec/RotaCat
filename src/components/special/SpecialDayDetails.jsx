@@ -3,10 +3,8 @@ import { useAuth } from '../../context/AuthContext'
 import { formatWeekdayDate, formatShortDateRange } from '../../lib/dateRange'
 import { COLUMN_BADGE_LABEL, capacityStateForCount } from '../../lib/leaveYearGrid'
 import { SPECIAL_LEAVE_SOFT_CAP, shortLeaveTypeLabel } from '../../lib/leaveRequests'
-import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
-import CategoryBadge from '../CategoryBadge'
 import { DayStepper } from '../DateStepper'
-import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { PlannerLeaveRow, PlannerPersonLine } from '../PlannerLeaveLink'
 import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import DaySheet, { DayCount, DayStatus } from '../DaySheet'
 
@@ -47,18 +45,14 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
           entry={e}
           link={leaveLink}
           label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
-          className="flex items-center justify-between gap-2 py-2 text-sm"
+          className="flex items-center gap-2 py-2 text-sm"
         >
-          <span className="flex min-w-0 items-center gap-2">
-            <CategoryBadge label={COLUMN_BADGE_LABEL[e.columnKey]} size={18} />
-            <span className="flex-shrink-0 font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
-            <span className="truncate text-xs text-ink-muted">
-              {[e.columnLabel, e.leaveType ? shortLeaveTypeLabel(e.leaveType) : null, e.dateFrom && e.dateTo ? formatShortDateRange(e.dateFrom, e.dateTo) : null].filter(Boolean).join(' · ')}
-            </span>
-          </span>
-          <span className={`flex-shrink-0 text-xs font-medium ${e.status === 'pending' ? 'text-flagAmber' : 'text-success'}`}>
-            {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
-          </span>
+          <PlannerPersonLine
+            badge={COLUMN_BADGE_LABEL[e.columnKey]}
+            name={displayNames.get(e.profileId) ?? e.surname}
+            detail={[e.leaveType ? shortLeaveTypeLabel(e.leaveType) : null, e.dateFrom && e.dateTo ? formatShortDateRange(e.dateFrom, e.dateTo) : null].filter(Boolean).join(' · ')}
+            status={e.status}
+          />
         </PlannerLeaveRow>
       ))}
     </ul>

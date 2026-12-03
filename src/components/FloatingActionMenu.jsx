@@ -91,6 +91,10 @@ export default function FloatingActionMenu({ search, sort, filter, legend, moreM
   // Extra page actions (Roster's Edit / Publish) stacked right above the
   // primary slot, in the order given.
   const extras = (actions || []).filter(Boolean)
+  // How many filters are on: every option ticked in a group, and each
+  // single-select facet that is set. Search is not a filter.
+  const filterCount = (filter?.groups || []).reduce((n, g) => n + g.selected.size, 0)
+    + (filter?.facets || []).filter(f => f.isActive).length
 
   function nextViewOption() {
     const i = cycleView.options.findIndex(o => o.value === cycleView.value)
@@ -208,6 +212,7 @@ export default function FloatingActionMenu({ search, sort, filter, legend, moreM
                 icon={Filter}
                 label={filter.sheetTitle || 'Filter'}
                 active={filter.active}
+                count={filterCount}
                 onClick={() => { setSheet('filter'); setOpen(false) }}
               />
             )}
@@ -315,7 +320,7 @@ const OPEN_EASE = 'cubic-bezier(0.34, 1.8, 0.64, 1)'
 // stack can't be tabbed into or tapped through. `visibility` gets its own
 // zero-length step in the opening transition so it flips at the start of
 // each button's turn rather than for the whole stack at once.
-function FabItem({ icon: Icon, label, onClick, active, disabled = false, open, index }) {
+function FabItem({ icon: Icon, label, onClick, active, disabled = false, open, index, count = 0 }) {
   // Closing isn't animated at all — the stack is gone the frame the ⊕ is
   // tapped. Dismissing is a correction, and a cascade played backwards just
   // makes the user wait to get their screen back; there's also nothing to
@@ -335,7 +340,7 @@ function FabItem({ icon: Icon, label, onClick, active, disabled = false, open, i
       tabIndex={open ? undefined : -1}
       title={label}
       style={{ transition }}
-      className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full shadow-raised
+      className={`relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full shadow-raised
         motion-reduce:!transition-none ${
         open ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible scale-0 opacity-0'
       } ${
@@ -343,6 +348,11 @@ function FabItem({ icon: Icon, label, onClick, active, disabled = false, open, i
       } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
     >
       <Icon className="h-[18px] w-[18px]" />
+      {count > 0 && (
+        <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-canvas-raised bg-accent px-1 text-[10px] font-semibold text-on-fill">
+          {count}
+        </span>
+      )}
     </button>
   )
 }

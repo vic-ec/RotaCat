@@ -7,6 +7,8 @@ import { useDismissablePopover } from '../lib/useDismissablePopover'
 import { computeAnchoredPosition } from '../lib/popoverPosition'
 import { ChevronDown as ChevronDownIcon, Search as SearchIcon, X as CloseIcon } from 'lucide-react'
 import CheckIcon from './icons/CheckIcon'
+import ClearFiltersButton from './ClearFiltersButton'
+import FilterCountBadge from './FilterCountBadge'
 
 // Above this many options, a facet/group grows a search box rather than
 // staying a flat list — same threshold and rationale as FilterPanel's
@@ -74,7 +76,7 @@ function ClearIcon(props) {
 // `labelFrom`: the width its word label shows from ('sm' by default; 'xl'
 // keeps it an icon on anything narrower than a wide desktop).
 const LABEL_FROM = { sm: 'hidden sm:inline', xl: 'hidden xl:inline' }
-export function ToolbarFacet({ icon, label, value, onChange, options, isActive, disabled = false, compact = false, variant = 'pill', alwaysSearchable = false, labelFrom = 'sm' }) {
+export function ToolbarFacet({ icon, label, value, onChange, options, isActive, disabled = false, compact = false, variant = 'pill', alwaysSearchable = false, labelFrom = 'sm', hint, countWhenActive = false }) {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState(null)
   const [query, setQuery] = useState('')
@@ -112,12 +114,14 @@ export function ToolbarFacet({ icon, label, value, onChange, options, isActive, 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={isRow ? undefined : label}
+        title={isRow ? undefined : (hint || label)}
         className={isRow
           ? 'flex w-full items-center gap-2 py-3 text-left text-sm font-medium text-ink'
           : `toolbar-pill ${open || isActive ? 'toolbar-pill-active' : 'toolbar-pill-idle'}`}
       >
         {icon}
         <span className={isRow ? 'flex-1' : (compact ? 'hidden' : LABEL_FROM[labelFrom] || LABEL_FROM.sm)}>{label}</span>
+        {!isRow && countWhenActive && <FilterCountBadge count={isActive ? 1 : 0} />}
         {isRow && selected && <span aria-hidden="true" className="truncate text-ink-muted">{selected.label}</span>}
         {isRow && <ChevronDownIcon className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${open ? '' : 'rotate-180'}`} />}
       </button>
@@ -410,18 +414,11 @@ export default function Toolbar({
   const facets = [...sortFacets, ...filterFacets]
   const mobileInline = compact || mobileMode === 'inline'
 
-  const clearButton = active && onClearAll && (
-    <button
-      type="button"
-      onClick={onClearAll}
-      aria-label="Clear all filters"
-      title="Clear all filters"
-      className="toolbar-clear-btn"
-    >
-      <ClearIcon className="h-4 w-4" />
-    </button>
-  )
-
+  const clearButton = active && onClearAll && <ClearFiltersButton onClick={onClearAll} />
+  // Filter facets carry a count (1 while set); Sort does not.
+  const filterFacetKeys = new Set(filterFacets.map(f => f.key))
+  const withCount = f => (filterFacetKeys.has(f.key) ? { ...f, countWhenActive: true } : f)
+  const activeFilterFacets = filterFacets.filter(f => f.isActive).length
   return (
     <div className={className}>
       {/* Desktop / tablet row — search fixed at 320px (or shrinkable up to
@@ -447,7 +444,7 @@ export default function Toolbar({
             icon={<SearchIcon className="h-4 w-4" />}
           />
         </div>
-        {facets.map(({ key, ...f }) => <ToolbarFacet key={key} {...f} compact={compact} />)}
+        {facets.map(withCount).map(({ key, ...f }) => <ToolbarFacet key={key} {...f} compact={compact} />)}
         {filterGroups.length > 0 && <FilterPanel groups={filterGroups} />}
         {desktopTrailing}
         {clearButton}
@@ -471,19 +468,21 @@ export default function Toolbar({
           />
         </div>
         {mobileMode === 'inline' ? (
-          facets.map(({ key, ...f }) => <ToolbarFacet key={key} {...f} compact={compact} />)
+          facets.map(withCount).map(({ key, ...f }) => <ToolbarFacet key={key} {...f} compact={compact} />)
         ) : (
           facets.length > 0 && (
             <button
               type="button"
               onClick={() => setMobileSheetOpen(true)}
               aria-label={mobileSheetTitle}
+              title={mobileSheetTitle}
               className={`toolbar-pill flex-shrink-0 ${compact ? 'w-[30px] px-0' : ''} ${
                 active ? 'toolbar-pill-active' : 'toolbar-pill-idle'
               }`}
             >
               <FiltersIcon className="h-4 w-4" />
               {!compact && mobileSheetTitle}
+              <FilterCountBadge count={activeFilterFacets} />
             </button>
           )
         )}

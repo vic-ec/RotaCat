@@ -37,6 +37,7 @@ import ViewToggle from './ViewToggle'
 import LeaveAuditByMonth, { ByMonthLegend } from './LeaveAuditByMonth'
 import FilterPanel from './FilterPanel'
 import { QuickSelectButton } from './Toolbar'
+import ClearFiltersButton from './ClearFiltersButton'
 import ClearableInput from './ClearableInput'
 import FloatingActionMenu from './FloatingActionMenu'
 import { useFillToViewport } from '../lib/useFillToViewport'
@@ -434,13 +435,9 @@ export default function LeaveAuditReport({ leading = null }) {
               clearLabel="Clear search"
             />
           </div>
-          <QuickSelectButton {...sortFacetProps} labelFrom="xl" />
-          <FilterPanel groups={filterGroups} labelFrom="xl" />
-          {activeFilterCount > 0 && (
-            <button type="button" onClick={clearFilters} className="hidden whitespace-nowrap text-sm font-medium text-accent hover:underline xl:inline">
-              Clear filters
-            </button>
-          )}
+          <QuickSelectButton {...sortFacetProps} labelFrom="xl" hint="Sort doctors" />
+          <FilterPanel groups={filterGroups} labelFrom="xl" hint="Filter by category, doctor, status, contract or leave type" />
+          {(activeFilterCount > 0 || Boolean(q)) && <ClearFiltersButton onClick={clearFilters} />}
         </div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-1.5 sm:gap-2">
           <DateStepper unit="year" year={year} onChange={y => setParam('lyear', y)} nowrap showToday={false} />

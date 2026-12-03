@@ -6,6 +6,7 @@ import { computeAnchoredPosition } from '../lib/popoverPosition'
 import { ChevronDown as ChevronDownIcon, Search as SearchIcon, X as CloseIcon } from 'lucide-react'
 import CheckIcon from './icons/CheckIcon'
 import FilterOptionRows from './FilterOptionRows'
+import FilterCountBadge from './FilterCountBadge'
 
 // Above this many options, a group's expanded list gets a capped height
 // with its own scrollbar instead of growing the popover indefinitely.
@@ -122,7 +123,7 @@ function FilterGroup({ group, expanded, onToggleExpand }) {
 // show on the first click rather than behind a second.
 // `labelFrom`: as ToolbarFacet's — 'xl' keeps the button an icon below a
 // wide desktop.
-export default function FilterPanel({ groups, className = '', labelFrom = 'sm' }) {
+export default function FilterPanel({ groups, className = '', labelFrom = 'sm', hint = 'Filter' }) {
   const [open, setOpen] = useState(false)
   const [anchorRect, setAnchorRect] = useState(null)
   const [expandedKey, setExpandedKey] = useState(null)
@@ -159,15 +160,12 @@ export default function FilterPanel({ groups, className = '', labelFrom = 'sm' }
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Filter"
+        title={hint}
         className={`toolbar-pill ${open || activeCount > 0 ? 'toolbar-pill-active' : 'toolbar-pill-idle'} ${className}`}
       >
         <FilterIcon className="h-4 w-4" />
         <span className={labelFrom === 'xl' ? 'hidden xl:inline' : 'hidden sm:inline'}>Filter</span>
-        {activeCount > 0 && (
-          <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-white/25 text-[10px] font-semibold">
-            {activeCount}
-          </span>
-        )}
+        <FilterCountBadge count={activeCount} />
       </button>
       {open && positionStyle && createPortal(
         <div

@@ -17,7 +17,9 @@ import { createPortal } from 'react-dom'
 // flicker), hidden on leave, click, scroll or a key. Touch: shown on a tap
 // and kept until the next tap, a scroll or a key — the tap still does
 // whatever it does. A tap that opens a menu, sheet or dialog shows none, and nor does a tap on anything marked `data-hint-hover-only`. Under sheets and modals (z-40) so a menu the tap opened
-// covers it.
+// covers it — except a label for a control that is itself INSIDE a menu,
+// sheet or dialog (the All Leave month popover's Cancel leave icon): that
+// one goes above them (z-[60]), or the surface it belongs to hides it.
 //
 // A lifted finger fires pointerout with no relatedTarget, which for a
 // mouse means "left the window". Treating it that way for touch closed
@@ -67,7 +69,7 @@ export default function HintLayer() {
       const above = rect.top > 44
       const half = Math.min(MAX_WIDTH, label.length * 6.5 + 16) / 2 + 8
       const x = Math.min(Math.max(rect.left + rect.width / 2, half), window.innerWidth - half)
-      setHint({ label, x, y: above ? rect.top - 6 : rect.bottom + 6, above })
+      setHint({ label, x, y: above ? rect.top - 6 : rect.bottom + 6, above, raised: Boolean(el.closest(SURFACES)) })
     }
     function clear() {
       clearTimeout(timer)
@@ -145,7 +147,7 @@ export default function HintLayer() {
         maxWidth: MAX_WIDTH,
         transform: `translate(-50%, ${hint.above ? '-100%' : '0'})`,
       }}
-      className="pointer-events-none z-40 w-max popup-hint text-center"
+      className={`pointer-events-none ${hint.raised ? 'z-[60]' : 'z-40'} w-max popup-hint text-center`}
     >
       {hint.label}
     </span>,

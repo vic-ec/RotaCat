@@ -123,14 +123,11 @@ export default function LeaveDashboard() {
         </Link>
       </section>
 
-      {/* Centered on every viewport, not the usual bottom sheet — this one
-          is opened deliberately from a button and then filled in, rather
-          than drilling into something the viewer just tapped (a planner
-          day), where rising from the bottom keeps that thing in view.
-          Closes on submit, after `load` has refreshed the tracker and
+      {/* A bottom sheet on a phone, a centred card on desktop, like the
+          app's other sheets. Closes on submit, after `load` has refreshed the tracker and
           Upcoming list behind it, so the new request is already there. */}
       {showForm && (
-        <Modal title="Request leave" onClose={() => setShowForm(false)} centered>
+        <Modal title="Request leave" onClose={() => setShowForm(false)}>
           <LeaveRequestForm onCancel={() => setShowForm(false)} onSubmitted={() => { load(); setShowForm(false) }} />
         </Modal>
       )}

@@ -1,5 +1,6 @@
 import { ActionSheet } from './ActionSheet'
 import { useIsDesktop } from '../lib/useIsDesktop'
+import BackToRequestLink from './BackToRequestLink'
 
 // The second card in every planner rail, under the request panel: what the
 // grid's current selection is about — SELECTED MONTH on an overview,
@@ -39,6 +40,7 @@ export default function PlannerDetailsCard({ eyebrow, title, emptyMessage, open 
   return (
     <ActionSheet title={eyebrow} onClose={onClose}>
       <div data-testid="planner-details-sheet" className="px-3 pb-3 pt-1">
+        <BackToRequestLink className="mb-2" />
         {title && <h3 className="font-display text-base font-semibold text-ink">{title}</h3>}
         {children}
       </div>

@@ -103,7 +103,7 @@ export default function AuthModal({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center scrim-heavy p-4 backdrop-blur-sm ${
+      className={`fixed inset-0 z-50 flex items-center justify-center scrim p-4 backdrop-blur-sm ${
         open ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       // Only a press that both started and ended on the backdrop closes —

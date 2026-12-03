@@ -205,6 +205,7 @@ export default function SpecialPlannerOverview({
         <div data-testid="special-inspector" className="mt-3">
           <PlannerDetailsCard eyebrow="Selected month" title={`${selected.label} ${year}`}>
             <SpecialMonthSummary
+              onDataChanged={onRequestSubmitted}
               stats={selected.stats}
               buckets={selectedBuckets}
               totalDays={selected.markers.length}
@@ -222,7 +223,7 @@ export default function SpecialPlannerOverview({
       </div>
 
       {requestOpen && (
-        <Modal title="Request special leave" onClose={() => setRequestOpen(false)} centered>
+        <Modal title="Request special leave" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="special_leave" onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
         </Modal>
       )}

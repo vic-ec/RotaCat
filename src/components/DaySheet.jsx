@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Info } from 'lucide-react'
 import Modal from './Modal'
 import { DayStepper } from './DateStepper'
+import BackToRequestLink from './BackToRequestLink'
 import { formatWeekdayDate } from '../lib/dateRange'
 
 // One day's details as a phone bottom sheet — the one shape Team Leave's
@@ -25,6 +26,8 @@ export default function DaySheet({ date, onStep, onClose, count, footer, childre
       onClose={onClose}
       footer={footer}
     >
+      {/* The sheet covers the planner's own back link on a phone. */}
+      <BackToRequestLink className="mb-3" />
       {children}
     </Modal>
   )
@@ -46,9 +49,9 @@ export function DayCount({ value, label, title, toneClassName = 'border border-s
 }
 
 // A day's status in one line (and an optional small second line), with
-// the explanation behind an (i) that opens in place — not an anchored
+// the explanation behind an (i) — or the `icon` given — that opens in place — not an anchored
 // popover, which would sit outside the sheet and close it when tapped.
-export function DayStatus({ toneClassName, textClassName, line, subline, info, infoLabel }) {
+export function DayStatus({ toneClassName, textClassName, line, subline, info, infoLabel, icon, children }) {
   const [open, setOpen] = useState(false)
   const infoId = useId()
   return (
@@ -57,6 +60,7 @@ export function DayStatus({ toneClassName, textClassName, line, subline, info, i
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-bold ${textClassName}`}>{line}</p>
           {subline && <p className="text-xs text-ink-light">{subline}</p>}
+          {children}
         </div>
         {info && (
           <button
@@ -68,7 +72,7 @@ export function DayStatus({ toneClassName, textClassName, line, subline, info, i
             title={infoLabel}
             className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors hover:bg-canvas-raised/70 ${textClassName}`}
           >
-            <Info className="h-4 w-4" />
+            {icon ?? <Info className="h-4 w-4" />}
           </button>
         )}
       </div>

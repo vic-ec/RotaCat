@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Modal from './Modal'
 import DateFieldButton from './DateFieldButton'
+import DateStepper from './DateStepper'
 import { formatWeekdayDate, todayStr } from '../lib/dateRange'
 import { missingStandardHolidays } from '../lib/publicHolidays'
 import {
@@ -70,15 +71,9 @@ export default function PublicHolidaysPlanner() {
   return (
     <div className="mx-auto space-y-4 md:max-w-2xl">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setYear(y => y - 1)} className="btn-secondary px-2" aria-label="Previous year">
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <h2 className="min-w-[4.5rem] text-center text-sm font-semibold text-ink" aria-live="polite">{year}</h2>
-          <button type="button" onClick={() => setYear(y => y + 1)} className="btn-secondary px-2" aria-label="Next year">
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+        {/* The planners' shared year stepper: one pill, chevrons either
+            side, the year in the middle opening a jump-to-year sheet. */}
+        <DateStepper unit="year" year={year} onChange={setYear} nowrap showToday={false} />
         {isAdmin && (
           <button
             type="button"

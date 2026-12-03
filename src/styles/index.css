@@ -340,11 +340,13 @@
 
   /* Modal scrim. Not `ink` at low alpha: `ink` inverts with the theme, so on
      the dark theme that veil turns light and washes the page out instead of
-     dimming it. Colour and alpha both move per theme — a 20% black over an
-     already-dark app barely registers, so the dark values go deeper. */
-  --scrim: rgba(31, 41, 55, 0.20);
-  --scrim-strong: rgba(31, 41, 55, 0.50);
-  --scrim-heavy: rgba(31, 41, 55, 0.65);
+     dimming it. Colour and alpha both move per theme — the same tint over an
+     already-dark app barely registers, so the dark value goes deeper.
+     ONE weight for every overlay in the app (forms, day sheets, sign-in,
+     confirmations), so no dialog looks more or less "on top" than another.
+     It was three (20/50/65%); 20% left forms looking pasted over a still-
+     busy page, so the single weight is the old middle one. */
+  --scrim: rgba(31, 41, 55, 0.50);
 
   /* Label for anything filled with a solid brand or status colour.
      The light theme puts white on its deep teal (5.47:1). */
@@ -604,9 +606,7 @@
      becoming a bright outline in its own right. */
   --color-edge: 69 105 96;                    /* #456960 */
 
-  --scrim: rgba(0, 0, 0, 0.55);
-  --scrim-strong: rgba(0, 0, 0, 0.68);
-  --scrim-heavy: rgba(0, 0, 0, 0.78);
+  --scrim: rgba(0, 0, 0, 0.68);
 
   /* White on this theme's mint accent is 2.20:1 — unreadable. The ground
      colour on it is 8.35:1, so solid fills carry a dark label here. */
@@ -806,11 +806,9 @@
   .chip-amber   { background-color: var(--chip-amber-bg);   color: var(--chip-amber-ink); }
   .chip-evening { background-color: var(--chip-evening-bg); color: var(--chip-evening-ink); }
 
-  /* The three scrim weights the app uses, so a modal never hardcodes an
-     `ink` alpha that inverts with the theme. */
+  /* The app's one scrim, so a modal never hardcodes an `ink` alpha that
+     inverts with the theme. */
   .scrim { background-color: var(--scrim); }
-  .scrim-strong { background-color: var(--scrim-strong); }
-  .scrim-heavy { background-color: var(--scrim-heavy); }
 
   /* The auth modals (AuthModal): header, body and footer each reserve the
      scrollbar's width so their right edges line up whether or not the body

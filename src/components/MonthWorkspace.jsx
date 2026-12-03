@@ -267,7 +267,7 @@ export default function MonthWorkspace({
       )}
 
       {requestFormDate && (
-        <Modal title="Request annual leave" onClose={() => setRequestFormDate(null)} centered>
+        <Modal title="Request annual leave" onClose={() => setRequestFormDate(null)}>
           <LeaveRequestForm onCancel={() => setRequestFormDate(null)}
             initialDateFrom={requestFormDate}
             initialDateTo={requestFormDate}

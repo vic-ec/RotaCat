@@ -14,9 +14,16 @@ import LeaveBlockDetail from './LeaveBlockDetail'
 // carries "Change dates" and "Cancel leave". Folded until wanted; follows
 // the queue's search and leave-type filter. Leave already over is in Team
 // Leave → All Leave.
-export default function ApprovedLeaveSection({ searchQuery = '', leaveTypeFilter = 'all' }) {
+//
+// Folding is the queue's to control when it passes `collapsed`/`onToggle`,
+// so it can offer Expand all once every section on the page is folded;
+// alone, the section folds itself. `onRowsLoaded` tells the queue whether
+// the section is on screen at all (it renders nothing with no rows).
+export default function ApprovedLeaveSection({ searchQuery = '', leaveTypeFilter = 'all', collapsed: controlledCollapsed, onToggle, onRowsLoaded }) {
   const [rows, setRows] = useState([])
-  const [collapsed, setCollapsed] = useState(true)
+  const [ownCollapsed, setOwnCollapsed] = useState(true)
+  const collapsed = controlledCollapsed ?? ownCollapsed
+  const toggle = onToggle ?? (() => setOwnCollapsed(c => !c))
   const [detail, setDetail] = useState(null)
 
   async function load() {
@@ -27,8 +34,9 @@ export default function ApprovedLeaveSection({ searchQuery = '', leaveTypeFilter
       .gte('date_to', todayStr())
       .order('date_from', { ascending: true })
     setRows(data || [])
+    onRowsLoaded?.((data || []).length)
   }
-  useEffect(() => { load() }, [])
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- load once on mount
 
   const q = searchQuery.trim().toLowerCase()
   const shown = rows.filter(r => (leaveTypeFilter === 'all' || r.leave_type === leaveTypeFilter)
@@ -37,7 +45,7 @@ export default function ApprovedLeaveSection({ searchQuery = '', leaveTypeFilter
 
   return (
     <section className="mt-6" data-testid="approved-leave-section">
-      <SectionBar label="Approved · current and upcoming" count={shown.length} collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} />
+      <SectionBar label="Approved · current and upcoming" count={shown.length} collapsed={collapsed} onToggle={toggle} />
       {!collapsed && (
         <div className="card mt-2 divide-y divide-slate-line overflow-hidden">
           {shown.length === 0 && <p className="px-4 py-3 text-sm text-ink-muted">No approved leave matches these filters.</p>}

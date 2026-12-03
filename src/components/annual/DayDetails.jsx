@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { TriangleAlert } from 'lucide-react'
+import { CircleQuestionMark, TriangleAlert } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { formatWeekdayDate, formatShortDateRange } from '../../lib/dateRange'
 import {
@@ -12,6 +12,8 @@ import { getApprovalWarnings, approveLeaveRequest, rejectLeaveRequest } from '..
 import { annualDaysSummary } from '../../lib/leaveRequests'
 import CategoryBadge from '../CategoryBadge'
 import { DayStepper } from '../DateStepper'
+import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import DaySheet, { DayCount, DayStatus } from '../DaySheet'
 import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 
@@ -62,6 +64,10 @@ export default function DayDetails({
   const poolTaken = capacity.filter(c => LEAVE_FULL_TIME_GROUP_KEYS.includes(c.key)).reduce((sum, c) => sum + c.count, 0)
   const separatePools = capacity.filter(c => !LEAVE_FULL_TIME_GROUP_KEYS.includes(c.key) && c.max != null)
 
+  // Admin: each person opens their request (approved: Leave details in
+  // place; pending: Requests with it open).
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
+
   const allEntries = visibleColumns.flatMap(col =>
     (entriesByColumn.get(col.key) || []).map(e => ({ ...e, columnKey: col.key, columnLabel: col.label }))
   )
@@ -71,7 +77,13 @@ export default function DayDetails({
   ) : (
     <ul className="mt-3 divide-y divide-slate-line border-t border-slate-line">
       {allEntries.map(e => (
-        <li key={`${e.profileId}-${e.status}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+        <PlannerLeaveRow
+          key={`${e.profileId}-${e.status}`}
+          entry={e}
+          link={leaveLink}
+          label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
+          className="flex items-center justify-between gap-2 py-2 text-sm"
+        >
           <span className="flex min-w-0 items-center gap-2">
             <CategoryBadge label={COLUMN_BADGE_LABEL[e.columnKey]} size={18} />
             <span className="flex-shrink-0 text-sm font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
@@ -80,7 +92,7 @@ export default function DayDetails({
           <span className={`flex-shrink-0 text-xs font-medium ${e.status === 'pending' ? 'text-flagAmber' : 'text-success'}`}>
             {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
           </span>
-        </li>
+        </PlannerLeaveRow>
       ))}
     </ul>
   )
@@ -99,12 +111,25 @@ export default function DayDetails({
   const overbookedNote = 'No slot is free for your category. You can still submit for an emergency; an admin must approve it as overbooked leave.'
   const phPill = phName && <p className="mt-1 inline-block rounded bg-ink/5 px-2 py-0.5 text-sm font-medium text-ink-light">{phName}</p>
 
+  // How the pools work, behind the status box's (?) in both variants: the
+  // pools are separate, so a slot in one is never free for the other.
+  const sharedLabel = LEAVE_FULL_TIME_POOL_LABEL.replace(/, ([^,]*)$/, ' and $1')
+  const poolsInfo = (
+    <>
+      <p>
+        {sharedLabel} share the main pool of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'}.
+        {separatePools.map(c => ` The ${c.label} pool has ${c.max} ${c.max === 1 ? 'slot' : 'slots'} of its own, which no other category can use.`)}
+        {' '}{ceiling} slots in total. The pools are separate: a slot in one cannot be used by the other.
+      </p>
+      {canSubmitLeave && !hasRoomForMe && <p>{overbookedNote}</p>}
+    </>
+  )
+
   if (variant === 'sheet') {
     const word = totalSlots === 0 ? 'Free'
       : totalSlots < ceiling ? `${totalSlots} of ${ceiling} slots used`
       : totalSlots === ceiling ? 'Full'
       : 'Over capacity'
-    const sharedLabel = LEAVE_FULL_TIME_POOL_LABEL.replace(/, ([^,]*)$/, ' and $1')
     return (
       <DaySheet
         date={date}
@@ -129,19 +154,12 @@ export default function DayDetails({
             line={myColumnDef ? `${word} · ${hasRoomForMe ? 'room' : 'no room'} for ${myColumnDef.label}` : statusLine}
             subline={[`Main pool ${poolTaken}/${maxFullTime}`, ...separatePools.map(c => `${c.label} ${c.count}/${c.max}`)].join(' · ')}
             infoLabel="About these numbers"
-            info={(
-              <>
-                <p>
-                  {sharedLabel} share the main pool of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'}.
-                  {separatePools.map(c => ` The ${c.label} pool has ${c.max} ${c.max === 1 ? 'slot' : 'slots'} of its own, which no other category can use.`)}
-                  {' '}{ceiling} slots in total.
-                </p>
-                {canSubmitLeave && !hasRoomForMe && <p>{overbookedNote}</p>}
-              </>
-            )}
+            info={poolsInfo}
+            icon={<CircleQuestionMark className="h-4 w-4" />}
           />
           {allPeople}
           {reviews}
+          {leaveLink.modal}
         </div>
       </DaySheet>
     )
@@ -163,26 +181,34 @@ export default function DayDetails({
           (never colour alone), the viewer's own room on the second line,
           then each pool on its own — read from the live limits, never
           hard-coded. */}
-      <div className={`mt-3 rounded-lg p-3 ring-1 ring-inset ${dayState.tint} ${dayState.ringDark}`}>
-        <p className={`text-sm font-bold ${dayState.text}`}>{statusLine}</p>
-        {myColumnDef && (
-          <p className="mt-0.5 text-xs font-medium text-ink">
-            {hasRoomForMe ? 'Room' : 'No room'} for your category ({myColumnDef.label})
+      <div className="mt-3">
+        <DayStatus
+          toneClassName={`${dayState.tint} ${dayState.ringDark}`}
+          textClassName={dayState.text}
+          line={statusLine}
+          infoLabel="About these numbers"
+          info={poolsInfo}
+          icon={<CircleQuestionMark className="h-4 w-4" />}
+        >
+          {myColumnDef && (
+            <p className="mt-0.5 text-xs font-medium text-ink">
+              {hasRoomForMe ? 'Room' : 'No room'} for your category ({myColumnDef.label})
+            </p>
+          )}
+          <p className="mt-1.5 text-xs text-ink-light">
+            {LEAVE_FULL_TIME_POOL_LABEL.replace(/, /g, ' · ')}: {poolTaken} of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'} used
           </p>
-        )}
-        <p className="mt-1.5 text-xs text-ink-light">
-          {LEAVE_FULL_TIME_POOL_LABEL.replace(/, /g, ' · ')}: {poolTaken} of {maxFullTime} {maxFullTime === 1 ? 'slot' : 'slots'} used
-        </p>
-        {separatePools.map(c => (
-          <p key={c.key} className="text-xs text-ink-light">
-            {c.label}: {c.count} of {c.max} {c.max === 1 ? 'slot' : 'slots'} used
-          </p>
-        ))}
-        <p className="mt-1.5 text-[11px] text-ink-muted">The two pools are separate: the OT Intern slot cannot be used by other categories.</p>
+          {separatePools.map(c => (
+            <p key={c.key} className="text-xs text-ink-light">
+              {c.label}: {c.count} of {c.max} {c.max === 1 ? 'slot' : 'slots'} used
+            </p>
+          ))}
+        </DayStatus>
       </div>
 
       {allPeople}
       {reviews}
+      {leaveLink.modal}
 
       {/* Always a way to ask. A full day is not a dead end: the request
           goes in as an emergency for the admin to approve as overbooked

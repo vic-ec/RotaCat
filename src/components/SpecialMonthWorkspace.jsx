@@ -128,6 +128,7 @@ export default function SpecialMonthWorkspace({
     phName: publicHolidaysByDate.get(selectedDate),
     displayNames,
     onRequestLeave: openRequestLeave,
+    onDataChanged,
     onStepDay: stepSelectedDay,
   }
 
@@ -201,7 +202,7 @@ export default function SpecialMonthWorkspace({
       )}
 
       {requestFormDate && (
-        <Modal title="Request special leave" onClose={() => setRequestFormDate(null)} centered>
+        <Modal title="Request special leave" onClose={() => setRequestFormDate(null)}>
           <LeaveRequestForm onCancel={() => setRequestFormDate(null)}
             initialDateFrom={requestFormDate}
             initialDateTo={requestFormDate}

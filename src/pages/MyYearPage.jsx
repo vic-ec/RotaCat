@@ -294,7 +294,7 @@ function MyYear({ profileId, own }) {
       </div>
 
       {formOpen && (
-        <Modal title={own ? 'Request leave' : `Capture leave for ${firstName}`} onClose={() => setFormOpen(false)} centered>
+        <Modal title={own ? 'Request leave' : `Capture leave for ${firstName}`} onClose={() => setFormOpen(false)}>
           {own
             ? <LeaveRequestForm onCancel={() => setFormOpen(false)} onSubmitted={() => { setVersion(v => v + 1); setFormOpen(false) }} />
             : <LeaveRequestForm onCancel={() => setFormOpen(false)} captureOnly initialSubjectId={profileId} initialLeaveType="sick" onSubmitted={() => setVersion(v => v + 1)} />}

@@ -18,11 +18,10 @@ import { X as CloseIcon } from 'lucide-react'
 // positioning and the left-aligned row around them.
 //
 // `centered`: opt in to a centered card on EVERY viewport rather than the
-// bottom-sheet-below-768px default — for a dialog the viewer deliberately
-// opened from a button and is meant to fill in (My leave's "Request
-// leave"), as opposed to one that drills into whatever they just tapped (a
-// planner day), where rising from the bottom keeps the tapped thing in
-// view. Swipe-to-dismiss goes with the sheet: a centered card isn't
+// bottom-sheet-below-768px default — only for a short confirmation or tool
+// dialog (Go on call?, Remove public holiday?). Forms, the leave request
+// form included, rise from the bottom on a phone like every other sheet:
+// thumb-reachable, swipe to dismiss, and steady when the keyboard opens. Swipe-to-dismiss goes with the sheet: a centered card isn't
 // anchored to the bottom edge, so a downward drag has nowhere to go.
 //
 // `header`: replaces the title text with a control of the caller's own (a

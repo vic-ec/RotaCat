@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import PlannerToolbar from './PlannerToolbar'
 import PlannerDetailsCard from './PlannerDetailsCard'
 import PlannerCalendarGrid from './PlannerCalendarGrid'
@@ -70,7 +71,8 @@ describe('PlannerDetailsCard', () => {
     try {
       const user = userEvent.setup()
       const onClose = vi.fn()
-      const { rerender } = render(<PlannerDetailsCard eyebrow="Selected weekend" emptyMessage="Select a weekend to see details." open={false} onClose={onClose}><p>Body</p></PlannerDetailsCard>)
+      // The sheet can carry BackToRequestLink, which reads the address.
+      const { rerender } = render(<PlannerDetailsCard eyebrow="Selected weekend" emptyMessage="Select a weekend to see details." open={false} onClose={onClose}><p>Body</p></PlannerDetailsCard>, { wrapper: MemoryRouter })
       expect(screen.queryByText('Body')).not.toBeInTheDocument()
       expect(screen.queryByText('Select a weekend to see details.')).not.toBeInTheDocument()
       rerender(<PlannerDetailsCard eyebrow="Selected weekend" emptyMessage="Select a weekend to see details." open onClose={onClose}><p>Body</p></PlannerDetailsCard>)

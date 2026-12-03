@@ -17,7 +17,7 @@ function reshapeByDate(byDate) {
   const reshaped = new Map()
   for (const [date, entries] of byDate) {
     reshaped.set(date, entries.map(e => ({
-      profileId: e.profile_id, surname: e.profiles?.surname ?? '?', category: e.profiles?.category, contractType: e.profiles?.contract_type, status: e.status,
+      id: e.id, profileId: e.profile_id, surname: e.profiles?.surname ?? '?', category: e.profiles?.category, contractType: e.profiles?.contract_type, status: e.status,
       dateFrom: e.date_from, dateTo: e.date_to, leaveType: e.leave_type, annualLeaveDays: e.annual_leave_days,
     })))
   }

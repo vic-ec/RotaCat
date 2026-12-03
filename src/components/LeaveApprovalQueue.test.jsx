@@ -13,9 +13,9 @@ function LocationProbe() {
   return <p data-testid="location-probe">{location.pathname}{location.search}</p>
 }
 
-function renderQueueWithLocationProbe(props) {
+function renderQueueWithLocationProbe(props, url = '/leave?tab=requests') {
   return render(
-    <MemoryRouter initialEntries={['/leave?tab=requests']}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/leave" element={<><LeaveApprovalQueue {...props} /><LocationProbe /></>} />
       </Routes>
@@ -239,16 +239,21 @@ describe('LeaveApprovalQueue', () => {
     expect(within(dialog).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
-  it('the drawer\'s "View calendar" action is a subtle link beside the Capacity assessment heading, not a full-width button', async () => {
+  it('the drawer ends with two left-aligned links: the request on the calendar, then the doctor\'s year', async () => {
     getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
     const user = userEvent.setup()
     renderQueue()
 
     const dialog = await openPanel(user)
-    const link = within(dialog).getByRole('button', { name: /View calendar/ })
-    expect(link.className).not.toMatch(/btn-secondary/)
-    expect(link).not.toHaveClass('w-full')
-    expect(link.className).toMatch(/text-accent/)
+    // Gone from beside the Capacity assessment heading.
+    expect(within(dialog).queryByRole('button', { name: 'View calendar' })).not.toBeInTheDocument()
+    const calendar = within(dialog).getByRole('button', { name: 'View request on calendar' })
+    expect(calendar.className).toMatch(/text-accent/)
+    expect(calendar).not.toHaveClass('w-full')
+    const year = within(dialog).getByRole('link', { name: 'View Jane’s Year' })
+    expect(year).toHaveAttribute('href', '/my-year/doctor-1')
+    // Calendar first, then the year.
+    expect(calendar.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('renders a back link naming backLabel (arrow + label, no "Back to" prefix) and calls onBack when clicked', async () => {
@@ -452,6 +457,28 @@ describe('LeaveApprovalQueue', () => {
     })
   })
 
+  it('pending requests sit under a collapsible "Pending review" header; Expand all appears once every section is folded', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueue()
+
+    const pending = within(await screen.findByTestId('pending-requests-section'))
+    const header = pending.getByRole('button', { name: /Pending review 1/ })
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+    expect(pending.getByText('Jane Doe')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Expand all' })).not.toBeInTheDocument()
+
+    await user.click(header)
+    expect(header).toHaveAttribute('aria-expanded', 'false')
+    expect(pending.queryByText('Jane Doe')).not.toBeInTheDocument()
+    // The Approved section starts folded, so folding Pending folds everything.
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+    expect(pending.getByText('Jane Doe')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Approved · current and upcoming/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Expand all' })).not.toBeInTheDocument()
+  })
+
   it('"View Calendar" on an annual leave request navigates to the Annual month workspace with a highlight', async () => {
     getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
     const user = userEvent.setup()
@@ -461,7 +488,7 @@ describe('LeaveApprovalQueue', () => {
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=annual&month=2026-08&highlight=2026-08-10')
   })
 
-  it('"View Calendar" on a non-annual request navigates to the Special tab instead', async () => {
+  it('"View Calendar" on a non-annual request opens the Special month workspace on the request\'s first day', async () => {
     mockResponses['leave_requests:select'] = {
       data: [{ ...PENDING_REQUEST, leave_type: 'sick' }],
       error: null,
@@ -471,7 +498,52 @@ describe('LeaveApprovalQueue', () => {
     renderQueueWithLocationProbe()
 
     await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
-    expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=special')
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=special&syear=2026&sview=workspace&smonth=8&sday=2026-08-10')
+  })
+
+  it('"View Calendar" on a weekend exception opens the Weekend planner on the month of its first day', async () => {
+    mockResponses['leave_requests:select'] = {
+      data: [{ ...PENDING_REQUEST, leave_type: 'weekend_exception', date_from: '2026-09-05', date_to: '2026-09-06' }],
+      error: null,
+    }
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueueWithLocationProbe()
+
+    await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=weekends&wyear=2026&wview=month&wmonth=9')
+  })
+
+  it('the open request lives in the address, so coming back reopens it', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueueWithLocationProbe()
+    await openPanel(user)
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('request=req-1')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    expect(screen.getByTestId('location-probe')).not.toHaveTextContent('request=')
+  })
+
+  it('arriving with request=<id> opens that request\'s drawer', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    renderQueueWithLocationProbe({}, '/leave?tab=requests&request=req-1')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Jane Doe')
+  })
+
+  it('a request that is no longer pending opens nothing and says why', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    renderQueueWithLocationProbe({}, '/leave?tab=requests&request=req-gone')
+    expect(await screen.findByRole('status')).toHaveTextContent('That request is no longer pending.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('location-probe')).not.toHaveTextContent('request=')
+  })
+
+  it('"View Calendar" carries the way back to the request', async () => {
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueueWithLocationProbe()
+    await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('fromRequest=req-1&fromRequestName=Jane')
   })
 
   it('declining requires a non-empty reason before the confirm button is enabled', async () => {
@@ -484,6 +556,8 @@ describe('LeaveApprovalQueue', () => {
 
     const confirmBtn = within(dialog).getByRole('button', { name: 'Confirm decline' })
     expect(confirmBtn).toBeDisabled()
+    // Decline puts the admin straight into the reason box.
+    expect(within(dialog).getByLabelText('Reason for declining')).toHaveFocus()
 
     await user.type(within(dialog).getByLabelText('Reason for declining'), 'Overlaps a staffing gap')
     expect(confirmBtn).toBeEnabled()

@@ -96,4 +96,20 @@ describe('HintLayer', () => {
     act(() => { vi.advanceTimersByTime(400) })
     expect(screen.getByRole('tooltip')).toHaveTextContent('Font size')
   })
+
+  it('a label for a control inside a dialog draws above the dialog; elsewhere it stays under', () => {
+    vi.useFakeTimers()
+    render(<>
+      <div role="dialog"><button type="button" title="Cancel leave">x</button></div>
+      <button type="button" title="Edit">e</button>
+      <HintLayer />
+    </>)
+    pointer('pointerover', screen.getByText('x'), 'mouse')
+    act(() => { vi.advanceTimersByTime(400) })
+    expect(screen.getByRole('tooltip')).toHaveClass('z-[60]')
+    pointer('pointerover', screen.getByText('e'), 'mouse')
+    act(() => { vi.advanceTimersByTime(400) })
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Edit')
+    expect(screen.getByRole('tooltip')).toHaveClass('z-40')
+  })
 })

@@ -37,6 +37,7 @@ export default function QuickActionMenu({
         expanded={secondaryFor === 'message'}
         onClick={e => toggleSecondary('message', e.currentTarget)}
         onHoverOpen={el => { if (secondaryFor !== 'message') toggleSecondary('message', el) }}
+        beside
       />
       <QuickActionRow
         icon={<PhoneIcon className="h-5 w-5" />}
@@ -45,6 +46,7 @@ export default function QuickActionMenu({
         expanded={secondaryFor === 'call'}
         onClick={e => toggleSecondary('call', e.currentTarget)}
         onHoverOpen={el => { if (secondaryFor !== 'call') toggleSecondary('call', el) }}
+        beside
       />
       <QuickActionRow
         icon={<EmailIcon className="h-5 w-5" />}

@@ -496,6 +496,19 @@ describe('LeaveApprovalQueue', () => {
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=special&syear=2026&sview=workspace&smonth=8&sday=2026-08-10')
   })
 
+  it('"View Calendar" on a weekend exception opens the Weekend planner on the month of its first day', async () => {
+    mockResponses['leave_requests:select'] = {
+      data: [{ ...PENDING_REQUEST, leave_type: 'weekend_exception', date_from: '2026-09-05', date_to: '2026-09-06' }],
+      error: null,
+    }
+    getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
+    const user = userEvent.setup()
+    renderQueueWithLocationProbe()
+
+    await user.click(await screen.findByRole('button', { name: 'View Calendar' }))
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/leave?tab=planners&sub=weekends&wyear=2026&wview=month&wmonth=9')
+  })
+
   it('declining requires a non-empty reason before the confirm button is enabled', async () => {
     getApprovalWarnings.mockResolvedValue({ supervisionBreaches: [], balanceWarnings: [], hourCeilingWarning: null })
     const user = userEvent.setup()

@@ -250,16 +250,20 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
     setWarningsById(Object.fromEntries(warningEntries))
   }
 
-  // "View Calendar" opens the planner on the request's FIRST day. Annual
-  // leave goes to the Annual planner's month workspace with that date's
-  // review modal pre-opened (the Annual planner's data is scoped to
-  // leave_type='annual'). Every other type goes to the Special planner's
-  // month workspace for that month, with the first day selected so its
-  // Selected day card lists the request (pending or approved).
+  // "View Calendar" opens the planner the request belongs to, on the
+  // request's FIRST day (date_from). Annual leave: the Annual planner's
+  // month workspace with that date's review modal pre-opened (its data is
+  // scoped to leave_type='annual'). Weekend exceptions: the Weekend
+  // planner's month view for that month, whose Selected month panel lists
+  // them (the Special planner excludes them). Every other type: the Special
+  // planner's month workspace with the first day selected, so its Selected
+  // day card lists the request (pending or approved).
   function openInCalendar(request) {
     const [year, month] = request.date_from.split('-')
     if (request.leave_type === 'annual') {
       navigate(`/leave?tab=planners&sub=annual&month=${year}-${month}&highlight=${request.date_from}`)
+    } else if (request.leave_type === 'weekend_exception') {
+      navigate(`/leave?tab=planners&sub=weekends&wyear=${year}&wview=month&wmonth=${Number(month)}`)
     } else {
       navigate(`/leave?tab=planners&sub=special&syear=${year}&sview=workspace&smonth=${Number(month)}&sday=${request.date_from}`)
     }

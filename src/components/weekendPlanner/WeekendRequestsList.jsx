@@ -1,3 +1,5 @@
+import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import { labelForLeaveCategory } from '../../lib/leaveYearGrid'
 import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 import { fullDoctorName } from '../../lib/doctorNames'
@@ -12,7 +14,10 @@ import { fullDoctorName } from '../../lib/doctorNames'
 // The name comes from the planner's own doctor list (doctorById) so it
 // reads the same here as on the cards; the request's joined row is only
 // a fallback.
-export default function WeekendRequestsList({ exceptions, displayNames, doctorById = new Map() }) {
+export default function WeekendRequestsList({ exceptions, displayNames, doctorById = new Map(), onDataChanged }) {
+  // Admin: each request opens (approved: Leave details in place; pending:
+  // Requests with it open). See PlannerLeaveLink.
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
   if (exceptions.length === 0) return null
   return (
     <div data-testid="weekend-requests" className="mt-3 border-t border-slate-line pt-3">
@@ -21,7 +26,13 @@ export default function WeekendRequestsList({ exceptions, displayNames, doctorBy
         {exceptions.map(req => {
           const isPending = req.status === 'pending'
           return (
-            <li key={req.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
+            <PlannerLeaveRow
+              key={req.id}
+              entry={req}
+              link={leaveLink}
+              label={`${fullDoctorName(doctorById.get(req.profile_id) ?? req.profiles, displayNames.get(req.profile_id) ?? '(unknown)')}, ${isPending ? 'pending review' : 'approved'}. Open leave details`}
+              className="flex items-center justify-between gap-2 py-1.5 text-sm"
+            >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="flex-shrink-0 font-medium text-ink">
                   {fullDoctorName(doctorById.get(req.profile_id) ?? req.profiles, displayNames.get(req.profile_id) ?? '(unknown)')}
@@ -33,10 +44,11 @@ export default function WeekendRequestsList({ exceptions, displayNames, doctorBy
               <span className={`flex-shrink-0 text-xs font-medium ${isPending ? 'text-flagAmber' : 'text-success'}`}>
                 {isPending ? REVIEW_STATUS_LABELS.pending : 'Approved'}
               </span>
-            </li>
+            </PlannerLeaveRow>
           )
         })}
       </ul>
+      {leaveLink.modal}
     </div>
   )
 }

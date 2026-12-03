@@ -119,11 +119,11 @@ export function entriesInRange(from, to, { approvedByDate, pendingByDate }) {
     for (const e of pendingByDate.get(date) || []) {
       const key = `${e.profileId}:pending`
       if (!byEntry.has(key)) {
-        byEntry.set(key, { profileId: e.profileId, surname: e.surname, category: e.category, contractType: e.contractType, status: 'pending', dateFrom: e.dateFrom, dateTo: e.dateTo })
+        byEntry.set(key, { id: e.id, profileId: e.profileId, surname: e.surname, category: e.category, contractType: e.contractType, status: 'pending', dateFrom: e.dateFrom, dateTo: e.dateTo })
       }
     }
     for (const e of approvedByDate.get(date) || []) {
-      byEntry.set(`${e.profileId}:approved`, { profileId: e.profileId, surname: e.surname, category: e.category, contractType: e.contractType, status: 'approved', dateFrom: e.dateFrom, dateTo: e.dateTo })
+      byEntry.set(`${e.profileId}:approved`, { id: e.id, profileId: e.profileId, surname: e.surname, category: e.category, contractType: e.contractType, status: 'approved', dateFrom: e.dateFrom, dateTo: e.dateTo })
     }
   }
   return [...byEntry.values()].sort((a, b) => {

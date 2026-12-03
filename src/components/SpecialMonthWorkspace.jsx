@@ -128,6 +128,7 @@ export default function SpecialMonthWorkspace({
     phName: publicHolidaysByDate.get(selectedDate),
     displayNames,
     onRequestLeave: openRequestLeave,
+    onDataChanged,
     onStepDay: stepSelectedDay,
   }
 

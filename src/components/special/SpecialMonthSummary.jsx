@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import { ExternalLink } from 'lucide-react'
 import CapacityBar from '../CapacityBar'
 import { MonthChip } from '../CapacityLegend'
@@ -17,8 +19,10 @@ import { specialCapacityBarLabels } from '../../lib/specialPlanner'
 //   totalDays  days in the month
 //   entries    specialMonthEntries' rows, one per request
 export default function SpecialMonthSummary({
-  stats, buckets, totalDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref,
+  stats, buckets, totalDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
 }) {
+  // Admin: each person opens their request (see PlannerLeaveLink).
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
   const atGuideline = stats.pressureDays
   return (
     <div>
@@ -51,7 +55,13 @@ export default function SpecialMonthSummary({
         ) : (
           <ul data-testid="special-month-entries" className="mt-1 space-y-1">
             {entries.map(e => (
-              <li key={`${e.profileId}-${e.leaveType}-${e.dateFrom}`} className="flex items-baseline justify-between gap-2 text-sm">
+              <PlannerLeaveRow
+                key={`${e.profileId}-${e.leaveType}-${e.dateFrom}`}
+                entry={e}
+                link={leaveLink}
+                label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
+                className="flex items-baseline justify-between gap-2 text-sm"
+              >
                 <span className="flex min-w-0 items-baseline gap-1.5">
                   <span className="truncate font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
                   <span className="flex-shrink-0 text-xs text-ink-muted">{shortLeaveTypeLabel(e.leaveType)}</span>
@@ -64,10 +74,11 @@ export default function SpecialMonthSummary({
                     {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
                   </span>
                 </span>
-              </li>
+              </PlannerLeaveRow>
             ))}
           </ul>
         )}
+        {leaveLink.modal}
       </div>
 
       {/* Outlined: the panel's primary action is the one filled button. */}

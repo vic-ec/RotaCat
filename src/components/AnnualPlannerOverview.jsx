@@ -262,6 +262,7 @@ export default function AnnualPlannerOverview({
         <div data-testid="annual-inspector" className="mt-3">
           <PlannerDetailsCard eyebrow="Selected month" title={`${selectedMonthLabel} ${year}`}>
             <MonthSummary
+              onDataChanged={onRequestSubmitted}
               stats={monthStats}
               buckets={monthBuckets}
               totalDays={monthBuckets.reduce((sum, b) => sum + b.days, 0)}

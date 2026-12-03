@@ -99,7 +99,7 @@ export default function SpecialLeavePlanner() {
     const [leaveRes, phRes] = await Promise.all([
       supabase
         .from('leave_requests')
-        .select('profile_id, date_from, date_to, leave_type, status, annual_leave_days, profiles!leave_requests_profile_id_fkey(name, surname, category)')
+        .select('id, profile_id, date_from, date_to, leave_type, status, annual_leave_days, profiles!leave_requests_profile_id_fkey(name, surname, category)')
         // Every leave type but annual, at any status. Annual belongs to the
         // Annual planner and its own enforced cap; carrying it here too put
         // one request on two planners under two different capacity rules.
@@ -138,7 +138,7 @@ export default function SpecialLeavePlanner() {
       const entriesHere = entries.filter(e => e.leave_type !== 'annual')
       if (entriesHere.length === 0) continue
       reshaped.set(date, entriesHere.map(e => ({
-        profileId: e.profile_id, surname: e.profiles?.surname ?? '?', category: e.profiles?.category, status: e.status,
+        id: e.id, profileId: e.profile_id, surname: e.profiles?.surname ?? '?', category: e.profiles?.category, status: e.status,
         dateFrom: e.date_from, dateTo: e.date_to, leaveType: e.leave_type, annualLeaveDays: e.annual_leave_days,
       })))
     }

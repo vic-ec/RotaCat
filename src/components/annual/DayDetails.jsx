@@ -12,6 +12,8 @@ import { getApprovalWarnings, approveLeaveRequest, rejectLeaveRequest } from '..
 import { annualDaysSummary } from '../../lib/leaveRequests'
 import CategoryBadge from '../CategoryBadge'
 import { DayStepper } from '../DateStepper'
+import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import DaySheet, { DayCount, DayStatus } from '../DaySheet'
 import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 
@@ -62,6 +64,10 @@ export default function DayDetails({
   const poolTaken = capacity.filter(c => LEAVE_FULL_TIME_GROUP_KEYS.includes(c.key)).reduce((sum, c) => sum + c.count, 0)
   const separatePools = capacity.filter(c => !LEAVE_FULL_TIME_GROUP_KEYS.includes(c.key) && c.max != null)
 
+  // Admin: each person opens their request (approved: Leave details in
+  // place; pending: Requests with it open).
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
+
   const allEntries = visibleColumns.flatMap(col =>
     (entriesByColumn.get(col.key) || []).map(e => ({ ...e, columnKey: col.key, columnLabel: col.label }))
   )
@@ -71,7 +77,13 @@ export default function DayDetails({
   ) : (
     <ul className="mt-3 divide-y divide-slate-line border-t border-slate-line">
       {allEntries.map(e => (
-        <li key={`${e.profileId}-${e.status}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+        <PlannerLeaveRow
+          key={`${e.profileId}-${e.status}`}
+          entry={e}
+          link={leaveLink}
+          label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
+          className="flex items-center justify-between gap-2 py-2 text-sm"
+        >
           <span className="flex min-w-0 items-center gap-2">
             <CategoryBadge label={COLUMN_BADGE_LABEL[e.columnKey]} size={18} />
             <span className="flex-shrink-0 text-sm font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
@@ -80,7 +92,7 @@ export default function DayDetails({
           <span className={`flex-shrink-0 text-xs font-medium ${e.status === 'pending' ? 'text-flagAmber' : 'text-success'}`}>
             {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
           </span>
-        </li>
+        </PlannerLeaveRow>
       ))}
     </ul>
   )
@@ -147,6 +159,7 @@ export default function DayDetails({
           />
           {allPeople}
           {reviews}
+          {leaveLink.modal}
         </div>
       </DaySheet>
     )
@@ -195,6 +208,7 @@ export default function DayDetails({
 
       {allPeople}
       {reviews}
+      {leaveLink.modal}
 
       {/* Always a way to ask. A full day is not a dead end: the request
           goes in as an emergency for the admin to approve as overbooked

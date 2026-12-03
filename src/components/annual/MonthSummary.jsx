@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import { ExternalLink } from 'lucide-react'
 import CapacityBar from '../CapacityBar'
 import { MonthChip } from '../CapacityLegend'
@@ -16,8 +18,10 @@ import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 //   entries   entriesInRange's output: { profileId, surname, category,
 //             contractType, status, dateFrom, dateTo }
 export default function MonthSummary({
-  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref,
+  stats, buckets, totalDays, fullDays, entries, displayNames = new Map(), isAdmin, chip, onOpenMonth, requestsHref, onDataChanged,
 }) {
+  // Admin: each person opens their request (see PlannerLeaveLink).
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
   return (
     <div>
       <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-line pt-3">
@@ -43,7 +47,13 @@ export default function MonthSummary({
         ) : (
           <ul className="mt-1 space-y-1">
             {entries.map(e => (
-              <li key={`${e.profileId}-${e.status}`} className="flex items-baseline justify-between gap-2 text-sm">
+              <PlannerLeaveRow
+                key={`${e.profileId}-${e.status}`}
+                entry={e}
+                link={leaveLink}
+                label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
+                className="flex items-baseline justify-between gap-2 text-sm"
+              >
                 <span className="flex min-w-0 items-baseline gap-1.5">
                   <span className="truncate font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
                   <span className="flex-shrink-0 text-xs text-ink-muted">{labelForLeaveCategory(e.category, e.contractType)}</span>
@@ -56,10 +66,11 @@ export default function MonthSummary({
                     {e.status === 'approved' ? 'Approved' : REVIEW_STATUS_LABELS.pending}
                   </span>
                 </span>
-              </li>
+              </PlannerLeaveRow>
             ))}
           </ul>
         )}
+        {leaveLink.modal}
       </div>
 
       {/* Outlined, not filled: the panel's primary action is the one filled

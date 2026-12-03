@@ -6,6 +6,8 @@ import { SPECIAL_LEAVE_SOFT_CAP, shortLeaveTypeLabel } from '../../lib/leaveRequ
 import { REVIEW_STATUS_LABELS } from '../../lib/statusLabels'
 import CategoryBadge from '../CategoryBadge'
 import { DayStepper } from '../DateStepper'
+import { PlannerLeaveRow } from '../PlannerLeaveLink'
+import { usePlannerLeaveLink } from '../../lib/usePlannerLeaveLink'
 import DaySheet, { DayCount, DayStatus } from '../DaySheet'
 
 // The Special month view's SELECTED DAY content — the counterpart of
@@ -21,7 +23,7 @@ import DaySheet, { DayCount, DayStatus } from '../DaySheet'
 //          Consultant column already hidden from a non-admin
 //   count  distinct doctors on genuine special leave that day (the true
 //          shared count, hidden Consultants included)
-export default function SpecialDayDetails({ date, rows, count, phName, displayNames = new Map(), onRequestLeave, onStepDay, variant = 'card', onClose }) {
+export default function SpecialDayDetails({ date, rows, count, phName, displayNames = new Map(), onRequestLeave, onStepDay, variant = 'card', onClose, onDataChanged }) {
   const { canSubmitLeave } = useAuth()
   const cap = SPECIAL_LEAVE_SOFT_CAP
   const state = capacityStateForCount(count)
@@ -30,6 +32,9 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
     : count === cap ? `At guideline · ${cap} of ${cap} on special leave`
     : `Over guideline · ${count} on special leave, guideline ${cap}`
 
+  // Admin: each person opens their request (approved: Leave details in
+  // place; pending: Requests with it open).
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged })
   const guidelineIcon = <CircleQuestionMark className="h-4 w-4" />
   const guidelineNote = `Guideline of ${cap} doctors on special leave at once, any category. It is not a cap: requests still go through and an admin decides.`
   const people = rows.length === 0 ? (
@@ -37,7 +42,13 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
   ) : (
     <ul className="mt-3 divide-y divide-slate-line border-t border-slate-line">
       {rows.map(e => (
-        <li key={`${e.profileId}-${e.leaveType}-${e.dateFrom}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+        <PlannerLeaveRow
+          key={`${e.profileId}-${e.leaveType}-${e.dateFrom}`}
+          entry={e}
+          link={leaveLink}
+          label={`${displayNames.get(e.profileId) ?? e.surname}, ${e.status === 'pending' ? 'pending review' : 'approved'}. Open leave details`}
+          className="flex items-center justify-between gap-2 py-2 text-sm"
+        >
           <span className="flex min-w-0 items-center gap-2">
             <CategoryBadge label={COLUMN_BADGE_LABEL[e.columnKey]} size={18} />
             <span className="flex-shrink-0 font-medium text-ink">{displayNames.get(e.profileId) ?? e.surname}</span>
@@ -48,7 +59,7 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
           <span className={`flex-shrink-0 text-xs font-medium ${e.status === 'pending' ? 'text-flagAmber' : 'text-success'}`}>
             {e.status === 'pending' ? REVIEW_STATUS_LABELS.pending : 'Approved'}
           </span>
-        </li>
+        </PlannerLeaveRow>
       ))}
     </ul>
   )
@@ -87,6 +98,7 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
             icon={guidelineIcon}
           />
           {people}
+          {leaveLink.modal}
         </div>
       </DaySheet>
     )
@@ -116,6 +128,7 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
       </div>
 
       {people}
+      {leaveLink.modal}
 
       {actionButton && <div className="mt-4">{actionButton}</div>}
     </div>

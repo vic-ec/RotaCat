@@ -4,6 +4,7 @@ import ClearableInput from './ClearableInput'
 import { useSwatch } from '../lib/useSwatch'
 import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
 import { useIsDesktop } from '../lib/useIsDesktop'
+import SheetFooter from './SheetFooter'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
 
 // Doctor picker popover — search by name, pick to assign, optional remove
@@ -19,12 +20,16 @@ import { useKeyboardInset } from '../lib/useKeyboardInset'
 // one yet) and, with `onNewLocum`, a "New locum" action. onSelectCover
 // receives a cover object (see lib/locumCover.js) for a locum pick; a
 // doctor pick still goes to onSelect(profileId), so every other caller is
-// untouched.
-// `onBack` puts a "‹ Back" before the title and `cancelLabel` a Cancel
-// button at the foot, both returning to whatever opened the picker without
-// closing it — the roster's shift menu, where the ✕ closes everything and
-// used to be the only way out.
-export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [] }) {
+// untouched. A doctor on leave is asked about here first, and that pick
+// arrives with a second argument, { confirmed: true }, so a caller with a
+// confirm step of its own (the shift menu) doesn't ask twice.
+// `onBack` puts a "‹ Back" before the title, returning to whatever opened
+// the picker without closing it. The foot (SheetFooter) carries "+ New
+// locum" on the left when there is one and the way out on the right:
+// `cancelLabel` (the shift menu passes "Back"), else Cancel.
+// `header` replaces the title row with the caller's own (the shift menu's:
+// who, and the action being carried out).
+export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, header = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [] }) {
   const swatch = useSwatch()
   const wide = useIsDesktop(768)
   const keyboardInset = useKeyboardInset()
@@ -71,11 +76,13 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
         className={`card flex max-h-full w-full max-w-sm flex-col overflow-hidden rounded-b-none p-0 shadow-raised md:block md:h-auto md:max-h-none md:max-w-xs md:rounded-b-lg ${confirmLeave ? '' : 'h-[70vh]'}`}
         onClick={e => e.stopPropagation()}
       >
+        {header && <div className="px-2 pt-2">{header}</div>}
         <div className="border-b border-slate-line px-3 py-2.5">
           {/* Explicit close as well as the backdrop and Escape: on a phone
               the backdrop either side of a max-w-xs card is a thin strip,
               and there is nothing on screen that says tapping it does
               anything. */}
+          {!header && (
           <div className="mb-1.5 flex items-center justify-between gap-2">
             {onBack && (
               <button type="button" onClick={onBack} className="-ml-1 flex min-h-[32px] items-center gap-0.5 text-xs font-semibold text-accent hover:underline">
@@ -95,6 +102,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
               <X className="h-4 w-4" />
             </button>
           </div>
+          )}
           {!confirmLeave && <ClearableInput
             autoFocus={wide}
             value={search}
@@ -119,7 +127,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
                 <button
                   type="button"
                   className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0"
-                  onClick={() => onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname })}
+                  onClick={() => onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname }, { confirmed: true })}
                 >
                   Add to roster
                 </button>
@@ -176,21 +184,17 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
             </button>
           ))}
         </div>
-        {onNewLocum && (
-          <div className="border-t border-slate-line px-3 py-2">
-            <button
-              onClick={onNewLocum}
-              className="w-full rounded py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent-light active:bg-accent-light"
-            >
-              + New locum
-            </button>
-          </div>
-        )}
-        {cancelLabel && (
-          <div className="border-t border-slate-line px-3 py-2">
-            <button type="button" onClick={onBack || onClose} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-0">
-              {cancelLabel}
-            </button>
+        {(onNewLocum || cancelLabel) && (
+          // Padded to match ActionSheet (its p-2, with the safe-area strip
+          // below), so the buttons sit where the shift menu's own do when
+          // one sheet replaces the other.
+          <div className="px-2 pb-2">
+            <SheetFooter
+              actionLabel={onNewLocum ? '+ New locum' : null}
+              onAction={onNewLocum}
+              backLabel={cancelLabel || 'Cancel'}
+              onBack={onBack || onClose}
+            />
           </div>
         )}
         {onRemove && (
@@ -204,7 +208,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
           </div>
         )}
         </>}
-        <div className="flex-shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden" />
+        <div className="flex-shrink-0 pb-[max(env(safe-area-inset-bottom),8px)] md:pb-0" />
       </div>
     </div>
   )

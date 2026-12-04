@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import DoctorDropdown from './DoctorDropdown'
+import ShiftMenuHeader from './ShiftMenuHeader'
+import SheetFooter from './SheetFooter'
 import NewLocumModal from './NewLocumModal'
 import SelectMenu from './SelectMenu'
 import DateFieldButton from './DateFieldButton'
@@ -153,17 +155,22 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
         aria-modal="true"
         aria-label="Replace or open shift"
         onSubmit={handleSave}
-        className="card max-h-[85vh] w-full max-w-sm space-y-4 overflow-y-auto rounded-b-none p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-b-lg sm:pb-5"
+        className="card flex max-h-[85vh] w-full max-w-sm flex-col rounded-b-none border-edge p-2 sm:rounded-b-lg"
         onClick={e => e.stopPropagation()}
       >
-        <div>
-          <p className="text-sm font-medium text-ink">
-            {doctorName} · {shortDate(vacancy.date)} · {labelForShiftCode(vacancy.shiftCode)}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            This roster is published. Say why {doctor ? doctor.name : 'this doctor'} is coming off the shift and what happens to it.
-          </p>
-        </div>
+        {/* The shift menu's own header and footer, so this reads as the
+            next step of that menu: who and the action at the top, Save and
+            Cancel pinned at the foot while the form scrolls between. */}
+        <ShiftMenuHeader
+          who={{ kind: 'doctor', text: doctorName, color: doctor?.color_code }}
+          action="Mark absent"
+          sub={`${shortDate(vacancy.date)} · ${labelForShiftCode(vacancy.shiftCode)}`}
+          onClose={saving ? () => {} : onClose}
+        />
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3">
+        <p className="text-xs text-ink-muted">
+          This roster is published. Say why {doctor ? doctor.name : 'this doctor'} is coming off the shift and what happens to it.
+        </p>
 
         <div>
           <label htmlFor="vacancy-reason" className="label-text">Reason</label>
@@ -247,11 +254,9 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
 
         {error && <p className="text-xs text-flagRed" role="alert">{error}</p>}
 
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary flex-1">Cancel</button>
-          <button type="submit" disabled={saving || !canSave} className="btn-primary flex-1">
-            {saving ? 'Saving…' : 'Save'}
-          </button>
+        </div>
+        <div className="pb-[max(env(safe-area-inset-bottom),8px)] sm:pb-0">
+          <SheetFooter actionLabel={saving ? 'Saving…' : 'Save'} actionType="submit" actionDisabled={saving || !canSave} backLabel="Cancel" onBack={onClose} backDisabled={saving} />
         </div>
       </form>
     </div>

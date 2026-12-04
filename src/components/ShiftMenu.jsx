@@ -1,4 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import SheetFooter from './SheetFooter'
+import DayStrip from './DayStrip'
+import { dayList } from '../lib/dayList'
 import { ChevronRight, CircleHelp, X } from 'lucide-react'
 import { useSwatch } from '../lib/useSwatch'
 import InfoPopover from './InfoPopover'
@@ -91,22 +94,22 @@ function Options({ groups, onContinue, onClose, closeLabel = 'Cancel' }) {
           </Group>
         ))}
       </div>
-      <div className="flex flex-nowrap gap-2 border-t border-slate-line px-3 pb-1 pt-3">
-        <button type="submit" disabled={!chosen} className={`${chosen?.danger ? 'btn-danger' : 'btn-primary'} min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0`}>Continue</button>
-        <button type="button" onClick={onClose} className="btn-secondary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">{closeLabel}</button>
-      </div>
+      <SheetFooter actionLabel="Continue" actionType="submit" actionDisabled={!chosen} actionVariant={chosen?.danger ? 'danger' : 'primary'} backLabel={closeLabel} onBack={onClose} />
     </form>
   )
 }
 
-function Confirm({ question, confirmLabel, onConfirm, onBack }) {
+// The last step of every action: one sentence saying what is about to
+// happen (who, which shift), then Yes and Back. Back returns to the step
+// before, with its choices as they were.
+function Confirm({ question, note = null, confirmLabel, danger = false, onConfirm, onBack }) {
   return (
-    <div className="space-y-3 p-3">
-      <p className="text-sm text-ink">{question}</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={onConfirm} className="btn-danger min-h-[44px] flex-1 text-sm md:min-h-0">{confirmLabel}</button>
-        <button type="button" onClick={onBack} className="btn-secondary min-h-[44px] flex-1 text-sm md:min-h-0">Back</button>
+    <div data-testid="shift-menu-confirm">
+      <div className="space-y-1.5 p-3">
+        <p className="text-sm text-ink">{question}</p>
+        {note && <p className="text-xs text-ink-muted">{note}</p>}
       </div>
+      <SheetFooter actionLabel={confirmLabel} actionVariant={danger ? 'danger' : 'primary'} onAction={onConfirm} onBack={onBack} />
     </div>
   )
 }
@@ -129,15 +132,14 @@ function MoveCoverForm({ entry, shiftCode, who, shiftsForDate, onSave, onBack })
     .filter(o => !(date === entry.date && o.code === shiftCode))
     .map(o => ({ value: o.code, label: o.label }))
   return (
-    <div className="space-y-3 p-3" data-testid="move-cover-form">
+    <div data-testid="move-cover-form">
+    <div className="space-y-3 p-3">
       <p className="text-sm text-ink">Move {who} to:</p>
       <DateFieldButton id="move-cover-date" label="Day" fullWidth value={date} onChange={v => { if (v) { setDate(v); setCode('') } }} />
       <SelectMenu id="move-cover-shift" value={code} onChange={setCode} options={options} placeholder="Choose a shift…" />
       <p className="text-xs text-ink-muted">This shift reopens as [ ], with the absent doctor still struck through.</p>
-      <div className="flex flex-nowrap gap-2">
-        <button type="button" disabled={!code} onClick={() => onSave({ date, code })} className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Move</button>
-        <button type="button" onClick={onBack} className="btn-secondary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Back</button>
-      </div>
+    </div>
+      <SheetFooter actionLabel="Move" actionDisabled={!code} onAction={() => onSave({ date, code })} onBack={onBack} />
     </div>
   )
 }
@@ -147,52 +149,18 @@ function MoveCoverForm({ entry, shiftCode, who, shiftsForDate, onSave, onBack })
 // on it, and what becomes of the slot left behind. `occupants(date, code)`
 // names who is on a shift; `warnings(date, code)` the rule checks
 // (rest after a night, leave), shown as notes, never blocking.
-function dayList(from, to) {
-  const out = []
-  const d = new Date(`${from}T00:00:00`)
-  const end = new Date(`${to}T00:00:00`)
-  while (d <= end) {
-    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
-    d.setDate(d.getDate() + 1)
-  }
-  return out
-}
-const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 function MoveForm({ entry, shiftCode, who, monthStart, monthEnd, shiftsForDate, occupants, warnings, onSave, onBack }) {
   const [date, setDate] = useState(entry.date)
   const [code, setCode] = useState('')
   const [leave, setLeave] = useState('close')
-  const stripRef = useRef(null)
   const days = monthStart && monthEnd ? dayList(monthStart, monthEnd) : [entry.date]
   const shifts = shiftsForDate(date).filter(o => !(date === entry.date && o.code === shiftCode))
   const notes = code ? warnings(date, code) : []
   return (
-    <div className="space-y-2 p-3" data-testid="move-form">
+    <div data-testid="move-form">
+    <div className="space-y-2 p-3">
       <p className="text-xs font-semibold text-ink-muted">Day</p>
-      <div ref={stripRef} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Day">
-        {days.map(d => {
-          const dt = new Date(`${d}T00:00:00`)
-          const on = d === date
-          const weekend = dt.getDay() === 0 || dt.getDay() === 6
-          return (
-            <button
-              key={d}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={shortDate(d)}
-              ref={el => { if (el && d === entry.date && !stripRef.current?.dataset.scrolled) { el.scrollIntoView?.({ inline: 'center', block: 'nearest' }); if (stripRef.current) stripRef.current.dataset.scrolled = '1' } }}
-              onClick={() => { setDate(d); setCode('') }}
-              className={`flex w-12 flex-shrink-0 flex-col items-center rounded-lg border py-1 text-[10px] ${
-                on ? 'border-accent bg-accent text-on-fill' : `border-slate-line ${weekend ? 'bg-accent-tint' : 'bg-canvas-raised'} text-ink-muted`
-              }`}
-            >
-              {WEEKDAY[dt.getDay()]}
-              <span className={`text-sm font-semibold ${on ? 'text-on-fill' : 'text-ink'}`}>{dt.getDate()}</span>
-            </button>
-          )
-        })}
-      </div>
+      <DayStrip days={days} value={date} scrollTo={entry.date} onChange={d => { setDate(d); setCode('') }} />
       <p className="pt-1 text-xs font-semibold text-ink-muted">Shift on {shortDate(date)}</p>
       <div className="overflow-hidden rounded-lg border border-slate-line" role="radiogroup" aria-label="Shift">
         {shifts.length === 0 && <p className="px-3 py-2 text-sm text-ink-muted">No other shift that day.</p>}
@@ -219,10 +187,8 @@ function MoveForm({ entry, shiftCode, who, monthStart, monthEnd, shiftsForDate, 
           </label>
         ))}
       </div>
-      <div className="flex flex-nowrap gap-2 pt-1">
-        <button type="button" disabled={!code} onClick={() => onSave({ date, code, leave })} className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">{leave === 'fill' ? 'Next' : 'Move'}</button>
-        <button type="button" onClick={onBack} className="btn-secondary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Back</button>
-      </div>
+    </div>
+      <SheetFooter actionLabel={leave === 'fill' ? 'Next' : 'Move'} actionDisabled={!code} onAction={() => onSave({ date, code, leave })} onBack={onBack} />
     </div>
   )
 }
@@ -249,10 +215,10 @@ function ReasonForm({ entry, name, activeLeave, onSave, onBack }) {
   const canSave = Boolean(reason) && (reason !== 'other' || note.trim().length > 0)
   return (
     <form
-      className="space-y-3 p-3"
       data-testid="reason-form"
       onSubmit={e => { e.preventDefault(); if (canSave) onSave({ reason, leaveType, note, cancelLeave: !toLeave && cancelLeave }) }}
     >
+      <div className="space-y-3 p-3">
       <fieldset>
         <legend className="mb-1 text-sm text-ink">Why is {name} off this shift?</legend>
         {REASON_CHOICES.map(c => (
@@ -281,10 +247,8 @@ function ReasonForm({ entry, name, activeLeave, onSave, onBack }) {
           <span>Also cancel {possessive(name)} {(LEAVE_TYPE_LABELS[activeLeave.leave_type] || 'leave').toLowerCase()}</span>
         </label>
       )}
-      <div className="flex flex-nowrap gap-2">
-        <button type="submit" disabled={!canSave} className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Save</button>
-        <button type="button" onClick={onBack} className="btn-secondary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Back</button>
       </div>
+      <SheetFooter actionLabel="Save" actionType="submit" actionDisabled={!canSave} onBack={onBack} />
     </form>
   )
 }
@@ -298,7 +262,7 @@ const WHO_STYLE = {
   open: 'rounded border border-dashed border-flagRed bg-canvas-raised text-flagRed',
   add: 'rounded border border-dashed border-accent/70 bg-canvas-raised text-accent-dark',
 }
-function MenuHeader({ who, sub, onClose }) {
+function MenuHeader({ who, action = null, sub, onClose }) {
   const swatch = useSwatch()
   return (
     <div className="grid flex-shrink-0 gap-1.5 border-b border-slate-line px-3 pb-2.5 pt-2" data-testid="shift-menu-header">
@@ -306,12 +270,15 @@ function MenuHeader({ who, sub, onClose }) {
           other; the date and shift sit under them. */}
       <div className="flex min-w-0 items-center justify-between gap-2">
         <span
-          className={`inline-flex min-w-0 items-center px-2 py-0.5 text-[15px] font-semibold ${WHO_STYLE[who.kind]}`}
+          className={`inline-flex min-w-0 flex-shrink-0 max-w-[60%] items-center px-2 py-0.5 text-[15px] font-semibold ${WHO_STYLE[who.kind]}`}
           style={who.kind === 'doctor' && who.color ? { borderLeftColor: swatch.stroke(who.color) } : undefined}
           data-testid="shift-menu-who"
         >
           <span className="truncate">{who.text}</span>
         </span>
+        {/* What is being done to them, on every step after the first menu,
+            so the action stays in view while its choices are made. */}
+        {action && <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-accent-dark" data-testid="shift-menu-action">{action}</span>}
         <button type="button" onClick={onClose} aria-label="Close" className="btn-close -my-1 -mr-1 h-8 w-8 flex-shrink-0 text-ink-muted">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -412,6 +379,9 @@ export default function ShiftMenu({
   // Move → "Fill it with someone": the chosen day and shift, while the
   // picker for the slot left behind is open.
   const [moveTarget, setMoveTarget] = useState(null)
+  // The action waiting on its "Yes": { question, note, confirmLabel, danger,
+  // action, run }. Every write goes through it (see ask below).
+  const [pending, setPending] = useState(null)
 
   const vacatedName = entry?.vacated_profile_id ? nameOf(entry.vacated_profile_id) : null
   const holder = entry?.profile_id && !entry.is_locum ? nameOf(entry.profile_id) : null
@@ -439,9 +409,38 @@ export default function ShiftMenu({
 
   const close = () => onClose()
 
+  // Every action ends on one confirm step: a sentence naming who and which
+  // shift, then Yes / Back. `run` is the write; it happens on Yes only.
+  const shiftText = `${shortDate(date)} ${labelForShiftCode(shiftCode)}`
+  const shiftTextOf = (d, c) => `${shortDate(d)} ${labelForShiftCode(c)}`
+  const ask = (question, confirmLabel, run, { note = null, danger = false, action = null } = {}) =>
+    setPending({ question, confirmLabel, run, note, danger, action })
+  const coverName = cover => (cover.kind === 'doctor' ? nameOf(cover.id) || 'this doctor' : cover.name || 'this locum')
+  const SLOT_NOTES = {
+    close: 'The slot left behind is closed; the shift runs one short.',
+    advertise: 'The slot left behind opens as [ ] and is advertised to locums.',
+    open: 'The slot left behind opens as [ ], to fill later.',
+  }
+  // The action named beside the name in the header, on every step after
+  // the first menu.
+  const pickAction = kind === 'locum' && !covered ? 'Change cover' : holder || locumName ? 'Replace with' : 'Add'
+  const stepAction = {
+    move: 'Move to', 'move-fill': 'Move to', 'move-cover': 'Move to', swap: 'Swap with',
+    pick: pickAction, 'pick-cover': 'Replace with', replace: 'Replace with',
+    remove: 'Remove from', 'remove-cover': 'Remove from', 'confirm-remove': 'Remove from', 'confirm-slot': 'Remove from',
+    times: 'Adjust times', reason: 'Change reason', leave: 'Put back',
+  }[step] || null
+  const action = pending?.action || stepAction
+  const header = <MenuHeader who={who} action={action} sub={sub} onClose={close} />
+  const fromPicker = step === 'pick' || step === 'pick-cover' || step === 'move-fill'
+
   // Move → fill: who takes the slot the doctor leaves.
-  if (step === 'move-fill' && moveTarget) {
-    const done = cover => { onMove(entry, { ...moveTarget, leave: 'fill', cover }); close() }
+  if (!pending && step === 'move-fill' && moveTarget) {
+    const done = cover => ask(
+      `Move ${holder} from ${shiftText} to ${shiftTextOf(moveTarget.date, moveTarget.code)}?`, 'Yes, move',
+      () => onMove(entry, { ...moveTarget, leave: 'fill', cover }),
+      { note: `${coverName(cover)} takes the slot left behind.` },
+    )
     return (
       <DoctorDropdown
         profiles={profiles.filter(p => p.id !== entry.profile_id)}
@@ -456,7 +455,8 @@ export default function ShiftMenu({
         onNewLocum={null}
         onRemove={null}
         onBack={() => setStep('move')}
-        cancelLabel="Cancel"
+        cancelLabel="Back"
+        header={header}
         onClose={close}
         date={date}
         shiftCode={labelForShiftCode(shiftCode)}
@@ -465,22 +465,26 @@ export default function ShiftMenu({
   }
 
   // The picker inside Replace / Fill: the existing list, with no remove.
-  if (step === 'pick' || step === 'pick-cover') {
+  if (!pending && (step === 'pick' || step === 'pick-cover')) {
     const mode = step === 'pick-cover' ? 'replace' : null
-    const handleDoctor = id => {
-      const cover = { kind: 'doctor', id }
-      if (mode) onAddCover(entry, 'replace', cover); else onAssign(cover, entry)
-      close()
-    }
+    const apply = cover => { if (mode) onAddCover(entry, 'replace', cover); else onAssign(cover, entry) }
     const handleCover = cover => {
-      if (mode) onAddCover(entry, 'replace', cover); else onAssign(cover, entry)
-      close()
+      const n = coverName(cover)
+      const off = mode ? null : holder || locumName
+      ask(
+        mode ? `Add ${n} to ${shiftText}, covering ${vacatedName}?`
+          : off ? `Replace ${off} with ${n} on ${shiftText}?`
+          : `Add ${n} to ${shiftText}?`,
+        off ? 'Yes, replace' : 'Yes, add',
+        () => apply(cover),
+      )
     }
+    const handleDoctor = id => handleCover({ kind: 'doctor', id })
     if (addingLocum) {
       return (
         <NewLocumModal
           adminId={adminId}
-          onDone={cover => handleCover(cover)}
+          onDone={cover => { apply(cover); close() }}
           onClose={() => setAddingLocum(false)}
         />
       )
@@ -499,7 +503,8 @@ export default function ShiftMenu({
         onNewLocum={() => { if (onNewLocum) { onNewLocum(entry, mode); close() } else setAddingLocum(true) }}
         onRemove={null}
         onBack={() => setStep(null)}
-        cancelLabel={holder ? `Cancel — keep ${holder}` : locumName ? `Cancel — keep ${locumName}` : 'Cancel'}
+        cancelLabel="Back"
+        header={header}
         onClose={close}
         date={date}
         shiftCode={labelForShiftCode(shiftCode)}
@@ -515,7 +520,8 @@ export default function ShiftMenu({
         question={kind === 'locum' && entry.vacated_profile_id
           ? `Remove ${locumName} from this shift? The slot opens again as [ ] and ${vacatedName} stays struck through.`
           : `Remove ${name} from ${shortDate(date)} ${labelForShiftCode(shiftCode)}?`}
-        confirmLabel={`Remove ${holder || locumName || 'slot'}`}
+        confirmLabel="Yes, remove"
+        danger
         onConfirm={() => { (kind === 'locum' ? onRemoveLocum : onRemoveEntry)(entry); close() }}
         onBack={() => setStep(null)}
       />
@@ -524,7 +530,8 @@ export default function ShiftMenu({
     body = (
       <Confirm
         question={`Remove the locum slot? ${vacatedName} stays struck through and the shift runs short.${hasOpenAdvert ? ' The advert is stopped.' : ''}`}
-        confirmLabel="Remove the locum slot"
+        confirmLabel="Yes, remove"
+        danger
         onConfirm={() => { onRemoveSlot(entry); close() }}
         onBack={() => setStep(null)}
       />
@@ -568,9 +575,15 @@ export default function ShiftMenu({
           if (chosen.value === 'put-back-over') {
             const linked = describeLinkedLeave({ entry, leaveByProfile })
             if (cancelLeaveRequest && linked?.multiDay) { setPutBackOver(true); setStep('leave'); return }
-            onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest), overCover: true }); close(); return
+            ask(`Put ${vacatedName} back on ${shiftText}?`, 'Yes, put back',
+              () => onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest), overCover: true }),
+              { note: `${covering} comes off the shift.`, action: 'Put back' })
+            return
           }
-          onRemoveCover(entry, chosen.value); close()
+          ask(`Remove ${covering} from ${shiftText}?`, 'Yes, remove', () => onRemoveCover(entry, chosen.value), {
+            danger: true,
+            note: { advertise: 'The slot reopens as [ ] and is advertised to locums.', open: 'The slot reopens as [ ], to fill later.', close: `The shift runs short; ${vacatedName} stays struck through.` }[chosen.value],
+          })
         }}
       />
     )
@@ -588,7 +601,8 @@ export default function ShiftMenu({
         onBack={() => setStep(null)}
         onSave={({ date: targetDate, code, leave }) => {
           if (leave === 'fill') { setMoveTarget({ date: targetDate, code }); setStep('move-fill'); return }
-          onMove(entry, { date: targetDate, code, leave }); close()
+          ask(`Move ${holder} from ${shiftText} to ${shiftTextOf(targetDate, code)}?`, 'Yes, move',
+            () => onMove(entry, { date: targetDate, code, leave }), { note: SLOT_NOTES[leave] })
         }}
       />
     )
@@ -602,11 +616,13 @@ export default function ShiftMenu({
         ] }]}
         closeLabel="Back"
         onClose={() => setStep(null)}
-        onContinue={chosen => { onRemoveFromShift(entry, chosen.value); close() }}
+        onContinue={chosen => ask(`Remove ${holder} from ${shiftText}?`, 'Yes, remove',
+          () => onRemoveFromShift(entry, chosen.value), { danger: true, note: SLOT_NOTES[chosen.value] })}
       />
     )
   } else if (step === 'move-cover') {
-    body = <MoveCoverForm entry={entry} shiftCode={shiftCode} who={coverLabel} shiftsForDate={shiftsForDate} onBack={() => setStep(null)} onSave={target => { onMoveCover(entry, target); close() }} />
+    body = <MoveCoverForm entry={entry} shiftCode={shiftCode} who={coverLabel} shiftsForDate={shiftsForDate} onBack={() => setStep(null)} onSave={target => ask(`Move ${coverLabel} from ${shiftText} to ${shiftTextOf(target.date, target.code)}?`, 'Yes, move',
+      () => onMoveCover(entry, target), { note: 'This slot reopens as [ ].' })} />
   } else if (step === 'reason') {
     body = (
       <ReasonForm
@@ -614,7 +630,9 @@ export default function ShiftMenu({
         name={vacatedName}
         activeLeave={cancelLeaveRequest}
         onBack={() => setStep(null)}
-        onSave={opts => { onChangeReason(entry, opts); close() }}
+        onSave={opts => ask(
+          `Change why ${vacatedName} is off ${shiftText} to ${(REASON_CHOICES.find(c => c.value === opts.reason)?.label || 'another reason').toLowerCase()}?`,
+          'Yes, save', () => onChangeReason(entry, opts))}
       />
     )
   } else if (step === 'swap') {
@@ -628,7 +646,9 @@ export default function ShiftMenu({
         isOnLeave={isOnLeave}
         monthStart={monthStart}
         monthEnd={monthEnd}
-        onConfirm={(other, otherCode) => { onSwap(entry, other, otherCode); close() }}
+        onConfirm={(other, otherCode) => ask(
+          `Swap ${holder} (${shiftText}) with ${nameOf(other.profile_id) || 'this doctor'} (${shiftTextOf(other.date, otherCode)})?`,
+          'Yes, swap', () => onSwap(entry, other, otherCode))}
         onBack={() => setStep(null)}
       />
     )
@@ -638,7 +658,11 @@ export default function ShiftMenu({
         entry={entry}
         shiftType={shiftType}
         holder={holder || (locumName ? `${locumName} (locum)` : 'they')}
-        onSave={({ start, end }) => { onChangeTimes(entry, { start, end }); close() }}
+        onSave={({ start, end }) => {
+          const whoTimes = holder || locumName || 'this shift'
+          ask(start && end ? `Change ${possessive(whoTimes)} times on ${shiftText} to ${start}–${end}?` : `Return ${whoTimes} to the standard times on ${shiftText}?`,
+            'Yes, save', () => onChangeTimes(entry, { start, end }))
+        }}
         onBack={() => setStep(null)}
       />
     )
@@ -805,17 +829,20 @@ export default function ShiftMenu({
         case 'late': onLateArrival(entry); close(); break
         case 'cancel-leave': onCancelLeave(cancelLeaveRequest); close(); break
         case 'change-leave': onChangeLeaveDates(cancelLeaveRequest); close(); break
-        case 'work-as-locum': onWorkAsLocum(entry); close(); break
-        case 'advertise': onAdvertise(entry); close(); break
-        case 'unadvertise': onUnadvertise(entry); close(); break
-        case 'add-advertise': if (kind === 'add') onOpenSlot('advertise'); else onAddCover(entry, 'advertise'); close(); break
-        case 'add-open': if (kind === 'add') onOpenSlot('open'); else onAddCover(entry, 'open'); close(); break
+        case 'work-as-locum': ask(`Keep ${possessive(holder)} leave and show ${shiftText} as a locum shift?`, 'Yes, save', () => onWorkAsLocum(entry), { action: 'Locum shift' }); break
+        case 'advertise': ask(`Advertise the open slot on ${shiftText} to locums?`, 'Yes, advertise', () => onAdvertise(entry), { action: 'Advertise' }); break
+        case 'unadvertise': ask(`Stop advertising the open slot on ${shiftText}?`, 'Yes, stop', () => onUnadvertise(entry), { action: 'Stop advertising', note: 'The slot stays open.' }); break
+        case 'add-advertise': ask(`Open a slot on ${shiftText} and advertise it to locums?`, 'Yes, advertise', () => { if (kind === 'add') onOpenSlot('advertise'); else onAddCover(entry, 'advertise') }, { action: 'Advertise' }); break
+        case 'add-open': ask(`Open a slot on ${shiftText} without advertising it?`, 'Yes, open', () => { if (kind === 'add') onOpenSlot('open'); else onAddCover(entry, 'open') }, { action: 'Open slot' }); break
         case 'put-back':
           // A one-day leave goes with the put-back; a longer one asks.
           // Only leave still active is cancelled (one already cancelled,
           // in Team Leave say, is left alone).
           if (cancelLeaveRequest && linkedLeave?.multiDay) { setPutBackOver(false); setStep('leave') }
-          else { onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest) }); close() }
+          else {
+            ask(`Put ${vacatedName} back on ${shiftText}?`, 'Yes, put back', () => onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest) }),
+              { action: 'Put back', note: cancelLeaveRequest ? 'Their leave for that day is cancelled too.' : null })
+          }
           break
         default: break
       }
@@ -841,9 +868,7 @@ export default function ShiftMenu({
               </button>
             ))}
           </div>
-          <div className="border-t border-slate-line p-2">
-            <button type="button" onClick={close} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-0">Cancel</button>
-          </div>
+          <SheetFooter backLabel="Cancel" onBack={close} />
         </div>
       )
     } else if (openSection) {
@@ -853,7 +878,23 @@ export default function ShiftMenu({
     }
   }
 
-  const header = <MenuHeader who={who} sub={sub} onClose={close} />
+  // The step stays mounted (hidden) under the confirm, so Back finds its
+  // choices as they were.
+  body = (
+    <>
+      {!(pending && fromPicker) && <div hidden={Boolean(pending)}>{body}</div>}
+      {pending && (
+        <Confirm
+          question={pending.question}
+          note={pending.note}
+          confirmLabel={pending.confirmLabel}
+          danger={pending.danger}
+          onConfirm={() => { const { run } = pending; setPending(null); run(); close() }}
+          onBack={() => setPending(null)}
+        />
+      )}
+    </>
+  )
   if (wide) {
     return <AnchoredPanel anchorRect={anchorRect} title={title} header={header} onClose={close}>{body}</AnchoredPanel>
   }

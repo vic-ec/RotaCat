@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
-import DateFieldButton from './DateFieldButton'
+import DayStrip from './DayStrip'
+import { dayList } from '../lib/dayList'
+import SheetFooter from './SheetFooter'
 import { swapProblem } from '../lib/rosterEdits'
 import { labelForShiftCode } from '../lib/shiftLabels'
 import { shortDate } from '../lib/reviewLog'
 
 // "Swap with another doctor" inside the shift menu: pick the shift the
 // doctor exchanges theirs with — on the same day by default, or any other
-// day of the month. Shifts that can't be swapped stay in the list, greyed,
+// day of the month (the same day strip as Move). Shifts that can't be swapped stay in the list, greyed,
 // with the reason (another shift that day, leave), so the admin sees why
 // rather than wondering where a name went.
 const SHIFT_ORDER = ['08', '12', '13', '15', '20', '22']
@@ -27,20 +29,14 @@ export default function SwapPicker({ entry, shiftCode, entries, shiftCodeOf, nam
   [entries, date, entry, shiftCodeOf, nameOf, isOnLeave])
   const chosen = options.find(o => o.e.id === chosenId && !o.problem)
 
+  const days = monthStart && monthEnd ? dayList(monthStart, monthEnd) : [entry.date]
+
   return (
-    <div className="space-y-3 p-3" data-testid="swap-picker">
-      <p className="text-sm text-ink">
-        Swap {holder}&apos;s {shortDate(entry.date)} {labelForShiftCode(shiftCode)} with:
-      </p>
-      <DateFieldButton
-        id="swap-date"
-        label="Day"
-        fullWidth
-        min={monthStart}
-        max={monthEnd}
-        value={date}
-        onChange={v => { if (v) { setDate(v); setChosenId('') } }}
-      />
+    <div data-testid="swap-picker">
+    <div className="space-y-2 p-3">
+      <p className="text-xs font-semibold text-ink-muted">Day</p>
+      <DayStrip days={days} value={date} scrollTo={entry.date} onChange={d => { setDate(d); setChosenId('') }} />
+      <p className="pt-1 text-xs font-semibold text-ink-muted">Swap with, on {shortDate(date)}</p>
       <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-slate-line" role="radiogroup" aria-label="Shift to swap with">
         {options.length === 0 && <p className="p-3 text-sm text-ink-muted">No other doctors on {shortDate(date)}.</p>}
         {options.map(({ e, code, problem }) => (
@@ -69,10 +65,8 @@ export default function SwapPicker({ entry, shiftCode, entries, shiftCodeOf, nam
           {nameOf(chosen.e.profile_id)} works {shortDate(entry.date)} {labelForShiftCode(shiftCode)}; {holder} works {shortDate(chosen.e.date)} {labelForShiftCode(chosen.code)}.
         </p>
       )}
-      <div className="flex flex-nowrap gap-2">
-        <button type="button" onClick={onBack} className="btn-secondary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Back</button>
-        <button type="button" disabled={!chosen} onClick={() => onConfirm(chosen.e, chosen.code)} className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Swap shifts</button>
-      </div>
+    </div>
+      <SheetFooter actionLabel="Swap" actionDisabled={!chosen} onAction={() => onConfirm(chosen.e, chosen.code)} onBack={onBack} />
     </div>
   )
 }

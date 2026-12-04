@@ -31,11 +31,11 @@ export default function ShiftTimesForm({ entry, shiftType, holder, onSave, onBac
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
         <label className="block min-w-0">
           <span className="label-text">Start</span>
-          <input id="shift-times-start" type="time" step="900" value={start} onChange={e => setStart(e.target.value)} className="input-field block w-full min-w-0 max-w-full appearance-none" />
+          <input id="shift-times-start" type="time" step="900" value={start} onChange={e => setStart(e.target.value)} className="input-field time-field block min-h-[2.25rem] w-full min-w-0 max-w-full appearance-none" />
         </label>
         <label className="block min-w-0">
           <span className="label-text">End</span>
-          <input id="shift-times-end" type="time" step="900" value={end} onChange={e => setEnd(e.target.value)} className="input-field block w-full min-w-0 max-w-full appearance-none" />
+          <input id="shift-times-end" type="time" step="900" value={end} onChange={e => setEnd(e.target.value)} className="input-field time-field block min-h-[2.25rem] w-full min-w-0 max-w-full appearance-none" />
         </label>
       </div>
       <p className="text-xs text-ink-muted">24-hour time (HH:MM); tapping a box opens the time picker. An end before the start means the next morning. Hours pages count the adjusted length; the shift stays in its column.</p>

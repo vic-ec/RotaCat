@@ -463,6 +463,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
     const menu = screen.getByRole('dialog', { name: /Alice Anderson — no cover/ })
     await user.click(within(menu).getByRole('radio', { name: /Open slot, don't advertise/ }))
     await user.click(within(menu).getByRole('button', { name: 'Continue' }))
+    await user.click(within(menu).getByRole('button', { name: 'Yes, open' }))
     expect(mockEdits.addCover).toHaveBeenCalledWith(expect.objectContaining({ entry: expect.objectContaining({ id: 'nc1' }), mode: 'open', adminId: 'admin-1' }))
     const toast = await screen.findByTestId('undo-toast')
     expect(toast).toHaveTextContent('Saved. Locum slot opened')
@@ -478,6 +479,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
     await user.click(within(row).getByTestId('no-cover'))
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, open' }))
     await user.click(within(await screen.findByTestId('undo-toast')).getByRole('button', { name: 'Undo' }))
     expect(mockUndo.undoRosterBatch).toHaveBeenCalledWith({ batchId: 'b1', changedBy: 'admin-1' })
     await waitFor(() => expect(screen.queryByTestId('undo-toast')).not.toBeInTheDocument())
@@ -486,6 +488,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
     await user.click(within(rowFor('2026-08-18')).getByTestId('no-cover'))
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, open' }))
     await user.click(within(await screen.findByTestId('undo-toast')).getByRole('button', { name: 'Undo' }))
     expect(await screen.findByText('This shift has changed since. Open History to review.')).toBeInTheDocument()
   })
@@ -499,6 +502,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
     await user.click(within(row).getByTestId('no-cover'))
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, open' }))
     await screen.findByTestId('undo-toast')
     mockAuth = { ...mockAuth, user: { id: 'admin-2' } }
     view.rerender(
@@ -520,6 +524,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
     await user.click(within(row).getByTestId('no-cover'))
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, open' }))
     expect(await screen.findByText(/could not be written to History \(permission denied\)/)).toBeInTheDocument()
   })
 

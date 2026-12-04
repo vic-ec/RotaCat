@@ -110,7 +110,7 @@ export default function LateArrivalModal({ option: fixedOption = null, profileId
   }))
 
   return (
-    <Modal title={record ? 'Late arrival' : 'Log late arrival'} onClose={onClose} centered>
+    <Modal title={record ? 'Late arrival' : 'Log late arrival'} onClose={onClose}>
       <form onSubmit={save} className="space-y-4" data-testid="late-arrival-form">
         {mode === 'date' && (
           <div>

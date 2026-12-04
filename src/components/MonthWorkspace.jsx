@@ -212,7 +212,10 @@ export default function MonthWorkspace({
           the way back — it also puts the back link in the same place on a
           phone as on a desktop. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="order-1 lg:order-none lg:col-span-2">
+        {/* Desktop only: on a phone the way back is the arrow in the
+            panel's top row (PlannerRequestPanel's onBack), and this
+            toolbar had nothing else to show there. */}
+        <div className="hidden lg:col-span-2 lg:block">
           <PlannerToolbar
             onBack={onBack}
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search name…', desktopOnly: true }}
@@ -234,6 +237,7 @@ export default function MonthWorkspace({
         <div className={`order-2 lg:order-none ${PANEL_RAIL}`}>
           <YourLeaveCard
             legend={legendSheet}
+            onBack={onBack}
             profile={profile}
             year={year}
             month={month}
@@ -312,7 +316,7 @@ function CapacityKey() {
 // — a note below makes that explicit whenever an override is active, and it
 // resets on every month change so a stale "previewing OT" state can't
 // silently follow the viewer around.
-function YourLeaveCard({ legend = null, profile, year, month, onMonthChange, maxByColumnKey, maxFullTime, countByColumnPerDate, rotationsByDoctorId, monthBuckets, isAdmin, onRequestLeave }) {
+function YourLeaveCard({ legend = null, onBack, profile, year, month, onMonthChange, maxByColumnKey, maxFullTime, countByColumnPerDate, rotationsByDoctorId, monthBuckets, isAdmin, onRequestLeave }) {
   const monthStartDate = `${year}-${String(month).padStart(2, '0')}-01`
   const myColumnKey = resolveLeaveCapacityColumn({ category: profile?.category, contractType: profile?.contract_type, profileId: profile?.id, date: monthStartDate, rotationsByDoctorId })
   const myColumnDef = LEAVE_CAPACITY_COLUMNS.find(c => c.key === myColumnKey)
@@ -328,6 +332,7 @@ function YourLeaveCard({ legend = null, profile, year, month, onMonthChange, max
 
   return (
     <PlannerRequestPanel
+      onBack={onBack}
       eyebrow="Annual leave · Month"
       // The legend on the panel's own label row (every planner view).
       aside={legend}

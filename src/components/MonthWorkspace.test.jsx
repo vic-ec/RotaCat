@@ -344,12 +344,12 @@ describe('MonthWorkspace', () => {
 
     // Toolbar first on a phone: "Overview" is the way out of this view, so
     // it sits where it does on a desktop rather than under a whole panel.
-    it('the rail is sticky at 320px on a desktop, and below lg the stack reads toolbar, panel, grid', () => {
+    it('the rail is sticky at 320px on a desktop; below lg the panel leads and the toolbar is hidden', () => {
       renderWorkspace()
       const rail = screen.getByTestId('planner-request-panel').parentElement
       expect(rail).toHaveClass('order-2', 'lg:order-none', 'lg:sticky', 'lg:top-4', 'lg:w-80')
       expect(rail).not.toHaveClass('w-80')
-      expect(screen.getByTestId('planner-toolbar').parentElement).toHaveClass('order-1')
+      expect(screen.getByTestId('planner-toolbar').parentElement).toHaveClass('hidden', 'lg:block')
       expect(screen.getByTestId('planner-calendar-grid').parentElement).toHaveClass('order-3', 'min-w-0')
     })
 
@@ -364,6 +364,9 @@ describe('MonthWorkspace', () => {
 
       await user.click(screen.getByRole('button', { name: 'Overview' }))
       expect(onBack).toHaveBeenCalled()
+      // The phone's way back: the arrow in the panel's top row.
+      await user.click(within(screen.getByTestId('planner-request-panel')).getByRole('button', { name: 'Back to overview' }))
+      expect(onBack).toHaveBeenCalledTimes(2)
     })
   })
 

@@ -212,11 +212,13 @@ describe('WeekendPlannerView', () => {
       expect(stepper).toHaveClass('btn-utility', 'w-full')
       expect(stepper.compareDocumentPosition(scope) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(within(panel).queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
-      // Back link first, then the panel, then the list — the order the
-      // Annual and Special month views keep on a phone.
-      const back = view.getByRole('button', { name: 'Overview' })
-      expect(back.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(back.compareDocumentPosition(view.getByTestId('weekend-mobile-list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // The way back is the arrow in the panel's top row, before the
+      // stepper (the roster toolbar's layout); the counts sit under it.
+      const back = within(panel).getByRole('button', { name: 'Back to overview' })
+      expect(back.compareDocumentPosition(stepper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(view.queryByRole('button', { name: 'Overview' })).not.toBeInTheDocument()
+      expect(within(panel).getByRole('button', { name: 'Legend and how it works' })).toBeInTheDocument()
+      expect(panel.compareDocumentPosition(view.getByTestId('weekend-mobile-list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('mobile: Review log lives inside the FAB\'s More actions sheet, and still opens the review log', async () => {

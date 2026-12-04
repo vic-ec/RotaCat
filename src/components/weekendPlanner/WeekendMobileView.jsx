@@ -1,4 +1,4 @@
-import { Filter, ClipboardPaste, ChevronLeft } from 'lucide-react'
+import { Filter, ClipboardPaste } from 'lucide-react'
 import FloatingActionMenu from '../FloatingActionMenu'
 import MonthLegendTrigger from './MonthLegendTrigger'
 import NextWeekendCard from './NextWeekendCard'
@@ -16,15 +16,6 @@ export default function WeekendMobileView({
   // extension point) — different per viewport (mobile: the More actions
   // kebab; desktop: More Actions + the Legend trigger), so this stays a
   // function rather than one shared JSX constant.
-  function renderBackLink() {
-    if (!onBackToYear) return null
-    return (
-      <button type="button" onClick={onBackToYear} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-light hover:text-ink">
-        <ChevronLeft className="h-4 w-4 flex-shrink-0" /> Overview
-      </button>
-    )
-  }
-
   return (
     <div className="lg:hidden" data-testid="weekend-mobile">
       {/* Two layouts only — this one all the way up to `lg`, and the
@@ -36,17 +27,21 @@ export default function WeekendMobileView({
           trigger is information, not an action, so it gets its own
           caption line rather than competing with the link for the
           row. */}
-      {/* Toolbar row, then the panel, then the weekends — the order
-          every planner month view keeps on a phone: the way back out
-          of the month leads, as it does on a desktop, rather than
-          sitting under a full panel. The panel holds the month
-          stepper, Showing and the request action; search and the
-          admin actions are in the FAB. */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-line pb-3">
-        {renderBackLink()}
-        <MonthLegendTrigger counts={monthStatusCounts} triggerClassName="flex items-center gap-2.5 text-xs text-ink-muted hover:text-ink" />
+      {/* The panel leads, straight under the planner tabs. Its top row is
+          the roster toolbar's: the way back, then the month stepper. The
+          coverage counts (which open the Legend) sit under the stepper;
+          Showing and the request action follow; search and the admin
+          actions are in the FAB. */}
+      <div className="mt-3">
+        {renderRequestPanel('weekend-scope-mobile', undefined, {
+          onBack: onBackToYear,
+          belowStepper: (
+            <div className="mt-2 flex justify-center">
+              <MonthLegendTrigger counts={monthStatusCounts} triggerClassName="flex items-center gap-2.5 text-xs text-ink-muted hover:text-ink" />
+            </div>
+          ),
+        })}
       </div>
-      <div className="mt-3">{renderRequestPanel('weekend-scope-mobile')}</div>
       {/* Fixed-positioned, so where it sits in this block is
           immaterial. The Legend trigger deliberately stays out of it
           (see the row above: information, not an action), so

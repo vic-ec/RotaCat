@@ -146,7 +146,10 @@ export default function SpecialMonthWorkspace({
           shouldn't have to scroll past a whole panel to find the way
           back. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="order-1 lg:order-none lg:col-span-2">
+        {/* Desktop only: on a phone the way back is the arrow in the
+            panel's top row (PlannerRequestPanel's onBack), and this
+            toolbar had nothing else to show there. */}
+        <div className="hidden lg:col-span-2 lg:block">
           <PlannerToolbar
             onBack={onBack}
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: 'Search name…', desktopOnly: true }}
@@ -169,6 +172,7 @@ export default function SpecialMonthWorkspace({
 
         <div className={`order-2 lg:order-none ${PANEL_RAIL}`}>
           <PlannerRequestPanel
+            onBack={onBack}
             eyebrow="Special leave · Month"
             // The legend on the panel's own label row (every planner view).
             aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} showMonths={false} />}

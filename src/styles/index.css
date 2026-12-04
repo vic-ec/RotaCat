@@ -1114,6 +1114,10 @@
            focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent;
   }
 
+  /* A time field with its native look off (so it keeps to its column on a
+     phone): iOS centres the value and gives an empty field no height. */
+  .time-field::-webkit-date-and-time-value { text-align: left; min-height: 1.25rem; }
+
   .label-text {
     @apply mb-1.5 block text-sm font-medium text-ink-light;
   }

@@ -113,6 +113,9 @@ export default function LateArrivalModal({ option: fixedOption = null, profileId
     <Modal
       title={record ? 'Late arrival' : 'Log late arrival'}
       onClose={onClose}
+      // The shift menu's width on a phone (it opens from that menu), not
+      // edge to edge.
+      maxWidthClassName="max-w-sm md:max-w-[520px]"
       // Pinned under the form: the action on the left, the way out on the
       // right, one size (as the shift menu's steps).
       footer={confirmDelete ? (
@@ -175,19 +178,21 @@ export default function LateArrivalModal({ option: fixedOption = null, profileId
         )}
 
         {/* minmax(0, …) and min-w-0: a phone's time field has a width of its
-            own and otherwise pushes out of its column, over "Late by". */}
-        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-3">
+            own and otherwise pushes out of its column, over "Late by". With
+            its native look off (appearance-none) an empty one also has no
+            height on iOS, hence the min-height. */}
+        <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2">
           <div className="min-w-0">
             <p className="label-text">Shift start</p>
-            <p className={readOnly} data-testid="late-shift-start">{option ? shiftStartLabel(option.shiftStart) : '—'}</p>
+            <p className={`${readOnly} truncate !px-2`} data-testid="late-shift-start">{option ? shiftStartLabel(option.shiftStart) : '—'}</p>
           </div>
           <div className="min-w-0">
             <label htmlFor="late-arrived" className="label-text">Arrived at</label>
-            <input id="late-arrived" type="time" value={arrivedAt} onChange={e => { setArrivedAt(e.target.value); setError('') }} className="input-field block w-full min-w-0 max-w-full appearance-none px-2" required />
+            <input id="late-arrived" type="time" value={arrivedAt} onChange={e => { setArrivedAt(e.target.value); setError('') }} className="input-field time-field block min-h-[2.25rem] w-full min-w-0 max-w-full appearance-none px-2" required />
           </div>
           <div className="min-w-0">
             <p className="label-text">Late by</p>
-            <p className={readOnly} data-testid="late-by" aria-live="polite">{lateText}</p>
+            <p className={`${readOnly} truncate !px-2`} data-testid="late-by" aria-live="polite">{lateText}</p>
           </div>
         </div>
 

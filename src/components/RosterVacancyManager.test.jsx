@@ -57,6 +57,13 @@ async function pick(user, label, optionText) {
 }
 const save = user => user.click(screen.getByRole('button', { name: 'Save' }))
 
+// The form's header (the shift menu's): the doctor's name, and the date and
+// shift on the line under it.
+async function formFor(name, shift) {
+  await waitFor(() => expect(screen.getByTestId('shift-menu-who')).toHaveTextContent(name))
+  if (shift) expect(screen.getByText(shift)).toBeInTheDocument()
+}
+
 describe('RosterVacancyManager — replace or open a published shift', () => {
   beforeEach(() => { calls.length = 0 })
 
@@ -64,7 +71,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={vi.fn()} />)
 
-    expect(await screen.findByText(/Alice Anderson · Mon 10 Aug · WD 08h-18h/)).toBeInTheDocument()
+    await formFor('Alice Anderson', 'Mon 10 Aug · WD 08h-18h')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await pick(user, 'Reason', 'No-show')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -78,7 +85,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     render(
       <RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={onDone} />
     )
-    await screen.findByText(/Alice Anderson · Mon 10 Aug · WD 08h-18h/)
+    await formFor('Alice Anderson', 'Mon 10 Aug · WD 08h-18h')
     // (A plain move is the shift menu's Move now; the chain still runs for an absence.)
     await pick(user, 'Reason', 'No-show')
 
@@ -92,7 +99,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     // Bob already has WD_15 that day: that shift now needs its own decision,
     // and the reason is carried over as a swap.
     expect(onDone).not.toHaveBeenCalled()
-    expect(await screen.findByText(/Bob Brown · Mon 10 Aug · WD 15h-01h/)).toBeInTheDocument()
+    await formFor('Bob Brown', 'Mon 10 Aug · WD 15h-01h')
     expect(screen.getByLabelText('Reason')).toHaveTextContent('Swap')
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await save(user)
@@ -112,7 +119,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const entries = [{ id: 'e1', date: '2026-08-10', profile_id: 'doc-a', shift_type_id: 'st-wd08' }]
     render(<RosterVacancyManager vacancy={VACANCY} entries={entries} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={onDone} />)
 
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'No-show')
     await user.click(screen.getByRole('radio', { name: /Replace now/ }))
     await user.click(await screen.findByText('Bob Brown'))
@@ -130,7 +137,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
         leaveByProfile={{ 'doc-b': [['2026-08-10', '2026-08-10', null, null]] }}
       />
     )
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await user.click(screen.getByRole('radio', { name: /Replace now/ }))
     expect(await screen.findByText('Cara Clarke')).toBeInTheDocument()
     expect(screen.queryByText('Bob Brown')).not.toBeInTheDocument()
@@ -146,7 +153,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
         contacts={[{ id: 'ph-1', name: 'Tom', surname: 'Temp', phone: '0821234567' }]}
       />
     )
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'Sick leave')
     await user.click(screen.getByRole('radio', { name: /Replace now/ }))
     expect(await screen.findByText('Tom Temp')).toBeInTheDocument()
@@ -172,7 +179,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
         contacts={[{ id: 'ph-1', name: 'Tom', surname: 'Temp', phone: '0821234567' }]}
       />
     )
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'No-show')
     await user.click(screen.getByRole('radio', { name: /Replace now/ }))
     await user.click(await screen.findByText('Tom Temp'))
@@ -191,7 +198,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} rosterMonthId="rm-1" onDone={onDone} />)
 
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'No-show')
     await user.type(screen.getByLabelText('Note'), 'Did not answer')
     await user.click(screen.getByRole('radio', { name: /Advertise for a locum/ }))
@@ -211,7 +218,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} rosterMonthId="rm-1" onDone={onDone} />)
 
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'Sick leave')
     expect(screen.getByLabelText('Leave from')).toHaveValue('2026-08-10')
     expect(screen.getByLabelText('Leave to')).toHaveValue('2026-08-10')
@@ -241,7 +248,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
         leaveByProfile={{ 'doc-a': [['2026-08-09', '2026-08-11', 'sick', 'leave-9']] }}
       />
     )
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'Sick leave')
     expect(screen.getByTestId('existing-leave-note')).toHaveTextContent('Alice Anderson already has approved sick leave for 9–11 Aug')
     expect(screen.queryByLabelText('Leave from')).not.toBeInTheDocument()
@@ -258,7 +265,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} rosterMonthId="rm-1" onDone={onDone} />)
 
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'Sick leave')
     await user.click(screen.getByRole('radio', { name: /No cover/ }))
     await save(user)
@@ -278,7 +285,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
   it('"Swap" is not an absence reason (a move or swap is the shift menu\'s Rearrange, never struck through)', async () => {
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={vi.fn()} />)
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await user.click(screen.getByLabelText('Reason'))
     expect(screen.queryByRole('option', { name: 'Swap' })).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'No-show' })).toBeInTheDocument()
@@ -288,12 +295,12 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const onDone = vi.fn()
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={onDone} />)
-    await screen.findByText(/Alice Anderson ·/)
+    await formFor('Alice Anderson')
     await pick(user, 'Reason', 'No-show')
     await user.click(screen.getByRole('radio', { name: /Replace now/ }))
     await user.click(await screen.findByText('Bob Brown'))
     await save(user)
-    await screen.findByText(/Bob Brown ·/)
+    await formFor('Bob Brown')
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await save(user)
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))

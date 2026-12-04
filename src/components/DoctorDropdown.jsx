@@ -185,9 +185,10 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
           ))}
         </div>
         {(onNewLocum || cancelLabel) && (
-          // Padded to match ActionSheet, so the buttons sit where the shift
-          // menu's own do when one sheet replaces the other.
-          <div className="px-2 pb-4">
+          // Padded to match ActionSheet (its p-2, with the safe-area strip
+          // below), so the buttons sit where the shift menu's own do when
+          // one sheet replaces the other.
+          <div className="px-2 pb-2">
             <SheetFooter
               actionLabel={onNewLocum ? '+ New locum' : null}
               onAction={onNewLocum}
@@ -207,7 +208,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
           </div>
         )}
         </>}
-        <div className="flex-shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden" />
+        <div className="flex-shrink-0 pb-[max(env(safe-area-inset-bottom),8px)] md:pb-0" />
       </div>
     </div>
   )

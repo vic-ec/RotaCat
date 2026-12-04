@@ -77,7 +77,7 @@ describe('AllRequestsView', () => {
     expect(screen.queryAllByText('Ann Mokoena')).toHaveLength(0)
   })
 
-  it('admin: a row opens Leave details; a pending one also offers Review in Requests', async () => {
+  it('admin: a row opens Leave details; a pending one offers Cancel leave and Review in Requests', async () => {
     const user = userEvent.setup()
     renderView()
     await user.click(await screen.findByRole('button', { name: /Ann Mokoena.*Open/ }))
@@ -85,6 +85,8 @@ describe('AllRequestsView', () => {
     expect(screen.queryByRole('button', { name: /Review in Requests/ })).not.toBeInTheDocument()
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: /Sam Botha.*Open/ }))
+    // A pending request can be cancelled here too, as well as reviewed.
+    expect(screen.getByRole('dialog', { name: 'Leave details' })).toHaveTextContent('Detail r3 cancellable')
     await user.click(screen.getByRole('button', { name: /Review in Requests/ }))
     expect(screen.getByTestId('probe')).toHaveTextContent('/leave?tab=requests&request=r3')
   })

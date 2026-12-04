@@ -12,7 +12,8 @@ import LeaveDetailsWindow from '../components/LeaveDetailsWindow'
 //   - approved: the Leave details window (LeaveDetailsWindow), opened in
 //     place over the planner, its name stepper walking everyone in the
 //     same list (`entries`), headed by `heading` (the day, month or
-//     weekend) with an "n/n on leave" count
+//     weekend) with an "n/n on leave" count (`countLabel`: the weekend
+//     planner's says "requests", its list being weekend-off requests)
 //   - pending: Requests with that request's drawer open, `from=<planner>`
 //     so Requests offers "‹ Special planner" back. Stepped onto from an
 //     approved one, a pending request shows its details with a "Review in
@@ -21,7 +22,7 @@ import LeaveDetailsWindow from '../components/LeaveDetailsWindow'
 // usePlannerLeaveLink() returns { canOpen, open, modal }: render `modal`
 // once, inside the panel (inside a phone sheet, so a tap in the window
 // counts as inside the sheet and doesn't close it).
-export function usePlannerLeaveLink({ onChanged, entries = [], heading } = {}) {
+export function usePlannerLeaveLink({ onChanged, entries = [], heading, countLabel = 'on leave' } = {}) {
   const { isAdmin } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -59,7 +60,7 @@ export function usePlannerLeaveLink({ onChanged, entries = [], heading } = {}) {
       current={current}
       onSelect={r => setCurrentId(r.id)}
       heading={heading || 'Leave details'}
-      countLabel="on leave"
+      countLabel={countLabel}
       onClose={close}
       canCancel={r => r.status === 'approved'}
       onCancelled={() => { close(); onChanged?.() }}

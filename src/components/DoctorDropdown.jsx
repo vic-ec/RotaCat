@@ -3,6 +3,8 @@ import { ChevronLeft, X } from 'lucide-react'
 import ClearableInput from './ClearableInput'
 import { useSwatch } from '../lib/useSwatch'
 import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
+import { useIsDesktop } from '../lib/useIsDesktop'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
 
 // Doctor picker popover — search by name, pick to assign, optional remove
 // footer whose label names what is removed (`removeLabel`; the roster's
@@ -24,6 +26,8 @@ import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
 // used to be the only way out.
 export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [] }) {
   const swatch = useSwatch()
+  const wide = useIsDesktop(768)
+  const keyboardInset = useKeyboardInset()
   const matches = p => `${p.name} ${p.surname}`.toLowerCase().includes(search.toLowerCase())
   const filtered = profiles.filter(matches)
   // Doctors on approved leave that day (roster only, with onSelectCover):
@@ -47,20 +51,24 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
   }, [onClose])
 
   return (
-    // Near the top on a phone, centred from md. The search box focuses
-    // itself, and a centred card sits where the keyboard comes up: iPhone
-    // Safari then shifts the page to keep the field in view and leaves the
-    // text cursor drawn where the field used to be (below and left of the
-    // text). Opening above the keyboard means nothing has to move.
+    // A bottom sheet on a phone, like the action menu that opens it
+    // (ActionSheet), so going from the menu to the picker doesn't jump from
+    // the bottom of the screen to the middle; a centred card from md. On a
+    // phone the sheet keeps one height while the list is filtered (the
+    // search box stays under the finger), the search box waits for a tap
+    // rather than focusing itself (which would throw the keyboard up over
+    // the list on open), and once the keyboard is up the sheet rests on top
+    // of it — see useKeyboardInset.
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center scrim px-4 pt-[8vh] md:items-center md:pt-0"
+      className="fixed inset-0 z-50 flex items-end justify-center scrim md:items-center md:px-4"
+      style={wide ? undefined : keyboardInset}
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Assign doctor — ${shiftCode} on ${date}`}
-        className="card w-full max-w-xs p-0 shadow-raised overflow-hidden max-h-[55vh] flex flex-col md:max-h-none md:block"
+        className={`card flex max-h-full w-full max-w-sm flex-col overflow-hidden rounded-b-none p-0 shadow-raised md:block md:h-auto md:max-h-none md:max-w-xs md:rounded-b-lg ${confirmLeave ? '' : 'h-[70vh]'}`}
         onClick={e => e.stopPropagation()}
       >
         <div className="border-b border-slate-line px-3 py-2.5">
@@ -88,7 +96,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
             </button>
           </div>
           {!confirmLeave && <ClearableInput
-            autoFocus
+            autoFocus={wide}
             value={search}
             onChange={e => onSearchChange(e.target.value)}
             placeholder="Search by name…"
@@ -196,6 +204,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
           </div>
         )}
         </>}
+        <div className="flex-shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden" />
       </div>
     </div>
   )

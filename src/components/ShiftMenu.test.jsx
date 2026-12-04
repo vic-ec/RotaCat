@@ -266,7 +266,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     option(/Move Marsh \(locum\) to another shift/)
     option(/Change why Alice Anderson is off/)
     // No separate Put back: Replace → Put Alice Anderson back covers it.
-    expect(within(dialog()).queryByRole('radio', { name: /Put Alice Anderson back on this shift/ })).not.toBeInTheDocument()
+    expect(within(dialog()).queryByRole('radio', { name: /Restore Alice Anderson to this shift/ })).not.toBeInTheDocument()
     await choose(user, /Remove Marsh \(locum\)/)
     await user.click(screen.getByRole('radio', { name: /Close the shift/ }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -278,7 +278,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const h = open(locumVacated, { onRemoveCover: vi.fn() })
     await choose(user, /Replace Marsh \(locum\)/)
-    await user.click(screen.getByRole('radio', { name: /Put Alice Anderson back/ }))
+    await user.click(screen.getByRole('radio', { name: /Restore Alice Anderson/ }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await yes(user)
     expect(h.onReinstate).toHaveBeenCalledWith(locumVacated, { cancelLeave: false, overCover: true })
@@ -381,22 +381,41 @@ describe('ShiftMenu — the action in the header and the confirm step', () => {
   })
 })
 
+describe('ShiftMenu — a doctor on leave picked as cover', () => {
+  it('is asked about once, in the picker: no second confirm step', async () => {
+    const user = userEvent.setup()
+    const onLeave = { id: 'doc-b', name: 'Bob', surname: 'Brown', category: 'MO', color_code: '#222' }
+    const h = open(slot, { profiles: [], onLeaveProfiles: [{ profile: onLeave, leaveType: 'annual' }] })
+    await choose(user, /Fill with a doctor or locum/)
+    await user.click(within(screen.getByRole('dialog', { name: /Assign doctor/ })).getByText('Bob Brown'))
+    await user.click(within(screen.getByTestId('on-leave-confirm')).getByRole('button', { name: 'Add to roster' }))
+    expect(h.onAssign).toHaveBeenCalledWith({ kind: 'locum', id: 'doc-b', name: 'Bob Brown', surname: 'Brown' }, slot)
+    expect(screen.queryByTestId('shift-menu-confirm')).not.toBeInTheDocument()
+    expect(h.onClose).toHaveBeenCalled()
+  })
+})
+
 describe('ShiftMenu — Put back', () => {
   it('a leave over several days asks: cancel all of it, or keep the other days', async () => {
     const user = userEvent.setup()
     const h = open(noCover, { leaveByProfile: { 'doc-a': [['2026-08-10', '2026-08-11', 'sick', 'leave-1']] }, cancelLeaveRequest: { id: 'leave-1', leave_type: 'sick', profiles: { name: 'Alice Anderson' } } })
-    expect(hintOf(/Put Alice Anderson back on this shift/)).toMatch(/sick leave runs Mon 10 Aug – Tue 11 Aug; you choose/)
-    await choose(user, /Put Alice Anderson back on this shift/)
-    expect(screen.getByText("Alice Anderson's sick leave runs Mon 10 Aug – Tue 11 Aug. Cancel all of it, or keep the other days?")).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Keep the other days' }))
+    expect(hintOf(/Restore Alice Anderson to this shift/)).toMatch(/sick leave runs Mon 10 Aug – Tue 11 Aug; you choose/)
+    await choose(user, /Restore Alice Anderson to this shift/)
+    const leave = screen.getByTestId('leave-choice')
+    expect(leave).toHaveTextContent('Sick leave, Mon 10 Aug – Tue 11 Aug')
+    // Cancelling all of it is the default; Restore is the confirmation.
+    expect(within(leave).getByRole('radio', { name: /Cancel all of the leave/ })).toBeChecked()
+    expect(within(leave).getAllByRole('button').map(b => b.textContent)).toEqual(['Restore', 'Back'])
+    await user.click(within(leave).getByRole('radio', { name: /Keep the other days/ }))
+    await user.click(within(leave).getByRole('button', { name: 'Restore' }))
     expect(h.onReinstate).toHaveBeenCalledWith(noCover, { cancelLeave: false, overCover: false })
   })
 
   it('a one-day leave is cancelled with the put-back, without asking', async () => {
     const user = userEvent.setup()
     const h = open(noCover, { leaveByProfile: { 'doc-a': [['2026-08-10', '2026-08-10', 'sick', 'leave-1']] }, cancelLeaveRequest: { id: 'leave-1', leave_type: 'sick', profiles: { name: 'Alice Anderson' } } })
-    expect(hintOf(/Put Alice Anderson back on this shift/)).toMatch(/sick leave for that day is cancelled too/)
-    await choose(user, /Put Alice Anderson back on this shift/)
+    expect(hintOf(/Restore Alice Anderson to this shift/)).toMatch(/sick leave for that day is cancelled too/)
+    await choose(user, /Restore Alice Anderson to this shift/)
     await yes(user)
     expect(h.onReinstate).toHaveBeenCalledWith(noCover, { cancelLeave: true })
     expect(h.onClose).toHaveBeenCalled()
@@ -405,7 +424,7 @@ describe('ShiftMenu — Put back', () => {
   it('a linked leave that is no longer active (cancelled elsewhere) is left alone', async () => {
     const user = userEvent.setup()
     const h = open(noCover)
-    await choose(user, /Put Alice Anderson back on this shift/)
+    await choose(user, /Restore Alice Anderson to this shift/)
     await yes(user)
     expect(h.onReinstate).toHaveBeenCalledWith(noCover, { cancelLeave: false })
   })
@@ -414,16 +433,16 @@ describe('ShiftMenu — Put back', () => {
     const user = userEvent.setup()
     const entry = { ...slotVacated, vacated_leave_request_id: null }
     const h = open(entry)
-    await choose(user, /Put Alice Anderson back on this shift/)
+    await choose(user, /Restore Alice Anderson to this shift/)
     await yes(user)
     expect(h.onReinstate).toHaveBeenCalledWith(entry, { cancelLeave: false })
   })
 
   it('is disabled, with the reason, when the doctor has another shift that day', () => {
     open(slotVacated, { entries: [slotVacated, { id: 'e2', date: '2026-08-10', profile_id: 'doc-a' }] })
-    const put = option(/Put Alice Anderson back on this shift/)
+    const put = option(/Restore Alice Anderson to this shift/)
     expect(put).toBeDisabled()
-    expect(hintOf(/Put Alice Anderson back on this shift/)).toMatch(/now has another shift on Mon 10 Aug/)
+    expect(hintOf(/Restore Alice Anderson to this shift/)).toMatch(/now has another shift on Mon 10 Aug/)
   })
 })
 

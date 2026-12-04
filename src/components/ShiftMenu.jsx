@@ -19,7 +19,7 @@ import { useIsDesktop } from '../lib/useIsDesktop'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
 import { computeAnchoredPosition } from '../lib/popoverPosition'
 import { locumDisplayName } from '../lib/locumCover'
-import { describeLinkedLeave, leaveQuestion, possessive, reinstateBlocker, shiftMenuKind } from '../lib/rosterEdits'
+import { describeLinkedLeave, possessive, reinstateBlocker, shiftMenuKind } from '../lib/rosterEdits'
 import { labelForShiftCode } from '../lib/shiftLabels'
 import { adjustedTimesLabel } from '../lib/shiftTimes'
 import { shortDate } from '../lib/reviewLog'
@@ -111,6 +111,32 @@ function Confirm({ question, note = null, confirmLabel, danger = false, onConfir
       </div>
       <SheetFooter actionLabel={confirmLabel} actionVariant={danger ? 'danger' : 'primary'} onAction={onConfirm} onBack={onBack} />
     </div>
+  )
+}
+
+// Restoring a doctor whose leave runs longer than this one day: what happens
+// to the rest of it. Cancelling all of it is the usual case (the doctor is
+// back), so it is the one ticked. Restore is the confirmation; no further
+// step follows.
+function LeaveChoice({ heading, name, onRestore, onBack }) {
+  const [choice, setChoice] = useState('cancel')
+  const choices = [
+    { value: 'cancel', label: 'Cancel all of the leave', hint: 'The whole leave is cancelled' },
+    { value: 'keep', label: 'Keep the other days', hint: `The leave stays on record; ${name} works this shift and stays off the rest` },
+  ]
+  return (
+    <form onSubmit={e => { e.preventDefault(); onRestore(choice === 'cancel') }} data-testid="leave-choice">
+      <fieldset className="px-3 py-2">
+        <legend className="pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{heading}</legend>
+        {choices.map(c => (
+          <label key={c.value} className="flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1.5 text-sm md:min-h-0">
+            <input type="radio" name="leave-choice" value={c.value} checked={choice === c.value} onChange={() => setChoice(c.value)} className="mt-[3px] h-4 w-4 flex-shrink-0 accent-[rgb(var(--color-accent))]" />
+            <span><span className="font-medium text-ink">{c.label}</span><span className="block text-xs text-ink-muted">{c.hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      <SheetFooter actionLabel="Restore" actionType="submit" onBack={onBack} />
+    </form>
   )
 }
 
@@ -428,7 +454,7 @@ export default function ShiftMenu({
     move: 'Move to', 'move-fill': 'Move to', 'move-cover': 'Move to', swap: 'Swap with',
     pick: pickAction, 'pick-cover': 'Replace with', replace: 'Replace with',
     remove: 'Remove from', 'remove-cover': 'Remove from', 'confirm-remove': 'Remove from', 'confirm-slot': 'Remove from',
-    times: 'Adjust times', reason: 'Change reason', leave: 'Put back',
+    times: 'Adjust times', reason: 'Change reason', leave: 'Restore to',
   }[step] || null
   const action = pending?.action || stepAction
   const header = <MenuHeader who={who} action={action} sub={sub} onClose={close} />
@@ -436,11 +462,13 @@ export default function ShiftMenu({
 
   // Move → fill: who takes the slot the doctor leaves.
   if (!pending && step === 'move-fill' && moveTarget) {
-    const done = cover => ask(
+    const fill = cover => onMove(entry, { ...moveTarget, leave: 'fill', cover })
+    // A doctor on leave was already asked about in the picker: no second ask.
+    const done = (cover, opts) => (opts?.confirmed ? (fill(cover), close()) : ask(
       `Move ${holder} from ${shiftText} to ${shiftTextOf(moveTarget.date, moveTarget.code)}?`, 'Yes, move',
-      () => onMove(entry, { ...moveTarget, leave: 'fill', cover }),
+      () => fill(cover),
       { note: `${coverName(cover)} takes the slot left behind.` },
-    )
+    ))
     return (
       <DoctorDropdown
         profiles={profiles.filter(p => p.id !== entry.profile_id)}
@@ -468,7 +496,9 @@ export default function ShiftMenu({
   if (!pending && (step === 'pick' || step === 'pick-cover')) {
     const mode = step === 'pick-cover' ? 'replace' : null
     const apply = cover => { if (mode) onAddCover(entry, 'replace', cover); else onAssign(cover, entry) }
-    const handleCover = cover => {
+    const handleCover = (cover, opts) => {
+      // A doctor on leave was already asked about in the picker: no second ask.
+      if (opts?.confirmed) { apply(cover); close(); return }
       const n = coverName(cover)
       const off = mode ? null : holder || locumName
       ask(
@@ -537,17 +567,14 @@ export default function ShiftMenu({
       />
     )
   } else if (step === 'leave') {
-    const question = leaveQuestion({ entry, leaveByProfile, nameOf })
+    const linked = describeLinkedLeave({ entry, leaveByProfile })
     body = (
-      <div className="space-y-3 p-3">
-        <p className="text-sm text-ink">{question}</p>
-        <p className="text-xs text-ink-muted">Keeping the other days leaves the leave on record; {vacatedName} works this shift and stays off the rest.</p>
-        <div className="flex flex-nowrap gap-2">
-          <button type="button" onClick={() => { onReinstate(entry, { cancelLeave: true, overCover: putBackOver }); close() }} className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Cancel all of it</button>
-          <button type="button" onClick={() => { onReinstate(entry, { cancelLeave: false, overCover: putBackOver }); close() }} className="btn-secondary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0">Keep the other days</button>
-        </div>
-        <button type="button" onClick={() => setStep(null)} className="text-sm font-medium text-accent hover:underline">Back</button>
-      </div>
+      <LeaveChoice
+        heading={linked ? `${linked.type.charAt(0).toUpperCase()}${linked.type.slice(1)}, ${linked.dates}` : 'Their leave'}
+        name={vacatedName}
+        onRestore={cancelLeave => { onReinstate(entry, { cancelLeave, overCover: putBackOver }); close() }}
+        onBack={() => setStep(null)}
+      />
     )
   } else if (step === 'replace' || step === 'remove-cover') {
     const covering = coverLabel
@@ -555,7 +582,7 @@ export default function ShiftMenu({
     const choices = step === 'replace'
       ? [
           {
-            value: 'put-back-over', label: `Put ${vacatedName} back`,
+            value: 'put-back-over', label: `Restore ${vacatedName}`,
             hint: overBlocker || `${covering} comes off; ${vacatedName} works the shift`, disabled: Boolean(overBlocker),
           },
           { value: 'pick', label: 'Another doctor or locum', hint: `Pick who covers instead of ${covering}` },
@@ -575,9 +602,9 @@ export default function ShiftMenu({
           if (chosen.value === 'put-back-over') {
             const linked = describeLinkedLeave({ entry, leaveByProfile })
             if (cancelLeaveRequest && linked?.multiDay) { setPutBackOver(true); setStep('leave'); return }
-            ask(`Put ${vacatedName} back on ${shiftText}?`, 'Yes, put back',
+            ask(`Restore ${vacatedName} to ${shiftText}?`, 'Yes, restore',
               () => onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest), overCover: true }),
-              { note: `${covering} comes off the shift.`, action: 'Put back' })
+              { note: `${covering} comes off the shift.`, action: 'Restore to' })
             return
           }
           ask(`Remove ${covering} from ${shiftText}?`, 'Yes, remove', () => onRemoveCover(entry, chosen.value), {
@@ -672,13 +699,13 @@ export default function ShiftMenu({
     // The doctor taken off this shift, whatever now covers it: why they are
     // off (changeable — "sick leave" recorded in error that was really a
     // swap), their leave, and — when nobody covers the shift — Put back.
-    // With a cover, putting them back is Replace → "Put <name> back".
+    // With a cover, restoring them is Replace → "Restore <name>".
     const absentGroup = entry?.vacated_profile_id && {
       title: `The absent doctor (${vacatedName})`,
       choices: [
         !covered && {
           value: 'put-back',
-          label: `Put ${vacatedName} back on this shift`,
+          label: `Restore ${vacatedName} to this shift`,
           hint: blocker || (linkedLeave && cancelLeaveRequest
             ? (linkedLeave.multiDay ? `Their ${linkedLeave.type} runs ${linkedLeave.dates}; you choose what happens to it` : `Their ${linkedLeave.type} for that day is cancelled too`)
             : 'Restores them and clears the absence'),
@@ -718,7 +745,7 @@ export default function ShiftMenu({
     const coverGroup = covered && {
       title: `The cover (${coverLabel})`,
       choices: [
-        { value: 'replace', label: `Replace ${coverLabel}`, hint: `Put ${vacatedName} back, or pick someone else` },
+        { value: 'replace', label: `Replace ${coverLabel}`, hint: `Restore ${vacatedName}, or pick someone else` },
         onRemoveCover && { value: 'remove-cover', label: `Remove ${coverLabel}`, hint: 'Reopen the slot, or close the shift' },
         entry.is_locum && onMoveCover && { value: 'move-cover', label: `Move ${coverLabel} to another shift`, hint: 'This slot reopens as [ ]' },
         holder && swapChoice,
@@ -840,8 +867,8 @@ export default function ShiftMenu({
           // in Team Leave say, is left alone).
           if (cancelLeaveRequest && linkedLeave?.multiDay) { setPutBackOver(false); setStep('leave') }
           else {
-            ask(`Put ${vacatedName} back on ${shiftText}?`, 'Yes, put back', () => onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest) }),
-              { action: 'Put back', note: cancelLeaveRequest ? 'Their leave for that day is cancelled too.' : null })
+            ask(`Restore ${vacatedName} to ${shiftText}?`, 'Yes, restore', () => onReinstate(entry, { cancelLeave: Boolean(cancelLeaveRequest) }),
+              { action: 'Restore to', note: cancelLeaveRequest ? 'Their leave for that day is cancelled too.' : null })
           }
           break
         default: break

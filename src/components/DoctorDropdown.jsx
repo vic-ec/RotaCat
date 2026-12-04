@@ -20,7 +20,9 @@ import { useKeyboardInset } from '../lib/useKeyboardInset'
 // one yet) and, with `onNewLocum`, a "New locum" action. onSelectCover
 // receives a cover object (see lib/locumCover.js) for a locum pick; a
 // doctor pick still goes to onSelect(profileId), so every other caller is
-// untouched.
+// untouched. A doctor on leave is asked about here first, and that pick
+// arrives with a second argument, { confirmed: true }, so a caller with a
+// confirm step of its own (the shift menu) doesn't ask twice.
 // `onBack` puts a "‹ Back" before the title, returning to whatever opened
 // the picker without closing it. The foot (SheetFooter) carries "+ New
 // locum" on the left when there is one and the way out on the right:
@@ -125,7 +127,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
                 <button
                   type="button"
                   className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0"
-                  onClick={() => onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname })}
+                  onClick={() => onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname }, { confirmed: true })}
                 >
                   Add to roster
                 </button>

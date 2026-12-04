@@ -95,7 +95,7 @@ describe('DoctorDropdown — doctors on leave', () => {
     expect(onSelectCover).not.toHaveBeenCalled()
     expect(screen.getByTestId('on-leave-confirm')).toHaveTextContent('Karen Bottomley is on annual leave. Are you sure you want to add them to the roster?')
     await user.click(screen.getByRole('button', { name: 'Add to roster' }))
-    expect(onSelectCover).toHaveBeenCalledWith({ kind: 'locum', id: 'p9', name: 'Karen Bottomley', surname: 'Bottomley' })
+    expect(onSelectCover).toHaveBeenCalledWith({ kind: 'locum', id: 'p9', name: 'Karen Bottomley', surname: 'Bottomley' }, { confirmed: true })
     expect(onSelect).not.toHaveBeenCalled()
   })
 

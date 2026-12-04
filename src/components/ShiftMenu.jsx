@@ -436,11 +436,13 @@ export default function ShiftMenu({
 
   // Move → fill: who takes the slot the doctor leaves.
   if (!pending && step === 'move-fill' && moveTarget) {
-    const done = cover => ask(
+    const fill = cover => onMove(entry, { ...moveTarget, leave: 'fill', cover })
+    // A doctor on leave was already asked about in the picker: no second ask.
+    const done = (cover, opts) => (opts?.confirmed ? (fill(cover), close()) : ask(
       `Move ${holder} from ${shiftText} to ${shiftTextOf(moveTarget.date, moveTarget.code)}?`, 'Yes, move',
-      () => onMove(entry, { ...moveTarget, leave: 'fill', cover }),
+      () => fill(cover),
       { note: `${coverName(cover)} takes the slot left behind.` },
-    )
+    ))
     return (
       <DoctorDropdown
         profiles={profiles.filter(p => p.id !== entry.profile_id)}
@@ -468,7 +470,9 @@ export default function ShiftMenu({
   if (!pending && (step === 'pick' || step === 'pick-cover')) {
     const mode = step === 'pick-cover' ? 'replace' : null
     const apply = cover => { if (mode) onAddCover(entry, 'replace', cover); else onAssign(cover, entry) }
-    const handleCover = cover => {
+    const handleCover = (cover, opts) => {
+      // A doctor on leave was already asked about in the picker: no second ask.
+      if (opts?.confirmed) { apply(cover); close(); return }
       const n = coverName(cover)
       const off = mode ? null : holder || locumName
       ask(

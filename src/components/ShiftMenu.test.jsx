@@ -381,6 +381,20 @@ describe('ShiftMenu — the action in the header and the confirm step', () => {
   })
 })
 
+describe('ShiftMenu — a doctor on leave picked as cover', () => {
+  it('is asked about once, in the picker: no second confirm step', async () => {
+    const user = userEvent.setup()
+    const onLeave = { id: 'doc-b', name: 'Bob', surname: 'Brown', category: 'MO', color_code: '#222' }
+    const h = open(slot, { profiles: [], onLeaveProfiles: [{ profile: onLeave, leaveType: 'annual' }] })
+    await choose(user, /Fill with a doctor or locum/)
+    await user.click(within(screen.getByRole('dialog', { name: /Assign doctor/ })).getByText('Bob Brown'))
+    await user.click(within(screen.getByTestId('on-leave-confirm')).getByRole('button', { name: 'Add to roster' }))
+    expect(h.onAssign).toHaveBeenCalledWith({ kind: 'locum', id: 'doc-b', name: 'Bob Brown', surname: 'Brown' }, slot)
+    expect(screen.queryByTestId('shift-menu-confirm')).not.toBeInTheDocument()
+    expect(h.onClose).toHaveBeenCalled()
+  })
+})
+
 describe('ShiftMenu — Put back', () => {
   it('a leave over several days asks: cancel all of it, or keep the other days', async () => {
     const user = userEvent.setup()

@@ -110,8 +110,24 @@ export default function LateArrivalModal({ option: fixedOption = null, profileId
   }))
 
   return (
-    <Modal title={record ? 'Late arrival' : 'Log late arrival'} onClose={onClose}>
-      <form onSubmit={save} className="space-y-4" data-testid="late-arrival-form">
+    <Modal
+      title={record ? 'Late arrival' : 'Log late arrival'}
+      onClose={onClose}
+      // Pinned under the form: the action on the left, the way out on the
+      // right, one size (as the shift menu's steps).
+      footer={confirmDelete ? (
+        <>
+          <button type="button" onClick={remove} disabled={busy} className="btn-danger min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Delete record</button>
+          <button type="button" onClick={() => setConfirmDelete(false)} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Keep it</button>
+        </>
+      ) : (
+        <>
+          <button type="submit" form="late-arrival-form" disabled={busy || !option} className="btn-primary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Save</button>
+          <button type="button" onClick={onClose} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Cancel</button>
+        </>
+      )}
+    >
+      <form id="late-arrival-form" onSubmit={save} className="space-y-4" data-testid="late-arrival-form">
         {mode === 'date' && (
           <div>
             <label htmlFor="late-date" className="label-text">Date</label>
@@ -185,26 +201,11 @@ export default function LateArrivalModal({ option: fixedOption = null, profileId
         </p>
         {error && <p className="text-sm text-flagRed" role="alert">{error}</p>}
 
-        {confirmDelete ? (
-          <div className="space-y-3 rounded-lg border border-slate-line p-3">
-            <p className="text-sm text-ink">Delete this late arrival record? It is removed from their record and from the roster.</p>
-            <div className="flex gap-2">
-              <button type="button" onClick={remove} disabled={busy} className="btn-danger min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Delete record</button>
-              <button type="button" onClick={() => setConfirmDelete(false)} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Keep it</button>
-            </div>
-          </div>
-        ) : (
-          // The same two buttons as the shift menu's steps: the action on the
-          // left, Cancel on the right, one size. Delete sits on its own line.
-          <div className="space-y-2">
-            {record && (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="btn-danger-outline min-h-[44px] w-full text-sm md:min-h-[36px]">Delete record</button>
-            )}
-            <div className="flex flex-nowrap gap-2">
-              <button type="submit" disabled={busy || !option} className="btn-primary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Save</button>
-              <button type="button" onClick={onClose} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Cancel</button>
-            </div>
-          </div>
+        {confirmDelete && (
+          <p className="rounded-lg border border-slate-line p-3 text-sm text-ink">Delete this late arrival record? It is removed from their record and from the roster.</p>
+        )}
+        {record && !confirmDelete && (
+          <button type="button" onClick={() => setConfirmDelete(true)} className="btn-danger-outline min-h-[44px] w-full text-sm md:min-h-[36px]">Delete record</button>
         )}
       </form>
     </Modal>

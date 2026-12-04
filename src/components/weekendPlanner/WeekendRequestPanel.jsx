@@ -9,10 +9,12 @@ import SelectMenu from '../SelectMenu'
   // toolbar. Weekends report no capacity, so there's no reading. Always
   // rendered: even a viewer with one scope and no request to make needs
   // the stepper, which lives nowhere else on this page now.
-export default function WeekendRequestPanel({ id, className, viewYear, viewMonth, goToMonth, setRequestOpen, filters, filter, setFilter }) {
+export default function WeekendRequestPanel({ id, className, viewYear, viewMonth, goToMonth, setRequestOpen, filters, filter, setFilter, onBack, belowStepper }) {
   return (
     <PlannerRequestPanel
       className={className}
+      onBack={onBack}
+      belowStepper={belowStepper}
       eyebrow="Weekends · Month"
       stepper={<DateStepper unit="month" year={viewYear} month={viewMonth} onChange={goToMonth} showToday={false} centered />}
       actionLabel="Request weekend off"

@@ -274,9 +274,10 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
   const defaultFilter = isAdmin || isClerk ? 'all' : 'mine'
 
   // The request panel (see WeekendRequestPanel) — rendered by both layouts.
-  function renderRequestPanel(id, className) {
+  function renderRequestPanel(id, className, extra) {
     return (
       <WeekendRequestPanel
+        {...extra}
         id={id} className={className} viewYear={viewYear} viewMonth={viewMonth} goToMonth={goToMonth}
         setRequestOpen={setRequestOpen} filters={filters} filter={filter} setFilter={setFilter}
       />

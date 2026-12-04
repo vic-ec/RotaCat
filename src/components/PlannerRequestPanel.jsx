@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 // The one "here's where you stand, here's how to ask" panel, shared by all
@@ -11,6 +11,14 @@ import { useAuth } from '../context/AuthContext'
 //   eyebrow      which planner and which view ("Annual leave · Overview",
 //                "Annual leave · Month")
 //   aside        one optional secondary control on the eyebrow's own line
+//   onBack       month views: the way back to the overview. On a phone it
+//                turns the top of the panel into one row, as the roster
+//                toolbar: [<-] [< February 2026 >] [aside]. The eyebrow
+//                is dropped there (the planner tab above already says
+//                which planner, the stepper which month); on a desktop
+//                the back link lives in PlannerToolbar and the panel is
+//                unchanged.
+//   belowStepper an optional line under the stepper (the weekend counts)
 //   stepper      the period being browsed — the view's ONE period control
 //                (year on an overview, month on a month view): a DateStepper,
 //                `centered`, no Today
@@ -29,16 +37,33 @@ import { useAuth } from '../context/AuthContext'
 // Placement is the same on every planner page, overview and month view
 // alike: on a desktop (lg+) it leads the sticky right-hand rail beside the
 // grid (see PANEL_RAIL); below that it sits above the grid, full width.
-export default function PlannerRequestPanel({ eyebrow, aside, stepper, children, headline, capacityBar, actionLabel, onAction, className = '' }) {
+export default function PlannerRequestPanel({ eyebrow, aside, stepper, children, headline, capacityBar, actionLabel, onAction, className = '', onBack, backLabel = 'Back to overview', belowStepper }) {
   const { canSubmitLeave, isAdmin } = useAuth()
 
   return (
     <div data-testid="planner-request-panel" className={`rounded-xl border border-slate-line bg-gradient-to-br from-accent-tint to-canvas p-3 ${className}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-accent-dark">{eyebrow}</p>
-        {aside}
-      </div>
-      {stepper && <div className="mt-2">{stepper}</div>}
+      {onBack ? (
+        // One grid, each control once in the DOM. Phone: back, stepper and
+        // aside share a row. Desktop (lg+): eyebrow and aside on the first
+        // row, the stepper across the second, no back button.
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 lg:gap-y-2">
+          <button type="button" onClick={onBack} aria-label={backLabel} title={backLabel} className="btn-utility h-[30px] w-[30px] p-0 lg:hidden">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <p className="hidden text-[10px] font-bold uppercase tracking-wide text-accent-dark lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:block">{eyebrow}</p>
+          <div className={`min-w-0 lg:col-span-3 lg:col-start-1 lg:row-start-2 ${aside ? '' : 'col-span-2'}`}>{stepper}</div>
+          {aside && <div className="lg:col-start-3 lg:row-start-1">{aside}</div>}
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-accent-dark">{eyebrow}</p>
+            {aside}
+          </div>
+          {stepper && <div className="mt-2">{stepper}</div>}
+        </>
+      )}
+      {belowStepper}
       {children}
       {headline}
       {capacityBar && <div className="mt-3">{capacityBar}</div>}

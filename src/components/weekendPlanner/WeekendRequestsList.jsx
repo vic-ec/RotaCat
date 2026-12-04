@@ -17,7 +17,7 @@ import { fullDoctorName } from '../../lib/doctorNames'
 export default function WeekendRequestsList({ exceptions, displayNames, doctorById = new Map(), onDataChanged, heading }) {
   // Admin: each request opens (approved: Leave details in place; pending:
   // Requests with it open). See PlannerLeaveLink.
-  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged, entries: exceptions, heading })
+  const leaveLink = usePlannerLeaveLink({ onChanged: onDataChanged, entries: exceptions, heading, countLabel: 'requests' })
   if (exceptions.length === 0) return null
   return (
     <div data-testid="weekend-requests" className="mt-3 border-t border-slate-line pt-3">

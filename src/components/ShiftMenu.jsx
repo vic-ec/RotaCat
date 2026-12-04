@@ -521,7 +521,8 @@ export default function ShiftMenu({
     }
     return (
       <DoctorDropdown
-        profiles={profiles}
+        // Never the doctor already on the shift: they can't replace themselves.
+        profiles={entry?.profile_id ? profiles.filter(p => p.id !== entry.profile_id) : profiles}
         displayNames={displayNames}
         search={search}
         onSearchChange={setSearch}

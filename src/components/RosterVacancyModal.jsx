@@ -247,11 +247,12 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
 
         {error && <p className="text-xs text-flagRed" role="alert">{error}</p>}
 
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary flex-1">Cancel</button>
-          <button type="submit" disabled={saving || !canSave} className="btn-primary flex-1">
+        {/* As the shift menu's steps: Save on the left, Cancel on the right. */}
+        <div className="flex flex-nowrap gap-2">
+          <button type="submit" disabled={saving || !canSave} className="btn-primary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">
             {saving ? 'Saving…' : 'Save'}
           </button>
+          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Cancel</button>
         </div>
       </form>
     </div>

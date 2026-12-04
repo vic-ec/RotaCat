@@ -147,13 +147,13 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
   const canSave = Boolean(reason) && Boolean(cover) && (cover !== 'replace' || Boolean(replacement))
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center scrim px-4" onClick={saving ? undefined : onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center scrim sm:items-center sm:px-4" onClick={saving ? undefined : onClose}>
       <form
         role="dialog"
         aria-modal="true"
         aria-label="Replace or open shift"
         onSubmit={handleSave}
-        className="card max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto p-5"
+        className="card max-h-[85vh] w-full max-w-sm space-y-4 overflow-y-auto rounded-b-none p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-b-lg sm:pb-5"
         onClick={e => e.stopPropagation()}
       >
         <div>

@@ -84,7 +84,6 @@ export default function CancelLeaveModal({ request, isOwn, onClose, onCancelled,
     <Modal
       title="Cancel this leave?"
       onClose={saving ? () => {} : onClose}
-      centered
       maxWidthClassName="md:max-w-[480px]"
       footer={
         <>

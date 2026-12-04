@@ -65,7 +65,6 @@ export default function NewLocumModal({ adminId, onDone, onClose }) {
       <Modal
         title={response.emailSent ? 'Locum account created' : 'Locum account created — email not sent'}
         onClose={() => onDone(cover)}
-        centered
         footer={<button type="button" className="btn-primary flex-1" onClick={() => onDone(cover)}>Add to the shift</button>}
       >
         {response.emailSent ? (
@@ -91,7 +90,6 @@ export default function NewLocumModal({ adminId, onDone, onClose }) {
     <Modal
       title="New locum"
       onClose={onClose}
-      centered
       footer={
         <>
           <button type="submit" form="new-locum-form" className="btn-primary flex-1" disabled={submitting}>

@@ -120,14 +120,14 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
 
   if (!request) {
     return (
-      <Modal title="Change leave dates" onClose={onClose} centered maxWidthClassName="md:max-w-[480px]">
+      <Modal title="Change leave dates" onClose={onClose} maxWidthClassName="md:max-w-[480px]">
         <p className="text-sm text-ink-muted">{loadError || 'Loading…'}</p>
       </Modal>
     )
   }
   if (request.status !== 'approved') {
     return (
-      <Modal title="Change leave dates" onClose={onClose} centered maxWidthClassName="md:max-w-[480px]">
+      <Modal title="Change leave dates" onClose={onClose} maxWidthClassName="md:max-w-[480px]">
         <p className="text-sm text-ink-muted">Only approved leave can have its dates changed.</p>
       </Modal>
     )
@@ -138,7 +138,6 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
       <Modal
         title="Adjust historical leave?"
         onClose={close}
-        centered
         maxWidthClassName="md:max-w-[480px]"
         footer={
           <>
@@ -159,7 +158,6 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
       <Modal
         title={title}
         onClose={close}
-        centered
         maxWidthClassName="md:max-w-[480px]"
         footer={
           <>
@@ -210,7 +208,6 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
     <Modal
       title={title}
       onClose={close}
-      centered
       maxWidthClassName="md:max-w-[480px]"
       footer={
         <>

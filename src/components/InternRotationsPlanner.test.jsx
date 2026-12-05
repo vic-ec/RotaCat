@@ -47,7 +47,7 @@ async function openEditor(user) {
   const panel = (await screen.findByText('Right now')).closest('div')
   await user.click(within(panel).getByRole('button', { name: 'Ada Adeyemi' }))
   await user.click(await screen.findByRole('button', { name: 'Edit rotations' }))
-  expect(screen.getByRole('button', { name: 'Done editing' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
 }
 
 describe('InternRotationsPlanner', () => {
@@ -62,7 +62,7 @@ describe('InternRotationsPlanner', () => {
 
     // The save triggers load() again. The editor must survive it — reopening
     // after every block added is the bug this guards.
-    expect(await screen.findByRole('button', { name: 'Done editing' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Done' })).toBeInTheDocument()
   })
 
   it('asks before deleting a block, and only deletes once confirmed', async () => {
@@ -81,6 +81,6 @@ describe('InternRotationsPlanner', () => {
     expect(deleteInternRotation).toHaveBeenCalledWith('r1', 'intern-1')
 
     // Same again: deleting a block must not close the editor either.
-    expect(await screen.findByRole('button', { name: 'Done editing' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Done' })).toBeInTheDocument()
   })
 })

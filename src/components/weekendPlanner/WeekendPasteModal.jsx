@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
+import Modal from '../Modal'
 import { planWeekendPasteAcrossMonths, formatWeekendRange } from '../../lib/weekendPlanner'
 
-// Copy/Paste's confirmation step, styled like WeekendDriftDetailsModal.jsx
-// (fixed inset-0, scrim, items-center, card max-w-lg p-5) — nothing is
+// Copy/Paste's confirmation step, on the shared sheet — nothing is
 // written until this is confirmed. Owns the fill-empty/overwrite mode
 // toggle locally and recomputes planWeekendPasteAcrossMonths (the pure
 // planner in weekendPlanner.js) on every mode/prop change so the preview counts below
@@ -24,14 +24,24 @@ export default function WeekendPasteModal({ clipboard, targetMonths, targetLabel
   const weekendCount = Math.min(sourceWeekendCount, targetWeekendCount)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center scrim sm:items-center sm:px-4" onClick={onClose}>
-      <div className="card w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-b-none p-5 sm:max-h-[80vh] sm:rounded-b-lg" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-ink">Paste {clipboard.sourceLabel} into {targetLabel}</h2>
-          <button onClick={onClose} className="text-ink-muted hover:text-ink" aria-label="Close">×</button>
-        </div>
-
-        <div className="seg-track mt-4 w-fit">
+    <Modal
+      title={`Paste ${clipboard.sourceLabel} into ${targetLabel}`}
+      onClose={onClose}
+      footer={(
+        <>
+          <button
+            type="button"
+            onClick={() => onConfirm(plan)}
+            disabled={saving || (plan.toInsert.length === 0 && plan.toDelete.length === 0)}
+            className="btn-primary btn-sheet"
+          >
+            {saving ? 'Pasting…' : 'Paste'}
+          </button>
+          <button type="button" onClick={onClose} className="btn-secondary btn-sheet">Cancel</button>
+        </>
+      )}
+    >
+        <div className="seg-track w-fit">
           <button
             type="button"
             onClick={() => setMode('fill-empty')}
@@ -83,18 +93,6 @@ export default function WeekendPasteModal({ clipboard, targetMonths, targetLabel
           {mode === 'overwrite' && plan.toDelete.length > 0 && ` ${plan.toDelete.length} existing assignment${plan.toDelete.length === 1 ? '' : 's'} will be removed first.`}
         </p>
 
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="btn-secondary text-sm">Cancel</button>
-          <button
-            type="button"
-            onClick={() => onConfirm(plan)}
-            disabled={saving || (plan.toInsert.length === 0 && plan.toDelete.length === 0)}
-            className="btn-primary text-sm"
-          >
-            {saving ? 'Pasting…' : 'Confirm paste'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

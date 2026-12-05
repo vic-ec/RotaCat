@@ -635,9 +635,6 @@ export default function InternRotationsMatrix({
                 )
               })}
             </div>
-            <button type="button" onClick={() => setEditing(true)} className="btn-secondary mt-3 w-full">
-              Edit rotations
-            </button>
           </>
         ) : (
           <div className="mt-3 space-y-3">
@@ -728,23 +725,32 @@ export default function InternRotationsMatrix({
                 </div>
               )
             })}
-            <button
-              type="button"
-              onClick={handleAddBlock}
-              disabled={savingBlockId === 'new'}
-              className="btn-secondary flex w-full items-center justify-center gap-1.5 disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" /> {savingBlockId === 'new' ? 'Adding…' : 'Add block'}
-            </button>
-            {/* A real button, not a bare text link: it closes the editor and
-                flushes any uncommitted date draft, which is the same weight of
-                action as the two buttons above it and was sitting at 16px
-                against their 30. */}
-            <button type="button" onClick={finishEditing} className="btn-ghost w-full">
-              Done editing
-            </button>
           </div>
         )}
+        {showHeader && <div className="mt-4 flex items-center gap-2">{renderDoctorActions()}</div>}
+      </>
+    )
+  }
+
+  // The standard footer pair for the doctor panel: the phone sheet's sticky
+  // footer, and the foot of the desktop card. Done is always the filled
+  // button on the left; it closes the editor and flushes any uncommitted
+  // date draft.
+  function renderDoctorActions() {
+    if (editing) {
+      return (
+        <>
+          <button type="button" onClick={finishEditing} className="btn-primary btn-sheet">Done</button>
+          <button type="button" onClick={handleAddBlock} disabled={savingBlockId === 'new'} className="btn-secondary btn-sheet">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> {savingBlockId === 'new' ? 'Adding…' : 'Add block'}
+          </button>
+        </>
+      )
+    }
+    return (
+      <>
+        <button type="button" onClick={() => setEditing(true)} className="btn-primary btn-sheet">Edit rotations</button>
+        <button type="button" onClick={() => onSelectDoctor(null)} className="btn-secondary btn-sheet">Close</button>
       </>
     )
   }
@@ -1064,7 +1070,7 @@ export default function InternRotationsMatrix({
       )}
 
       {selectedDoctor && (
-        <Modal title={displayNames?.get(selectedDoctor.id) ?? selectedDoctor.surname} onClose={() => onSelectDoctor(null)}>
+        <Modal title={displayNames?.get(selectedDoctor.id) ?? selectedDoctor.surname} onClose={() => onSelectDoctor(null)} footer={renderDoctorActions()}>
           {renderDoctorPanel(false)}
         </Modal>
       )}

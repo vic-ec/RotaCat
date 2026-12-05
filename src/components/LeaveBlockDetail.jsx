@@ -157,14 +157,14 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
 
         {showCancelAction && (
           <div className="mt-4 border-t border-slate-line pt-3">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex items-center gap-2">
               {/* Approved leave only: shorten it, or take days out. */}
               {request.status === 'approved' && (
-                <button type="button" onClick={() => setChangingDates(true)} className="btn-secondary text-sm">
+                <button type="button" onClick={() => setChangingDates(true)} className="btn-secondary btn-sheet">
                   Change dates
                 </button>
               )}
-              <button type="button" onClick={() => setCancelling(true)} className="btn-danger-outline text-sm">
+              <button type="button" onClick={() => setCancelling(true)} className="btn-danger-outline btn-sheet">
                 Cancel leave
               </button>
             </div>

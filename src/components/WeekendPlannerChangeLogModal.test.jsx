@@ -57,7 +57,7 @@ function renderModal(overrides = {}) {
 // permanent.") before actually restoring — clicks through both steps.
 async function confirmRestore(user, restoreButton) {
   await user.click(restoreButton)
-  await user.click(await screen.findByRole('button', { name: 'Restore' }))
+  await user.click(await screen.findByRole('button', { name: 'Yes, restore' }))
 }
 
 describe('WeekendPlannerChangeLogModal', () => {
@@ -127,10 +127,11 @@ describe('WeekendPlannerChangeLogModal', () => {
     await screen.findByText('Sat 3 Jan weekend · MO')
 
     await user.click(screen.getByRole('button', { name: 'Restore this' }))
-    expect(await screen.findByText(/Are you sure you want to restore/)).toHaveTextContent('This action is permanent.')
-    expect(screen.getByText(/Are you sure you want to restore/)).toHaveTextContent('Cleared 3 Jan 2026')
+    const confirm = await screen.findByRole('dialog', { name: 'Restore action' })
+    expect(confirm).toHaveTextContent('This action is permanent.')
+    expect(confirm).toHaveTextContent('Cleared 3 Jan 2026')
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(screen.queryByText(/Are you sure you want to restore/)).not.toBeInTheDocument()
     expect(restoreWeekendPlannerBatch).not.toHaveBeenCalled()

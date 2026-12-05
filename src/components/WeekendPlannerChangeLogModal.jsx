@@ -16,6 +16,7 @@ import { changeLogFilterGroups, EMPTY_LOG_FILTERS, logFiltersActive } from '../l
 import ClearableInput from './ClearableInput'
 import FloatingActionMenu from './FloatingActionMenu'
 import LocumBadge from './LocumBadge'
+import Modal from './Modal'
 
 const RECENT_LIMIT = 300
 
@@ -202,7 +203,7 @@ export default function WeekendPlannerChangeLogModal({ onClose, onDataChanged })
           type="button"
           onClick={() => askRestore(entry)}
           disabled={restoreBusy}
-          className="btn-secondary mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+          className="btn-secondary mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40"
         >
           <RotateCcw className="h-3 w-3" aria-hidden="true" />
           {restoreLabel(entry)}
@@ -240,11 +241,12 @@ export default function WeekendPlannerChangeLogModal({ onClose, onDataChanged })
   const clearAll = () => { setFilters(EMPTY_LOG_FILTERS); setQ('') }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center scrim px-4" onClick={onClose}>
-      <div className="card flex w-full max-w-5xl max-h-[85vh] flex-col p-5" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center scrim md:items-center md:px-4" onClick={onClose}>
+      {/* A bottom sheet on a phone, like the roster's review log. */}
+      <div className="card flex max-h-[85vh] w-full max-w-5xl flex-col rounded-b-none p-5 md:rounded-b-lg" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-ink">Review log — Weekend planner</h2>
-          <button type="button" onClick={onClose} className="btn-close -mr-2 h-9 w-9 text-ink-muted" aria-label="Close review log">
+          <button type="button" onClick={onClose} className="btn-close -mr-2 h-11 w-11 text-ink-muted md:h-9 md:w-9" aria-label="Close review log">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -322,17 +324,21 @@ export default function WeekendPlannerChangeLogModal({ onClose, onDataChanged })
           than a sibling, so it needs its own stopPropagation to cancel
           without also closing the review log behind it. */}
       {confirmBatch && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center scrim px-4" onClick={() => setConfirmBatch(null)}>
-          <div className="card w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
-            <h3 className="font-display text-base font-bold text-ink">Restore this action?</h3>
-            <p className="mt-2 text-sm text-ink-light">
-              Are you sure you want to restore &ldquo;{summarizeWeekendPlannerBatch(confirmBatch)}&rdquo;? This action is permanent.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmBatch(null)} className="btn-secondary text-sm">Cancel</button>
-              <button type="button" onClick={handleConfirmRestore} className="btn-primary text-sm">Restore</button>
-            </div>
-          </div>
+        <div onClick={e => e.stopPropagation()}>
+          <Modal
+            title="Restore action"
+            onClose={() => setConfirmBatch(null)}
+            maxWidthClassName="md:max-w-[420px]"
+            footer={
+              <>
+                <button type="button" onClick={handleConfirmRestore} className="btn-primary btn-sheet">Yes, restore</button>
+                <button type="button" onClick={() => setConfirmBatch(null)} className="btn-secondary btn-sheet">Back</button>
+              </>
+            }
+          >
+            <p className="text-sm text-ink">Restore <strong>{summarizeWeekendPlannerBatch(confirmBatch)}</strong>?</p>
+            <p className="mt-2 text-xs text-ink-muted">This action is permanent.</p>
+          </Modal>
         </div>
       )}
     </div>

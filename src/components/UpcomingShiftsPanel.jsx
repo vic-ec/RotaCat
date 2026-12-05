@@ -149,22 +149,42 @@ function ShiftCard({ entry, next, now, today, coworkers, holidayName, consultant
           </div>
         )}
         {coworkers.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Working with">
-            {coworkers.map(parseCoworker).map((c, i) => (
-              <li
-                key={`${c.name}-${i}`}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${c.locum ? 'border border-ink-muted text-ink-light' : 'bg-canvas-sunken text-ink'}`}
-              >
-                {c.locum ? `${c.name} · locum` : c.name}
-              </li>
-            ))}
-          </ul>
+          <div>
+            <p className="mb-1 text-[11px] text-ink-muted" id={`on-with-${coworkerKey(entry)}`}>On with</p>
+            <ul className="flex flex-wrap gap-1.5" aria-labelledby={`on-with-${coworkerKey(entry)}`}>
+              {coworkers.map(parseCoworker).map((c, i) => {
+                const pill = `rounded-full px-2.5 py-0.5 text-xs font-medium ${c.locum ? 'border border-ink-muted text-ink-light' : 'bg-canvas-sunken text-ink'}`
+                const label = c.locum ? `${c.name} · locum` : c.name
+                // A name with someone behind it (an account, or a locum's
+                // contact record) opens the same contact menu as the
+                // consultant's Contact button.
+                const contactable = Boolean(onContact && (c.profileId || c.contactId))
+                return (
+                  <li key={`${c.name}-${i}`} className="flex">
+                    {contactable ? (
+                      <button
+                        type="button"
+                        onClick={e => onContact({ key: `with|${coworkerKey(entry)}|${c.profileId || c.contactId}`, profileId: c.profileId, contactId: c.contactId, name: c.name, meta: c.locum ? 'Locum' : null }, e.currentTarget)}
+                        aria-label={`${label}. Contact`}
+                        aria-haspopup="menu"
+                        className={`pointer-events-auto ${pill} transition-colors hover:ring-1 hover:ring-accent`}
+                      >
+                        {label}
+                      </button>
+                    ) : (
+                      <span className={pill}>{label}</span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         )}
         {consultant && <ConsultantOnCall entry={entry} consultant={consultant} doctorId={doctorId} onContact={onContact} />}
         <p className="mt-auto border-t border-dashed border-slate-line pt-2 text-[13px] text-ink-light">
           {next
             ? <>{rest && <><span className="font-semibold text-ink">{rest}</span> afterwards · </>}next on {shiftStartLabel(next)}</>
-            : 'Nothing else rostered in the next 7 days'}
+            : 'Nothing else rostered yet'}
         </p>
       </div>
     </div>
@@ -177,7 +197,7 @@ function DayOffCard({ date, next }) {
       <p className="font-display text-xl font-bold text-ink">Day off</p>
       <p className="text-sm text-ink-light">{longDate(date)}</p>
       <p className="mt-auto border-t border-dashed border-slate-line pt-2 text-[13px] text-ink-light">
-        {next ? `Next on ${shiftStartLabel(next)}` : 'Nothing else rostered in the next 7 days'}
+        {next ? `Next on ${shiftStartLabel(next)}` : 'Nothing else rostered yet'}
       </p>
     </div>
   )
@@ -212,7 +232,10 @@ function AgendaRow({ entry, coworkers, consultant, doctorId }) {
     : <div className={className}>{body}</div>
 }
 
-export default function UpcomingShiftsPanel({ shifts, coworkersByKey, phByDate, onCallByDate, doctorId, today, onContact }) {
+// `laterShift`: the viewer's first shift after the seven days shown, so the
+// last card of the week (or a day off at the end of it) can still say when
+// they are next on.
+export default function UpcomingShiftsPanel({ shifts, laterShift = null, coworkersByKey, phByDate, onCallByDate, doctorId, today, onContact }) {
   const now = useNow()
   const sorted = sortShifts(shifts)
   const days = weekDays(sorted, today)
@@ -220,8 +243,8 @@ export default function UpcomingShiftsPanel({ shifts, coworkersByKey, phByDate, 
   const [picked, setPicked] = useState(null)
   const selected = picked && days.some(d => d.date === picked) ? picked : (nextShift(sorted, now)?.date || today)
   const dayShifts = days.find(d => d.date === selected)?.shifts || []
-  const after = entry => sorted[sorted.indexOf(entry) + 1] || null
-  const upNext = dayShifts.length > 0 ? after(dayShifts[dayShifts.length - 1]) : (sorted.find(e => e.date > selected) || null)
+  const after = entry => sorted[sorted.indexOf(entry) + 1] || laterShift
+  const upNext = dayShifts.length > 0 ? after(dayShifts[dayShifts.length - 1]) : (sorted.find(e => e.date > selected) || laterShift)
   const holidayName = entry => (isHoliday(entry) ? (phByDate[entry.date] || 'Public holiday') : null)
 
   return (
@@ -234,7 +257,7 @@ export default function UpcomingShiftsPanel({ shifts, coworkersByKey, phByDate, 
           data-testid="upcoming-shift-card"
         >
           {dayShifts.length === 0
-            ? <DayOffCard date={selected} next={sorted.find(e => e.date > selected) || null} />
+            ? <DayOffCard date={selected} next={sorted.find(e => e.date > selected) || laterShift} />
             : dayShifts.map(entry => (
               <ShiftCard
                 key={coworkerKey(entry)}

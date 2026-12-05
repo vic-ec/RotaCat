@@ -73,33 +73,31 @@ export default function GenerationRunsPanel({ onRunFinished }) {
         {shown.map(job => {
           const described = describeJob(job)
           const failed = described.phase === 'failed'
-          const detail = failed ? jobFailureDetail(job) : ''
+          const detail = failed ? [described.detail, jobFailureDetail(job)].filter(Boolean).join('\n\n') : ''
           const openGenerate = () => navigate(`/roster/generate?year=${job.year}&month=${job.month}`)
           return (
             <li key={job.id} className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">
-                    {MONTH_NAMES[job.month]} {job.year}
-                    <span className={`ml-2 font-medium ${failed ? 'text-flagRed' : 'text-ink-muted'}`}>
-                      {described.title}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-sm text-ink-light">{described.detail}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {failed ? (
-                    <>
-                      <button onClick={openGenerate} className="btn-secondary px-3 py-1.5 text-xs">Try again</button>
-                      <button onClick={() => dismiss(job.id)} className="px-2 py-1.5 text-xs text-ink-muted hover:text-ink">Dismiss</button>
-                    </>
-                  ) : (
-                    <button onClick={openGenerate} className="btn-secondary px-3 py-1.5 text-xs">View progress</button>
-                  )}
-                </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-base font-semibold text-ink">{MONTH_NAMES[job.month]} {job.year}</p>
+                <span className={`shrink-0 text-xs font-semibold ${failed ? 'text-flagRed' : 'text-ink-muted'}`}>
+                  {failed ? 'Failed' : described.title}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-ink-light">
+                {failed ? 'The roster could not be generated. Nothing was changed.' : described.detail}
+              </p>
+              <div className="mt-3 flex gap-2 md:max-w-xs">
+                {failed ? (
+                  <>
+                    <button onClick={openGenerate} className="btn-primary btn-sheet">Try again</button>
+                    <button onClick={() => dismiss(job.id)} className="btn-secondary btn-sheet">Dismiss</button>
+                  </>
+                ) : (
+                  <button onClick={openGenerate} className="btn-secondary btn-sheet">View progress</button>
+                )}
               </div>
               {failed && (detail || job.github_run_url) && (
-                <details className="mt-2">
+                <details className="mt-3">
                   <summary className="cursor-pointer text-xs font-medium text-ink-muted">Technical details</summary>
                   {detail && (
                     <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-canvas p-2 text-xs text-ink">{detail}</pre>

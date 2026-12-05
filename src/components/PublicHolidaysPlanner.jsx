@@ -79,7 +79,7 @@ export default function PublicHolidaysPlanner() {
           <button
             type="button"
             onClick={() => { setFormError(''); setEditing({ date: '', name: '' }) }}
-            className="btn-primary text-sm"
+            className="btn-primary btn-page"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add holiday
@@ -111,7 +111,7 @@ export default function PublicHolidaysPlanner() {
             type="button"
             disabled={busy}
             onClick={() => run(() => addPublicHolidays(missing))}
-            className="btn-secondary text-sm"
+            className="btn-secondary btn-page"
           >
             Add {missing.length === 1 ? 'it' : `all ${missing.length}`}
           </button>

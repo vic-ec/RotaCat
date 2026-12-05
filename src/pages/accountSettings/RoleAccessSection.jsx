@@ -136,8 +136,8 @@ export default function RoleAccessSection({
         </div>
       )}
 
-      <div className="flex items-center gap-3">
-        <button onClick={saveAdminAccountFields} disabled={adminSaving || !adminFieldsDirty} className="btn-primary">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button onClick={saveAdminAccountFields} disabled={adminSaving || !adminFieldsDirty} className="btn-primary min-h-[44px] w-full text-sm md:min-h-[36px] md:w-auto">
           {adminSaving ? 'Saving…' : adminJustSaved ? 'Saved.' : 'Update'}
         </button>
         {adminMsg && (
@@ -184,17 +184,19 @@ export default function RoleAccessSection({
               <p className="mb-2 text-xs text-flagAmber">
                 This immediately hands off super-admin — you won&apos;t be able to take it back yourself.
               </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={transferSuperAdmin}
-                  disabled={transferSaving}
-                  className="btn-warning px-3"
-                >
-                  {transferSaving ? 'Transferring…' : 'Confirm transfer'}
-                </button>
-                <button onClick={() => setTransferConfirming(false)} className="btn-secondary">
-                  Cancel
-                </button>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="flex w-full items-center gap-2 md:max-w-sm">
+                  <button
+                    onClick={transferSuperAdmin}
+                    disabled={transferSaving}
+                    className="btn-warning btn-sheet"
+                  >
+                    {transferSaving ? 'Transferring…' : 'Transfer'}
+                  </button>
+                  <button onClick={() => setTransferConfirming(false)} className="btn-secondary btn-sheet">
+                    Cancel
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -306,8 +308,8 @@ export default function RoleAccessSection({
               className="input-field"
             />
           </div>
-          <div className="flex items-center gap-3">
-            <button type="submit" disabled={requestSaving} className="btn-secondary">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <button type="submit" disabled={requestSaving} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-[36px] md:w-auto">
               {requestSaving ? 'Submitting…' : 'Submit request'}
             </button>
             {requestMsg && (

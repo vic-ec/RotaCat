@@ -20,7 +20,9 @@ export const EDIT_BAR_HEIGHT = 52
 // other time away for a doctor without leaving the roster — for rosters
 // rebuilt from paper, where the absences live on the paper copy.
 export default function RosterEditBar({ canUndo, undoing = false, onUndo, onHistory, onDone, onAbsence, notice = null }) {
-  const btn = 'h-[30px] px-2.5 text-sm md:px-3'
+  const btn = 'tap-44 h-[30px] px-2.5 text-sm md:px-3'
+  // A button that is its icon alone on a phone is an exact 30px square.
+  const iconOnPhone = 'tap-44 h-[30px] w-[30px] px-0 text-sm sm:w-auto sm:px-2.5 md:px-3'
   return (
     <div
       role="region"
@@ -45,12 +47,12 @@ export default function RosterEditBar({ canUndo, undoing = false, onUndo, onHist
             <span>{undoing ? 'Undoing…' : <><span className="md:hidden">Undo</span><span className="hidden md:inline">Undo last</span></>}</span>
           </button>
           {onAbsence && (
-            <button type="button" onClick={onAbsence} className={`btn-secondary ${btn}`} title="Capture leave, a course or other time away" aria-label="Capture leave or absence">
+            <button type="button" onClick={onAbsence} className={`btn-secondary ${iconOnPhone}`} title="Capture leave, a course or other time away" aria-label="Capture leave or absence">
               <CalendarArrowUp className="h-4 w-4" />
               <span className="hidden sm:inline">Capture</span>
             </button>
           )}
-          <button type="button" onClick={onHistory} className={`btn-secondary ${btn}`} title="History" aria-label="History">
+          <button type="button" onClick={onHistory} className={`btn-secondary ${onAbsence ? iconOnPhone : btn}`} title="History" aria-label="History">
             <History className="h-4 w-4" />
             <span className={onAbsence ? 'hidden sm:inline' : ''}>History</span>
           </button>

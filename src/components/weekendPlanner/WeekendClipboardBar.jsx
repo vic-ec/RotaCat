@@ -7,12 +7,12 @@ export default function WeekendClipboardBar({ clipboard, viewYear, viewMonth, op
       <span>📋 {clipboard.sourceLabel} copied{clipboard.granularity === 'weekend' ? ' — select another weekend, then paste from ⊕ or its ⋮ menu' : ''}</span>
       <div className="flex items-center gap-2">
         {clipboard.granularity === 'month' && (
-          <button type="button" onClick={openMonthPaste} className="btn-primary px-3">
+          <button type="button" onClick={openMonthPaste} className="btn-primary btn-page px-3">
             Paste into {MONTH_LABELS[viewMonth - 1]} {viewYear}
           </button>
         )}
         {clipboard.granularity === 'quarter' && (
-          <button type="button" onClick={openQuarterPaste} className="btn-primary px-3">
+          <button type="button" onClick={openQuarterPaste} className="btn-primary btn-page px-3">
             Paste into {quarterLabel(quarterMonthsFrom(viewYear, viewMonth))}
           </button>
         )}

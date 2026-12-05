@@ -60,13 +60,15 @@ export default function ContactDetailsSection({
               className="input-field"
               clearLabel="Clear mobile number"
             />
-            <div className="flex items-center gap-3">
-              <button type="submit" disabled={phoneSaving || !phoneDirty} className="btn-primary">
-                {phoneSaving ? 'Saving…' : phoneJustSaved ? 'Saved.' : 'Update'}
-              </button>
-              <button type="button" onClick={cancelPhoneEdit} className="btn-secondary">
-                Cancel
-              </button>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex w-full items-center gap-2 md:max-w-sm">
+                <button type="submit" disabled={phoneSaving || !phoneDirty} className="btn-primary btn-sheet">
+                  {phoneSaving ? 'Saving…' : phoneJustSaved ? 'Saved.' : 'Update'}
+                </button>
+                <button type="button" onClick={cancelPhoneEdit} className="btn-secondary btn-sheet">
+                  Cancel
+                </button>
+              </div>
               {phoneMsg && (
                 <span className="text-xs font-medium text-flagRed">{phoneMsg.text}</span>
               )}
@@ -117,12 +119,14 @@ export default function ContactDetailsSection({
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={!adminEmailDirty} className="btn-primary">
-                Save
-              </button>
-              <button type="button" onClick={cancelEmailEdit} className="btn-secondary">
-                Cancel
-              </button>
+              <div className="flex w-full items-center gap-2 md:max-w-sm">
+                <button type="submit" disabled={!adminEmailDirty} className="btn-primary btn-sheet">
+                  Save
+                </button>
+                <button type="button" onClick={cancelEmailEdit} className="btn-secondary btn-sheet">
+                  Cancel
+                </button>
+              </div>
               {emailMsg && (
                 <span role="alert" className="text-xs font-medium text-flagRed">{emailMsg.text}</span>
               )}
@@ -141,13 +145,15 @@ export default function ContactDetailsSection({
               This is also your login username. Changing it sends confirmation links to both your old and new address —
               the change only takes effect once confirmed, so it won&apos;t lock you out.
             </p>
-            <div className="flex items-center gap-3">
-              <button type="submit" disabled={emailSaving || !emailDirty} className="btn-primary">
-                {emailSaving ? 'Sending…' : 'Update'}
-              </button>
-              <button type="button" onClick={cancelEmailEdit} className="btn-secondary">
-                Cancel
-              </button>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex w-full items-center gap-2 md:max-w-sm">
+                <button type="submit" disabled={emailSaving || !emailDirty} className="btn-primary btn-sheet">
+                  {emailSaving ? 'Sending…' : 'Update'}
+                </button>
+                <button type="button" onClick={cancelEmailEdit} className="btn-secondary btn-sheet">
+                  Cancel
+                </button>
+              </div>
               {emailMsg && (
                 <span className={`text-xs font-medium ${emailMsg.type === 'error' ? 'text-flagRed' : 'text-success'}`}>
                   {emailMsg.text}

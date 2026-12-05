@@ -40,7 +40,7 @@ export default function DetailInfoButton({ text, label = 'View full details' }) 
         onClick={toggle}
         aria-label={label}
         aria-expanded={open}
-        className="flex h-5 w-5 items-center justify-center rounded-full text-ink-muted hover:bg-canvas-sunken hover:text-ink"
+        className="tap-44 flex h-5 w-5 items-center justify-center rounded-full text-ink-muted hover:bg-canvas-sunken hover:text-ink"
       >
         <CircleHelp className="h-4 w-4" aria-hidden="true" />
       </button>

@@ -168,7 +168,7 @@ export default function GenerationConfigPage() {
     setLoadingDoctors(true)
     const { data } = await supabase
       .from('profiles')
-      .select('id, name, surname, category, color_code, is_active')
+      .select('id, name, surname, category, color_code, is_active, swap_group')
       .eq('is_approved', true)
       .eq('is_active', true)
       .in('category', SCHEDULABLE_CATEGORIES)
@@ -252,6 +252,9 @@ export default function GenerationConfigPage() {
 
   const yearOptions = [...new Set([year, now.getFullYear(), now.getFullYear() + 1])].sort()
   const includedCount = allDoctors.length - excluded.size
+  // The scheduler stops the whole run on one record it can't read, so a
+  // doctor without a senior/junior group is named here before it starts.
+  const badGroup = allDoctors.filter(d => !['senior', 'junior'].includes(d.swap_group))
 
   // Group doctors by category for display in the selection panel
   const grouped = allDoctors.reduce((acc, doc) => {
@@ -520,11 +523,20 @@ export default function GenerationConfigPage() {
           </div>
         )}
 
+        {badGroup.length > 0 && (
+          <div className="rounded bg-flagRed-bg px-3 py-2.5 text-sm text-flagRed">
+            <p className="font-medium">
+              Can&apos;t generate yet: {badGroup.map(d => d.surname).join(', ')} {badGroup.length === 1 ? 'has' : 'have'} no senior or junior group set.
+            </p>
+            <p className="mt-1">Open their Account page, change the category and save, then come back.</p>
+          </div>
+        )}
+
         {/* Generate — the progress itself is the dialog below, not a
             panel down here at the foot of the form. */}
         <button
           onClick={handleGenerate}
-          disabled={includedCount === 0 || generating}
+          disabled={includedCount === 0 || generating || badGroup.length > 0}
           className="btn-primary min-h-[44px] w-full disabled:opacity-50 md:min-h-[36px] md:w-auto"
         >
           {generating ? 'Generating…' : <>Generate {MONTH_NAMES[month]} {year} roster{excluded.size > 0 && ` (${includedCount} doctors)`}</>}

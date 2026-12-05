@@ -73,7 +73,7 @@ describe('InternRotationsPlanner', () => {
     expect(deleteInternRotation).not.toHaveBeenCalled()
 
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'No' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }))
     expect(deleteInternRotation).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Remove block' }))

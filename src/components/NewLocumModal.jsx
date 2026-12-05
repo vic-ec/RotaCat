@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Modal from './Modal'
+import InfoPopover from './InfoPopover'
+import { CircleHelp } from 'lucide-react'
 import GeneratedPasswordNotice from './GeneratedPasswordNotice'
 import { formatPhoneProgressive } from '../lib/phone'
 import { isValidEmail } from '../lib/validateEmail'
@@ -65,7 +67,7 @@ export default function NewLocumModal({ adminId, onDone, onClose }) {
       <Modal
         title={response.emailSent ? 'Locum account created' : 'Locum account created — email not sent'}
         onClose={() => onDone(cover)}
-        footer={<button type="button" className="btn-primary flex-1" onClick={() => onDone(cover)}>Add to the shift</button>}
+        footer={<button type="button" className="btn-primary btn-sheet" onClick={() => onDone(cover)}>Add to the shift</button>}
       >
         {response.emailSent ? (
           <p className="text-sm text-ink">
@@ -92,10 +94,10 @@ export default function NewLocumModal({ adminId, onDone, onClose }) {
       onClose={onClose}
       footer={
         <>
-          <button type="submit" form="new-locum-form" className="btn-primary flex-1" disabled={submitting}>
+          <button type="submit" form="new-locum-form" className="btn-primary btn-sheet" disabled={submitting}>
             {submitting ? 'Saving…' : wantsAccount ? 'Create account & add' : 'Add to the shift'}
           </button>
-          <button type="button" className="btn-secondary px-3" onClick={onClose} disabled={submitting}>Cancel</button>
+          <button type="button" className="btn-secondary btn-sheet" onClick={onClose} disabled={submitting}>Back</button>
         </>
       }
     >
@@ -125,7 +127,13 @@ export default function NewLocumModal({ adminId, onDone, onClose }) {
           />
         </div>
         <div>
-          <label htmlFor="locum-email" className="label-text">Email (optional)</label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="locum-email" className="label-text">Email (optional)</label>
+            <InfoPopover icon={<CircleHelp className="h-4 w-4" aria-hidden="true" />} title="Email" label="About the email" hover>
+              <p className="text-sm text-ink">With an email, an account is created now and their login details are emailed to that address.</p>
+              <p className="mt-2 text-sm text-ink">Leave it empty to put them on the roster now. They are listed under Staff → Requests → New Users until they have an account; their shifts move onto it.</p>
+            </InfoPopover>
+          </div>
           <input
             id="locum-email"
             type="email"
@@ -135,11 +143,6 @@ export default function NewLocumModal({ adminId, onDone, onClose }) {
             value={email}
             onChange={e => setEmail(e.target.value)}
           />
-          <p className="mt-1 text-xs text-ink-muted">
-            {wantsAccount
-              ? 'An account is created now and their login details are emailed to this address.'
-              : 'Leave empty to put them on the roster now. They are listed under Staff → Requests → New Users until they have an account; their shifts move onto it.'}
-          </p>
         </div>
         {error && <p className="text-xs text-flagRed" role="alert">{error}</p>}
       </form>

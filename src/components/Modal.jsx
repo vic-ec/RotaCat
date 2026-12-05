@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { Children, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
 import { useSwipeToDismiss } from '../lib/useSwipeToDismiss'
@@ -80,7 +80,10 @@ export default function Modal({
             <CloseIcon className="h-5 w-5 md:h-4 md:w-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        {/* A question that is all title and buttons has no body to pad. */}
+        {Children.toArray(children).length > 0 && (
+          <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        )}
         {footer && (
           <div className="flex flex-shrink-0 justify-start gap-2 border-t border-slate-line px-5 py-3">
             {footer}

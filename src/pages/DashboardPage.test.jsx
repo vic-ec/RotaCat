@@ -386,8 +386,8 @@ describe('DashboardPage', () => {
     // Sick leave is not planned leave: it has its own panel, today and the last week
     expect(within(today_).queryByText('Off Sick')).not.toBeInTheDocument()
     expect(within(screen.getByText('Off sick today').closest('li')).getByText('Off Sick')).toBeInTheDocument()
-    expect(within(screen.getByText('Last 7 days').closest('li')).getByText('Back Now')).toBeInTheDocument()
-    const next = screen.getByText('Next 7 days').closest('li')
+    expect(within(screen.getByText('Off sick in the last 7 days').closest('li')).getByText('Back Now')).toBeInTheDocument()
+    const next = screen.getByText('Away in the next 7 days').closest('li')
     expect(within(next).getByText('Soon Doctor')).toBeInTheDocument()
     expect(within(next).getByText(/^Annual · /)).toBeInTheDocument()
     // Every name carries its avatar, the same one the Staff list shows.

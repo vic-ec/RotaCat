@@ -57,8 +57,8 @@ describe('removeEntry', () => {
   })
 
   it('never deletes a row with a vacated doctor on it', async () => {
-    await expect(removeEntry({ ...base, entry: openSlotVacated, shiftCode: 'WD_08' })).rejects.toThrow(/Put back/)
-    await expect(removeEntry({ ...base, entry: noCoverRow, shiftCode: 'WD_08' })).rejects.toThrow(/Put back/)
+    await expect(removeEntry({ ...base, entry: openSlotVacated, shiftCode: 'WD_08' })).rejects.toThrow(/"Restore"/)
+    await expect(removeEntry({ ...base, entry: noCoverRow, shiftCode: 'WD_08' })).rejects.toThrow(/"Restore"/)
     expect(mock.find('roster_entries', 'delete')).toHaveLength(0)
   })
 
@@ -212,7 +212,7 @@ describe('Put back', () => {
     const [log] = logRows()
     expect(log).toMatchObject({ action: 'reinstate', profile_id_after: 'doc-a', note: 'Leave kept' })
     expect(log.side_effects).toMatchObject({ adverts_cancelled: ['ad-1'], leave_request_cancelled: null })
-    expect(result.description).toBe('Alice Anderson put back on Mon 10 Aug · WD 08h-18h')
+    expect(result.description).toBe('Alice Anderson restored to Mon 10 Aug · WD 08h-18h')
   })
 
   it('cancels the linked leave when asked, and records it for undo', async () => {

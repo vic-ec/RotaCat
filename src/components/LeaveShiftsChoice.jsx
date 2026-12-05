@@ -14,7 +14,7 @@ export default function LeaveShiftsChoice({ doctorName, shifts, value, onChange 
     { value: 'keep', label: 'Leave them as they are', hint: 'Whoever covers them works them' },
     {
       value: 'undo',
-      label: `Put ${doctorName} back on ${shifts.length === 1 ? 'it' : 'them'}`,
+      label: `Restore ${doctorName} to ${shifts.length === 1 ? 'it' : 'them'}`,
       hint: blocked ? 'Not possible: see the shift marked above' : 'The cover is removed and any advert stopped',
       disabled: blocked,
     },

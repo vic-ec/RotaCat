@@ -156,7 +156,7 @@ export const ROSTER_ACTION_OPTIONS = [
   { value: 'move', label: 'Moved' },
   { value: 'slot_add', label: 'Cover added' },
   { value: 'slot_remove', label: 'Locum slot removed' },
-  { value: 'reinstate', label: 'Put back' },
+  { value: 'reinstate', label: 'Restored' },
   { value: 'advertise', label: 'Advertised' },
   { value: 'unadvertise', label: 'Advert stopped' },
   { value: 'undo', label: 'Undone' },

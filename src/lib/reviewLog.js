@@ -84,7 +84,7 @@ export const ROSTER_TYPES = {
   moved: 'Moved',
   slot_added: 'Cover added',
   slot_removed: 'Slot removed',
-  reinstated: 'Put back',
+  reinstated: 'Restored',
   advertised: 'Advertised',
   unadvertised: 'Advert stopped',
   undone: 'Undone',

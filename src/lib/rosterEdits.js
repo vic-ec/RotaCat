@@ -193,7 +193,7 @@ export async function assignCover({ rosterMonthId, cover, date, shiftCode, shift
 // referenced the just-deleted row was being rejected, and no removal ever
 // reached History).
 export async function removeEntry({ rosterMonthId, entry, shiftCode, adminId, nameOf, batchId = newBatchId() }) {
-  if (entry.vacated_profile_id) throw new Error(`${nameOf(entry.vacated_profile_id) || 'This doctor'} was taken off this shift; use "Put back" to restore them instead of removing the row.`)
+  if (entry.vacated_profile_id) throw new Error(`${nameOf(entry.vacated_profile_id) || 'This doctor'} was taken off this shift; use "Restore" to return them instead of removing the row.`)
   const sideEffects = emptySideEffects()
   sideEffects.adverts_cancelled = await cancelOpenAdverts(entry.id)
   const { error: logError } = await logRosterEntryChange({
@@ -638,10 +638,10 @@ export function reinstateBlocker({ entry, entries, nameOf, overCover = false }) 
   if (!entry?.vacated_profile_id) return 'Nobody was taken off this shift.'
   const name = nameOf(entry.vacated_profile_id) || 'This doctor'
   if (findSameDayConflict({ entries, date: entry.date, profileId: entry.vacated_profile_id, excludeEntryId: entry.id })) {
-    return `${name} now has another shift on ${shortDate(entry.date)}, so they cannot be put back on this one.`
+    return `${name} now has another shift on ${shortDate(entry.date)}, so they cannot be restored to this one.`
   }
   if (!overCover && (entry.profile_id || (entry.is_locum && locumDisplayName(entry.locum_name)))) {
-    return `This shift has since been filled by ${holderName(entry, nameOf)}. Remove them first to put ${name} back.`
+    return `This shift has since been filled by ${holderName(entry, nameOf)}. Remove them first to restore ${name}.`
   }
   return null
 }
@@ -707,7 +707,7 @@ export async function reinstate({ rosterMonthId, entry, shiftCode, entries, canc
   }
   await updateEntry(fresh.id, patch)
   if (cancelLeave && fresh.vacated_leave_request_id) {
-    await cancelLeaveRequest(fresh.vacated_leave_request_id, 'Put back on the roster')
+    await cancelLeaveRequest(fresh.vacated_leave_request_id, 'Restored to the roster')
     sideEffects.leave_request_cancelled = fresh.vacated_leave_request_id
   }
   const entryAfter = { ...fresh, ...patch }
@@ -720,7 +720,7 @@ export async function reinstate({ rosterMonthId, entry, shiftCode, entries, canc
   const name = nameOf(fresh.vacated_profile_id) || 'Doctor'
   return {
     batchId,
-    description: `${name} put back on ${shiftLabel(fresh.date, shiftCode)}${coverRemoved ? ` in place of ${coverRemoved}` : ''}${sideEffects.leave_request_cancelled ? '; their leave was cancelled' : ''}`,
+    description: `${name} restored to ${shiftLabel(fresh.date, shiftCode)}${coverRemoved ? ` in place of ${coverRemoved}` : ''}${sideEffects.leave_request_cancelled ? '; their leave was cancelled' : ''}`,
     logError,
   }
 }

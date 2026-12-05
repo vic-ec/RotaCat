@@ -23,8 +23,8 @@ export function PanelRow({ label, empty, tint = false, children, testId }) {
 export function PanelLabel({ tag, title }) {
   return (
     <>
-      <p className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{tag}</p>
-      <p className="mt-0.5 text-sm font-semibold text-ink">{title}</p>
+      {tag && <p className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{tag}</p>}
+      <p className={`text-sm font-semibold text-ink ${tag ? 'mt-0.5' : ''}`}>{title}</p>
     </>
   )
 }

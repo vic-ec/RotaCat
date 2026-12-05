@@ -245,7 +245,7 @@ export function absenceSummary({ absence, leaveByProfile, doctorName, coverName,
   const range = absenceLeaveRange(absence, leaveByProfile)
   // Leave linked to this shift that no approved leave covers any more was
   // cancelled after the doctor came off it (in Team Leave, say): the shift
-  // still needs an admin's decision — keep the cover, or put them back.
+  // still needs an admin's decision — keep the cover, or restore them.
   // Admins only: they see every leave, so "no approved leave covers it"
   // really means cancelled; another viewer may just not see its dates.
   const leaveCancelled = canSeeNote && absence.reason === 'leave' && absence.kind === 'vacated' && !range
@@ -258,7 +258,7 @@ export function absenceSummary({ absence, leaveByProfile, doctorName, coverName,
 
   const lines = []
   if (range) lines.push(formatShortDateRange(range[0], range[1]))
-  if (leaveCancelled) lines.push('Review: keep the cover, or put them back')
+  if (leaveCancelled) lines.push('Review: keep the cover, or restore them')
   if (absence.kind === 'vacated') {
     lines.push(coverName ? `Covered by ${coverName}` : absence.noCover ? 'Shift not covered' : absence.open ? 'Shift open — no cover yet' : 'Covered by a locum')
     if (byName) lines.push(`Recorded by ${byName}`)

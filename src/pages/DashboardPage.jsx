@@ -742,10 +742,10 @@ export default function DashboardPage() {
             <SectionHeading to={TEAM_LEAVE_PATH} linkLabel="View team leave">Team leave</SectionHeading>
             <div className="card overflow-hidden">
               <PanelRows testId="team-leave-panel">
-                <PanelRow label={<PanelLabel tag="Today" title="Away today" />} empty="Nobody away today">
+                <PanelRow label={<PanelLabel title="Away today" />} empty="Nobody away today">
                   {onLeaveNow.map(lr => <TeamLeaveRow key={lr.id} request={lr} />)}
                 </PanelRow>
-                <PanelRow label={<PanelLabel tag={`Next ${TEAM_LEAVE_LOOKAHEAD_DAYS} days`} title="Starting leave" />} empty="Nobody starting leave">
+                <PanelRow label={<PanelLabel title={`Away in the next ${TEAM_LEAVE_LOOKAHEAD_DAYS} days`} />} empty="Nobody starting leave">
                   {onLeaveNext.map(lr => <TeamLeaveRow key={lr.id} request={lr} />)}
                 </PanelRow>
               </PanelRows>
@@ -758,10 +758,10 @@ export default function DashboardPage() {
             <SectionHeading to={TEAM_LEAVE_PATH} linkLabel="View team leave">Sick leave</SectionHeading>
             <div className="card overflow-hidden">
               <PanelRows testId="sick-leave-panel">
-                <PanelRow label={<PanelLabel tag="Today" title="Off sick today" />} empty="Nobody off sick today">
+                <PanelRow label={<PanelLabel title="Off sick today" />} empty="Nobody off sick today">
                   {sickNow.map(lr => <TeamLeaveRow key={lr.id} request={lr} />)}
                 </PanelRow>
-                <PanelRow label={<PanelLabel tag={`Last ${SICK_LOOKBACK_DAYS} days`} title="Earlier" />} empty="No other sick leave">
+                <PanelRow label={<PanelLabel title={`Off sick in the last ${SICK_LOOKBACK_DAYS} days`} />} empty="No other sick leave">
                   {sickRecent.map(lr => <TeamLeaveRow key={lr.id} request={lr} />)}
                 </PanelRow>
               </PanelRows>

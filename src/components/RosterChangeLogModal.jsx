@@ -169,11 +169,12 @@ export default function RosterChangeLogModal({ rosterMonthId, monthLabel, onClos
   const clearAll = () => { setFilters(EMPTY_LOG_FILTERS); setQ('') }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center scrim px-4" onClick={onClose}>
-      <div className="card flex w-full max-w-5xl max-h-[85vh] flex-col p-5" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center scrim md:items-center md:px-4" onClick={onClose}>
+      {/* A bottom sheet on a phone, like the app's other sheets. */}
+      <div className="card flex max-h-[85vh] w-full max-w-5xl flex-col rounded-b-none p-5 md:rounded-b-lg" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-ink">Review log — {monthLabel}</h2>
-          <button type="button" onClick={onClose} className="btn-close -mr-2 h-9 w-9 text-ink-muted" aria-label="Close review log">
+          <button type="button" onClick={onClose} className="btn-close -mr-2 h-11 w-11 text-ink-muted md:h-9 md:w-9" aria-label="Close review log">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -293,7 +294,7 @@ function RecentActions({ batches, nameById, confirmBatch, onConfirm, onUndo, und
               onClick={() => onConfirm(batch.batchId)}
               disabled={!batch.undoable || undoingBatch === batch.batchId}
               title={batch.undoable ? 'Undo this change' : 'Made before undo existed'}
-              className="btn-secondary text-xs"
+              className="btn-secondary min-h-[36px] text-xs"
             >
               {undoingBatch === batch.batchId ? 'Undoing…' : 'Undo'}
             </button>

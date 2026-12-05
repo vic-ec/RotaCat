@@ -130,7 +130,7 @@ export default function CancelLeaveModal({ request, isOwn, onClose, onCancelled,
       {shifts.length > 0 && isOwn && (
         <p className="mt-3 rounded-lg bg-canvas-sunken px-3 py-2 text-sm text-ink-light" data-testid="own-leave-shifts-note">
           This leave took you off {shifts.length === 1 ? 'a shift' : `${shifts.length} shifts`} ({shifts.map(s => s.entry.date).join(', ')}).
-          The roster stays as it is until an admin reviews {shifts.length === 1 ? 'it' : 'them'}: they will either keep the cover or put you back, and you will see the result on the roster.
+          The roster stays as it is until an admin reviews {shifts.length === 1 ? 'it' : 'them'}: they will either keep the cover or restore you, and you will see the result on the roster.
         </p>
       )}
 

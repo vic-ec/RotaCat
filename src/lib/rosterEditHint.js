@@ -43,7 +43,7 @@ export function editHint({ entry, change, nameOf, leaveType = null }) {
     const before = change.profile_id_before && change.profile_id_before !== entry.profile_id ? nameOf(change.profile_id_before) : null
     text = before ? `${holder}, swapped with ${before}` : `${holder}, swapped in`
   } else if (change?.action === 'reinstate') {
-    text = `${holder}, put back on this shift`
+    text = `${holder}, restored to this shift`
   } else if (change?.profile_id_before && change.profile_id_before !== entry.profile_id) {
     text = `${holder} replaced ${nameOf(change.profile_id_before) || 'another doctor'}`
   } else if (change) {

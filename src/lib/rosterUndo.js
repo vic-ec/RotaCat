@@ -186,7 +186,7 @@ export async function fetchRosterBatches({ rosterMonthId, limit = 300 }) {
 
 const ACTION_VERBS = {
   assign: 'Assigned', unassign: 'Vacated', remove: 'Removed', move: 'Moved',
-  slot_add: 'Cover added', slot_remove: 'Locum slot removed', reinstate: 'Put back',
+  slot_add: 'Cover added', slot_remove: 'Locum slot removed', reinstate: 'Restored',
   advertise: 'Advertised', unadvertise: 'Advert stopped', undo: 'Undone', times: 'Times changed',
 }
 

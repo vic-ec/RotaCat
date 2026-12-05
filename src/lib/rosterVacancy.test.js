@@ -98,7 +98,7 @@ describe('absenceSummary', () => {
     const cancelled = { kind: 'vacated', profileId: 'doc-a', reason: 'leave', leaveRequestId: 'gone', date: '2026-11-23' }
     const s = absenceSummary({ absence: cancelled, leaveByProfile: {}, coverName: 'Alli (locum)', canSeeNote: true })
     expect(s.headline).toBe('Leave cancelled')
-    expect(s.lines[0]).toBe('Review: keep the cover, or put them back')
+    expect(s.lines[0]).toBe('Review: keep the cover, or restore them')
   })
 
   it('an open shift says so, and a note is for admins only', () => {

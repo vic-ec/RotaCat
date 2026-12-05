@@ -17,7 +17,7 @@ describe('LeaveShiftsChoice', () => {
 
   it('cannot put the doctor back when she has another shift that day', () => {
     render(<LeaveShiftsChoice doctorName="Cara Landes" shifts={[{ ...shift, blocker: 'Cara Landes has another shift on Mon 23 Nov' }]} value="" onChange={() => {}} />)
-    expect(screen.getByRole('radio', { name: /Put Cara Landes back on it/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /Restore Cara Landes to it/ })).toBeDisabled()
     expect(screen.getByText('Cara Landes has another shift on Mon 23 Nov')).toBeInTheDocument()
   })
 })

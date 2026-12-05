@@ -182,7 +182,7 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
                 disabled={saving}
                 onChange={e => setShiftChoice(c => ({ ...c, [s.entry.id]: e.target.value }))}
               >
-                <option value="undo" disabled={Boolean(s.blocker)}>Put {firstName} back{s.cover ? ' (the cover is removed)' : ''}</option>
+                <option value="undo" disabled={Boolean(s.blocker)}>Restore {firstName}{s.cover ? ' (the cover is removed)' : ''}</option>
                 <option value="keep">{s.cover ? 'Keep the cover' : 'Leave as it is'}</option>
               </select>
             </li>
@@ -341,7 +341,7 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
 
           {twoSteps && (
             <p className="mt-3 rounded-lg border border-flagAmber/40 bg-flagAmber-bg px-3 py-2 text-sm text-flagAmber" role="note">
-              {firstName} was taken off {affected.length === 1 ? 'a shift' : `${affected.length} shifts`} on the removed days when this leave was approved. Changing the dates does not put them back on {affected.length === 1 ? 'that shift' : 'those shifts'}. Please choose what happens to {affected.length === 1 ? 'it' : 'them'} on the next step.
+              {firstName} was taken off {affected.length === 1 ? 'a shift' : `${affected.length} shifts`} on the removed days when this leave was approved. Changing the dates does not restore them to {affected.length === 1 ? 'that shift' : 'those shifts'}. Please choose what happens to {affected.length === 1 ? 'it' : 'them'} on the next step.
             </p>
           )}
         </>

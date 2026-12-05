@@ -179,18 +179,35 @@ describe('OnShiftPanel — contact details', () => {
     expect(screen.queryByRole('button', { name: /Open locum slot/ })).not.toBeInTheDocument()
   })
 
-  it('no mobile on file: Mobile and WhatsApp show disabled', async () => {
+  // Only what is on file is offered: no greyed-out rows for a missing
+  // mobile or email.
+  it('offers only the details on file', async () => {
     vi.useRealTimers()
+    fetchContactCard.mockResolvedValue({ name: 'Maurice Mokoena', phone: null, email: 'm@example.test', emailVerified: true })
+    const { unmount } = render(<MemoryRouter><OnShiftPanel /></MemoryRouter>)
+    await userEvent.click(await screen.findByRole('button', { name: /Maurice Mokoena · MO\. Contact/ }))
+    let menu = await screen.findByTestId('contact-menu')
+    await waitFor(() => expect(within(menu).getByRole('link', { name: 'Mail' })).toHaveAttribute('href', 'mailto:m@example.test'))
+    expect(within(menu).queryByRole('button', { name: 'Message' })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('button', { name: 'Call' })).not.toBeInTheDocument()
+    unmount()
+
+    // A mobile but no email: Message and Call, no Mail.
+    fetchContactCard.mockResolvedValue({ name: 'Maurice Mokoena', phone: '0821234567', email: null, emailVerified: false })
+    const second = render(<MemoryRouter><OnShiftPanel /></MemoryRouter>)
+    await userEvent.click(await screen.findByRole('button', { name: /Maurice Mokoena · MO\. Contact/ }))
+    menu = await screen.findByTestId('contact-menu')
+    await waitFor(() => expect(within(menu).getByRole('button', { name: 'Message' })).toBeEnabled())
+    expect(within(menu).getByRole('button', { name: 'Call' })).toBeInTheDocument()
+    expect(within(menu).queryByText('Mail')).not.toBeInTheDocument()
+    second.unmount()
+
+    // Nothing captured at all.
     fetchContactCard.mockResolvedValue({ name: 'Maurice Mokoena', phone: null, email: null, emailVerified: false })
     render(<MemoryRouter><OnShiftPanel /></MemoryRouter>)
     await userEvent.click(await screen.findByRole('button', { name: /Maurice Mokoena · MO\. Contact/ }))
-    const menu = await screen.findByTestId('contact-menu')
-    await waitFor(() => expect(within(menu).getByRole('button', { name: 'Message' })).toBeEnabled())
-    expect(within(menu).getByRole('button', { name: 'Mail' })).toBeDisabled()
-    await userEvent.click(within(menu).getByRole('button', { name: 'Message' }))
-    const flyout = screen.getByRole('menu', { name: 'Message' })
-    expect(within(flyout).getByRole('button', { name: 'Mobile' })).toBeDisabled()
-    expect(within(flyout).getByRole('button', { name: 'WhatsApp' })).toBeDisabled()
+    menu = await screen.findByTestId('contact-menu')
+    expect(await within(menu).findByText('No contact details on file.')).toBeInTheDocument()
   })
 
   it('the consultant on call opens theirs too', async () => {

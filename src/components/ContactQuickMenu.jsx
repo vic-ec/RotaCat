@@ -143,11 +143,17 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
           <p className="truncate text-sm font-semibold text-ink">{card?.name || target.name}</p>
           {target.meta && <p className="truncate text-xs text-ink-muted">{target.meta}</p>}
         </div>
+        {/* Only what is on file is offered: Message and Call need a mobile
+            number, Mail a verified email. While the card loads all three
+            show, disabled, so the menu doesn't change shape under a finger
+            for the usual case of someone with everything captured. */}
         {card === null ? (
           <p className="px-4 py-2.5 text-sm text-ink-muted">Contact details aren&rsquo;t available.</p>
+        ) : !loading && !phone && !email ? (
+          <p className="px-4 py-2.5 text-sm text-ink-muted">No contact details on file.</p>
         ) : (
           <>
-            <QuickActionRow
+            {(loading || phone) && <QuickActionRow
               icon={<MessageSquareText className="h-5 w-5" />}
               label="Message"
               expandable
@@ -156,8 +162,8 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               onClick={e => toggle('message', e.currentTarget)}
               onHoverOpen={el => { if (section !== 'message') toggle('message', el) }}
               beside
-            />
-            <QuickActionRow
+            />}
+            {(loading || phone) && <QuickActionRow
               icon={<Phone className="h-5 w-5" />}
               label="Call"
               expandable
@@ -166,8 +172,8 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               onClick={e => toggle('call', e.currentTarget)}
               onHoverOpen={el => { if (section !== 'call') toggle('call', el) }}
               beside
-            />
-            <QuickActionRow
+            />}
+            {(loading || email) && <QuickActionRow
               icon={<Mail className="h-5 w-5" />}
               label="Mail"
               href={email ? `mailto:${email}` : null}
@@ -175,7 +181,7 @@ export default function ContactQuickMenu({ target, onClose, triggerRef }) {
               title={email ? undefined : loading ? undefined : 'No email on file'}
               onClick={email ? close : undefined}
               onHoverOpen={() => { if (section) { setSection(null); setSectionAnchor(null) } }}
-            />
+            />}
           </>
         )}
       </div>

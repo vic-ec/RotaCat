@@ -70,7 +70,8 @@ describe('upcomingShifts', () => {
   })
 
   it('reads a bracketed name as a locum', () => {
-    expect(parseCoworker('[Mehl]')).toEqual({ name: 'Mehl', locum: true })
-    expect(parseCoworker('Omar')).toEqual({ name: 'Omar', locum: false })
+    expect(parseCoworker('[Mehl]')).toMatchObject({ name: 'Mehl', locum: true })
+    expect(parseCoworker('Omar')).toMatchObject({ name: 'Omar', locum: false })
+    expect(parseCoworker({ name: '[Mehl]', contactId: 'c1' })).toEqual({ name: 'Mehl', locum: true, profileId: null, contactId: 'c1' })
   })
 })

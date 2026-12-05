@@ -22,7 +22,8 @@ import { AUTH_MODAL, AUTH_PANEL, AUTH_PANEL_TITLE, AUTH_CLOSE_BUTTON } from '../
 // opening is remembered instead.
 //
 // Width is calc(100vw - 32px) on a phone (the backdrop's 16px padding), and
-// the panel is centred in the window at every size and width.
+// the panel is centred from 768px up. On a phone it is pinned to the top,
+// so it stays put when the keyboard opens instead of re-centring.
 //
 // Header, body and footer all carry `scrollbar-gutter: stable` (the body as
 // the scroller, the other two as overflow:hidden boxes), so the body's
@@ -103,7 +104,7 @@ export default function AuthModal({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center scrim p-4 backdrop-blur-sm ${
+      className={`fixed inset-0 z-50 flex items-start justify-center scrim p-4 backdrop-blur-sm md:items-center ${
         open ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       // Only a press that both started and ended on the backdrop closes —

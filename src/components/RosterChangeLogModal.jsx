@@ -12,6 +12,9 @@ import ClearableInput from './ClearableInput'
 import FloatingActionMenu from './FloatingActionMenu'
 import LocumBadge from './LocumBadge'
 import { useAuth } from '../context/AuthContext'
+import Modal from './Modal'
+import InfoPopover from './InfoPopover'
+import { CircleHelp } from 'lucide-react'
 import { fetchRosterBatches, summarizeRosterBatch, undoRosterBatch } from '../lib/rosterUndo'
 import { formatRelativeTime, nameMapFromProfiles } from '../lib/changeLog'
 
@@ -263,23 +266,37 @@ function RecentActions({ batches, nameById, confirmBatch, onConfirm, onUndo, und
               {summarizeRosterBatch(batch, nameById)}
               <span className="ml-1.5 text-xs text-ink-muted">{formatRelativeTime(batch.changedAt)} · {nameById.get(batch.changedBy) || 'Unknown'}</span>
             </span>
-            {confirmBatch === batch.batchId ? (
-              <span className="flex items-center gap-1.5">
-                <span className="text-xs text-ink-light">Undo this change?</span>
-                <button type="button" onClick={() => onUndo(batch)} className="btn-danger text-xs">Undo</button>
-                <button type="button" onClick={() => onConfirm(null)} className="btn-secondary text-xs">Keep</button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onConfirm(batch.batchId)}
-                disabled={!batch.undoable || undoingBatch === batch.batchId}
-                title={batch.undoable ? 'Undo this change' : 'Made before undo existed'}
-                className="btn-secondary text-xs"
+            {confirmBatch === batch.batchId && (
+              <Modal
+                title="Undo change"
+                onClose={() => onConfirm(null)}
+                maxWidthClassName="md:max-w-[420px]"
+                footer={
+                  <>
+                    <button type="button" onClick={() => onUndo(batch)} className="btn-danger btn-sheet">Yes, undo</button>
+                    <button type="button" onClick={() => onConfirm(null)} className="btn-secondary btn-sheet">Back</button>
+                  </>
+                }
               >
-                {undoingBatch === batch.batchId ? 'Undoing…' : 'Undo'}
-              </button>
+                <p className="text-sm text-ink" data-testid="undo-confirm">
+                  Undo <strong>{summarizeRosterBatch(batch, nameById)}</strong>?{' '}
+                  <span className="inline-flex align-middle">
+                    <InfoPopover icon={<CircleHelp className="h-4 w-4" aria-hidden="true" />} title="Undo" label="About undo" hover>
+                      <p className="text-sm text-ink">The roster goes back to how it was before this change.</p>
+                    </InfoPopover>
+                  </span>
+                </p>
+              </Modal>
             )}
+              <button
+              type="button"
+              onClick={() => onConfirm(batch.batchId)}
+              disabled={!batch.undoable || undoingBatch === batch.batchId}
+              title={batch.undoable ? 'Undo this change' : 'Made before undo existed'}
+              className="btn-secondary text-xs"
+            >
+              {undoingBatch === batch.batchId ? 'Undoing…' : 'Undo'}
+            </button>
           </li>
         ))}
       </ul>

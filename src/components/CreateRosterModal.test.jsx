@@ -3,55 +3,46 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CreateRosterModal from './CreateRosterModal'
 
+function open() {
+  const h = { onClose: vi.fn(), onGenerate: vi.fn(), onBuild: vi.fn() }
+  render(<CreateRosterModal {...h} />)
+  return h
+}
+
 describe('CreateRosterModal', () => {
-  it('shows both options and calls the matching handler when clicked', async () => {
+  it('asks which roster, with Generate chosen, and Continue runs it', async () => {
     const user = userEvent.setup()
-    const onGenerate = vi.fn()
-    const onBuild = vi.fn()
-    const onClose = vi.fn()
-    render(<CreateRosterModal onClose={onClose} onGenerate={onGenerate} onBuild={onBuild} />)
-
+    const h = open()
     expect(screen.getByText('Which roster do you want to create?')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Generate one for me' }))
-    expect(onGenerate).toHaveBeenCalledTimes(1)
-    expect(onBuild).not.toHaveBeenCalled()
-
-    await user.click(screen.getByRole('button', { name: 'Build my own' }))
-    expect(onBuild).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('radio', { name: 'Generate one for me' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(h.onGenerate).toHaveBeenCalledTimes(1)
+    expect(h.onBuild).not.toHaveBeenCalled()
   })
 
-  it('closes on clicking the backdrop', async () => {
+  it('Build my own, then Continue', async () => {
     const user = userEvent.setup()
-    const onClose = vi.fn()
-    render(<CreateRosterModal onClose={onClose} onGenerate={vi.fn()} onBuild={vi.fn()} />)
-
-    // The heading's parent card stops propagation; click the outer backdrop directly.
-    await user.click(screen.getByText('Which roster do you want to create?').closest('.fixed'))
-    expect(onClose).toHaveBeenCalledTimes(1)
+    const h = open()
+    await user.click(screen.getByRole('radio', { name: 'Build my own' }))
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(h.onBuild).toHaveBeenCalledTimes(1)
+    expect(h.onGenerate).not.toHaveBeenCalled()
   })
 
-  it('does not close when clicking inside the card', async () => {
+  it('closes on Cancel, and on the close button', async () => {
     const user = userEvent.setup()
-    const onClose = vi.fn()
-    render(<CreateRosterModal onClose={onClose} onGenerate={vi.fn()} onBuild={vi.fn()} />)
-
-    await user.click(screen.getByText('Which roster do you want to create?'))
-    expect(onClose).not.toHaveBeenCalled()
-  })
-
-  it('closes on clicking Cancel', async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-    render(<CreateRosterModal onClose={onClose} onGenerate={vi.fn()} onBuild={vi.fn()} />)
-
+    const h = open()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(onClose).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(h.onClose).toHaveBeenCalledTimes(2)
   })
 
-  it('shows each option’s tooltip text', () => {
-    render(<CreateRosterModal onClose={vi.fn()} onGenerate={vi.fn()} onBuild={vi.fn()} />)
-    expect(screen.getByText('A complete roster will be created')).toBeInTheDocument()
+  it('what each option does is behind its (?), which does not pick it', async () => {
+    const user = userEvent.setup()
+    open()
+    expect(screen.queryByText('A blank roster will be created')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'About Build my own' }))
     expect(screen.getByText('A blank roster will be created')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Generate one for me' })).toBeChecked()
   })
 })

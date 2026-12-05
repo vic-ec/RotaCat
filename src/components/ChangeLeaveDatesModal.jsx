@@ -141,8 +141,8 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
         maxWidthClassName="md:max-w-[480px]"
         footer={
           <>
-            <button type="button" className="btn-primary text-sm" onClick={() => { setPastConfirmed(true); setAskPast(false); if (twoSteps) setStep(2); else save() }}>Continue</button>
-            <button type="button" className="btn-secondary text-sm" onClick={() => setAskPast(false)}>Cancel</button>
+            <button type="button" className="btn-primary btn-sheet" onClick={() => { setPastConfirmed(true); setAskPast(false); if (twoSteps) setStep(2); else save() }}>Continue</button>
+            <button type="button" className="btn-secondary btn-sheet" onClick={() => setAskPast(false)}>Back</button>
           </>
         }
       >
@@ -161,9 +161,8 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
         maxWidthClassName="md:max-w-[480px]"
         footer={
           <>
-            <button type="button" className="btn-secondary text-sm" disabled={saving} onClick={() => setStep(1)}>‹ Back</button>
-            <button type="button" className="btn-primary text-sm" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
-            <button type="button" className="btn-secondary text-sm" disabled={saving} onClick={onClose}>Cancel</button>
+            <button type="button" className="btn-primary btn-sheet" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="btn-secondary btn-sheet" disabled={saving} onClick={() => setStep(1)}>Back</button>
           </>
         }
       >
@@ -211,10 +210,10 @@ export default function ChangeLeaveDatesModal({ request: given, onClose, onChang
       maxWidthClassName="md:max-w-[480px]"
       footer={
         <>
-          <button type="button" className="btn-primary text-sm" disabled={!stepOneReady || saving} onClick={proceed}>
+          <button type="button" className="btn-primary btn-sheet" disabled={!stepOneReady || saving} onClick={proceed}>
             {twoSteps ? 'Continue' : saving ? 'Saving…' : 'Save'}
           </button>
-          <button type="button" className="btn-secondary text-sm" disabled={saving} onClick={onClose}>Cancel</button>
+          <button type="button" className="btn-secondary btn-sheet" disabled={saving} onClick={onClose}>Cancel</button>
         </>
       }
     >

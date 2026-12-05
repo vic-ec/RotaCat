@@ -1,14 +1,23 @@
-// Publish confirmation. Moved out of RosterGridPage as it was.
-export default function PublishConfirmDialog({ setShowPublishConfirm, handlePublish }) {
+import Modal from '../../components/Modal'
+
+// Publish confirmation: the app's standard sheet (bottom sheet on a phone),
+// the action on the left and the way out on the right.
+export default function PublishConfirmDialog({ monthLabel = '', setShowPublishConfirm, handlePublish }) {
+  const close = () => setShowPublishConfirm(false)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center scrim px-4" onClick={() => setShowPublishConfirm(false)}>
-      <div className="card w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
-        <h3 className="font-display text-base font-bold text-ink">Are you sure you want to publish this roster?</h3>
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={() => setShowPublishConfirm(false)} className="btn-secondary text-sm">No</button>
-          <button type="button" onClick={handlePublish} className="btn-primary text-sm">Yes</button>
-        </div>
-      </div>
-    </div>
+    <Modal
+      title="Publish roster"
+      onClose={close}
+      maxWidthClassName="md:max-w-[420px]"
+      footer={
+        <>
+          <button type="button" onClick={handlePublish} className="btn-primary btn-sheet">Yes, publish</button>
+          <button type="button" onClick={close} className="btn-secondary btn-sheet">Back</button>
+        </>
+      }
+    >
+      <p className="text-sm text-ink">Publish the {monthLabel ? <strong>{monthLabel}</strong> : 'this'} roster?</p>
+      <p className="mt-1 text-xs text-ink-muted">Published rosters are immediately visible to staff.</p>
+    </Modal>
   )
 }

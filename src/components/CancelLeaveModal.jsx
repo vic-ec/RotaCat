@@ -7,6 +7,8 @@ import {
 import { fetchLeaveShifts, afterLeaveCancelled, newBatchId } from '../lib/rosterEdits'
 import { useAuth } from '../context/AuthContext'
 import LeaveShiftsChoice from './LeaveShiftsChoice'
+import InfoPopover from './InfoPopover'
+import { CircleHelp } from 'lucide-react'
 
 // The confirmation step in front of cancelling leave, shared by the
 // doctor's My Requests and every admin surface (Team leave matrix, mobile
@@ -91,12 +93,12 @@ export default function CancelLeaveModal({ request, isOwn, onClose, onCancelled,
             type="button"
             onClick={confirm}
             disabled={saving || !isValidCancelReason(reason) || !canConfirm || (!isOwn && shifts.length > 0 && !shiftsChoice)}
-            className="btn-danger text-sm"
+            className="btn-danger btn-sheet"
             title={isValidCancelReason(reason) ? undefined : 'A reason is required'}
           >
             {saving ? 'Cancelling…' : 'Cancel leave'}
           </button>
-          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary text-sm">
+          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary btn-sheet">
             Keep leave
           </button>
         </>
@@ -107,9 +109,12 @@ export default function CancelLeaveModal({ request, isOwn, onClose, onCancelled,
           ? `Your ${typeLabel.toLowerCase()} — ${period} — will be cancelled${wasApproved ? ' and the admins will be told' : ''}.`
           : `${who || 'This person'}’s ${typeLabel.toLowerCase()} — ${period} — will be cancelled and they will be notified.`}
         {wasApproved && request.leave_type === 'annual' && ' The days go back to the annual leave balance.'}
-      </p>
-      <p className="mt-1 text-xs text-ink-muted">
-        The request stays on record as cancelled, with your name, the date and the reason below.
+        {' '}
+        <span className="inline-flex align-middle">
+          <InfoPopover icon={<CircleHelp className="h-4 w-4" aria-hidden="true" />} title="Cancelled leave" label="About cancelled leave" hover>
+            <p className="text-sm text-ink">The request stays on record as cancelled, with your name, the date and the reason below.</p>
+          </InfoPopover>
+        </span>
       </p>
 
       {rosterWarning && (

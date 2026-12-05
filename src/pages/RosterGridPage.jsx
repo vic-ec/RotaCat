@@ -375,7 +375,7 @@ export default function RosterGridPage() {
 
       {/* Publish confirmation */}
       {showPublishConfirm && (
-        <PublishConfirmDialog setShowPublishConfirm={setShowPublishConfirm} handlePublish={handlePublish} />
+        <PublishConfirmDialog monthLabel={`${MONTH_NAMES[rosterMonth.month]} ${rosterMonth.year}`} setShowPublishConfirm={setShowPublishConfirm} handlePublish={handlePublish} />
       )}
 
       {/* Weekend Planner notice (§2.6) — the planner and this draft

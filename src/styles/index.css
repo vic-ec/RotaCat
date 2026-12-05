@@ -717,6 +717,10 @@
 }
 
 @layer components {
+  /* A sheet's footer button: both buttons the same size, 44px on a phone. */
+  .btn-sheet {
+    @apply min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px];
+  }
   /* The auth pages' ground: the page colour with the brushed sheen laid
      over it (both tokens; the dark theme sets the sheen to none). */
   .auth-page {

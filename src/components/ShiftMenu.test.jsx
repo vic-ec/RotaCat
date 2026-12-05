@@ -405,7 +405,7 @@ describe('ShiftMenu — Put back', () => {
     expect(leave).toHaveTextContent('Sick leave, Mon 10 Aug – Tue 11 Aug')
     // Cancelling all of it is the default; Restore is the confirmation.
     expect(within(leave).getByRole('radio', { name: /Cancel all of the leave/ })).toBeChecked()
-    expect(within(leave).getAllByRole('button').map(b => b.textContent)).toEqual(['Restore', 'Back'])
+    expect(within(screen.getByTestId('sheet-footer')).getAllByRole('button').map(b => b.textContent)).toEqual(['Restore', 'Back'])
     await user.click(within(leave).getByRole('radio', { name: /Keep the other days/ }))
     await user.click(within(leave).getByRole('button', { name: 'Restore' }))
     expect(h.onReinstate).toHaveBeenCalledWith(noCover, { cancelLeave: false, overCover: false })

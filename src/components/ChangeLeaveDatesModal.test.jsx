@@ -95,7 +95,7 @@ describe('ChangeLeaveDatesModal', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveValue('undo')
     expect(rows[1]).toHaveValue('keep')
-    await user.click(screen.getByRole('button', { name: '‹ Back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByLabelText('Last day of leave')).toHaveValue('2999-12-15')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -106,7 +106,7 @@ describe('ChangeLeaveDatesModal', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('Cancel on step 2 saves nothing', async () => {
+  it('closing on step 2 saves nothing', async () => {
     const user = userEvent.setup()
     state.shifts = [shift('2999-12-16')]
     const { onClose } = open()
@@ -114,7 +114,9 @@ describe('ChangeLeaveDatesModal', () => {
     await user.selectOptions(screen.getByLabelText('Last day of leave'), '2999-12-15')
     await user.type(screen.getByLabelText('Reason (required)'), 'Returned early')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    // Two buttons only on step 2: Save, and Back to step 1.
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalled()
     expect(state.change).not.toHaveBeenCalled()
     expect(state.after).not.toHaveBeenCalled()

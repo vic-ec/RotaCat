@@ -581,15 +581,19 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
       )}
 
       {/* Submit, then Cancel to its right (when the form sits in a window
-          that can be closed). */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={submitting || (isAdmin && !profile) || alreadyOnLeave} className="btn-primary">
+          that can be closed). In a window the pair stays in view at the
+          foot of the sheet, both buttons the same size, like every sheet. */}
+      <div className={onCancel
+        ? 'sticky bottom-0 z-10 -mx-5 !-mb-5 flex gap-2 rounded-b-lg border-t border-slate-line bg-canvas-raised px-5 py-3'
+        : 'flex flex-wrap items-center gap-2'}
+      >
+        <button type="submit" disabled={submitting || (isAdmin && !profile) || alreadyOnLeave} className={onCancel ? 'btn-primary btn-sheet' : 'btn-primary'}>
           {isCapture
             ? (submitting ? 'Capturing…' : 'Capture leave')
             : (submitting ? 'Submitting…' : overCapacity ? 'Submit for admin approval' : 'Submit request')}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={submitting} className="btn-secondary">
+          <button type="button" onClick={onCancel} disabled={submitting} className="btn-secondary btn-sheet">
             Cancel
           </button>
         )}

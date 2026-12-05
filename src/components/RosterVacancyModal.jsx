@@ -3,6 +3,8 @@ import { useAuth } from '../context/AuthContext'
 import DoctorDropdown from './DoctorDropdown'
 import ShiftMenuHeader from './ShiftMenuHeader'
 import SheetFooter from './SheetFooter'
+import InfoPopover from './InfoPopover'
+import { CircleHelp } from 'lucide-react'
 import NewLocumModal from './NewLocumModal'
 import SelectMenu from './SelectMenu'
 import DateFieldButton from './DateFieldButton'
@@ -228,9 +230,10 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
 
         <fieldset>
           <legend className="label-text">What happens to the shift</legend>
-          <div className="mt-1 space-y-2">
+          <div className="mt-1">
             {COVER_OPTIONS.filter(opt => opt.value !== 'none' || reason !== 'swap').map(opt => (
-              <label key={opt.value} className="flex min-h-[44px] items-center gap-2 text-sm text-ink md:min-h-0">
+              <div key={opt.value} className="flex items-center gap-2">
+              <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-sm text-ink md:min-h-[36px]">
                 <input
                   type="radio"
                   name="vacancy-cover"
@@ -238,16 +241,17 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
                   checked={cover === opt.value}
                   onChange={() => { setCover(opt.value); if (opt.value === 'replace' && !replacement) setPicking(true) }}
                 />
-                <span className="flex min-w-0 flex-col">
-                  <span>{opt.label}</span>
-                  <span className="text-xs text-ink-muted">{opt.hint}</span>
-                </span>
+                <span className="min-w-0">{opt.label}</span>
                 {opt.value === 'replace' && replacement && (
                   <button type="button" onClick={() => setPicking(true)} className="ml-auto truncate text-xs font-medium text-accent underline hover:text-accent-dark">
                     {replacementName} · change
                   </button>
                 )}
               </label>
+              <InfoPopover icon={<CircleHelp className="h-4 w-4" aria-hidden="true" />} title={opt.label} label={`About ${opt.label}`} hover>
+                <p className="text-sm text-ink">{opt.hint}</p>
+              </InfoPopover>
+              </div>
             ))}
           </div>
         </fieldset>

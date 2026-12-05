@@ -129,10 +129,15 @@ function LeaveChoice({ heading, name, onRestore, onBack }) {
       <fieldset className="px-3 py-2">
         <legend className="pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{heading}</legend>
         {choices.map(c => (
-          <label key={c.value} className="flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1.5 text-sm md:min-h-0">
-            <input type="radio" name="leave-choice" value={c.value} checked={choice === c.value} onChange={() => setChoice(c.value)} className="mt-[3px] h-4 w-4 flex-shrink-0 accent-[rgb(var(--color-accent))]" />
-            <span><span className="font-medium text-ink">{c.label}</span><span className="block text-xs text-ink-muted">{c.hint}</span></span>
-          </label>
+          <div key={c.value} className="flex items-center">
+            <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 text-sm md:min-h-[36px]">
+              <input type="radio" name="leave-choice" value={c.value} checked={choice === c.value} onChange={() => setChoice(c.value)} className="h-4 w-4 flex-shrink-0 accent-[rgb(var(--color-accent))]" />
+              <span className="font-medium text-ink">{c.label}</span>
+            </label>
+            <InfoPopover icon={<CircleHelp className="h-4 w-4" aria-hidden="true" />} title={c.label} label={`About ${c.label}`} hover>
+              <p className="text-sm text-ink">{c.hint}</p>
+            </InfoPopover>
+          </div>
         ))}
       </fieldset>
       <SheetFooter actionLabel="Restore" actionType="submit" onBack={onBack} />

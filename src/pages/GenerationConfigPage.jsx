@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import Modal from '../components/Modal'
+import { formatShortDateRange } from '../lib/dateRange'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -264,7 +266,7 @@ export default function GenerationConfigPage() {
       <div className="mb-6">
         <button
           onClick={() => navigate('/roster')}
-          className="sticky top-14 md:top-0 z-[5] mb-4 flex items-center gap-1.5 rounded bg-canvas px-2 py-1.5 -ml-2 text-sm text-ink-muted hover:text-ink"
+          className="sticky top-14 md:top-0 z-[5] mb-4 hidden md:flex items-center gap-1.5 rounded bg-canvas px-2 py-1.5 -ml-2 text-sm text-ink-muted hover:text-ink"
         >
           <ChevronLeftIcon className="h-4 w-4" /> Back to rosters
         </button>
@@ -364,9 +366,7 @@ export default function GenerationConfigPage() {
                   <div className="text-right">
                     <p className="text-xs text-ink-muted capitalize">{lb.leave_type}</p>
                     <p className="text-xs text-ink-muted">
-                      {lb.date_from === lb.date_to
-                        ? lb.date_from
-                        : `${lb.date_from} → ${lb.date_to}`}
+                      {formatShortDateRange(lb.date_from, lb.date_to)}
                     </p>
                   </div>
                 </div>
@@ -525,7 +525,7 @@ export default function GenerationConfigPage() {
         <button
           onClick={handleGenerate}
           disabled={includedCount === 0 || generating}
-          className="btn-primary w-full disabled:opacity-50"
+          className="btn-primary min-h-[44px] w-full disabled:opacity-50 md:min-h-[36px] md:w-auto"
         >
           {generating ? 'Generating…' : <>Generate {MONTH_NAMES[month]} {year} roster{excluded.size > 0 && ` (${includedCount} doctors)`}</>}
         </button>
@@ -542,22 +542,23 @@ export default function GenerationConfigPage() {
           ? { title: 'Starting the run', detail: 'Asking for a runner…' }
           : describeJob(job)
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center scrim px-4">
-            <div role="dialog" aria-modal="true" aria-labelledby="generating-title" className="card w-full max-w-sm p-6 text-center">
-              <SpinnerIcon className="mx-auto mb-4 h-9 w-9 animate-spin text-accent" />
-              <h2 id="generating-title" className="font-display text-base font-bold text-ink">
-                Generating {MONTH_NAMES[job?.month ?? month]} {job?.year ?? year}
-              </h2>
-              <p className="mt-2 text-sm font-medium text-ink" aria-live="polite">{described.title}</p>
-              <p className="mt-1 text-sm text-ink-light">{described.detail}</p>
-              <p className="mt-4 text-xs text-ink-muted">
-                The whole run takes about five minutes. The roster opens by itself when it&apos;s ready. You can leave this page — the run carries on, and Generate roster shows its progress when you come back.
-              </p>
-              <button onClick={() => navigate('/roster')} className="btn-secondary mt-4 w-full">
+          <Modal
+            title={`Generating ${MONTH_NAMES[job?.month ?? month]} ${job?.year ?? year}`}
+            onClose={() => navigate('/roster')}
+            footer={(
+              <button onClick={() => navigate('/roster')} className="btn-secondary ml-auto min-h-[44px] text-sm md:min-h-[36px]">
                 Leave it running
               </button>
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <SpinnerIcon className="mt-0.5 h-6 w-6 flex-shrink-0 animate-spin text-accent" />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink" aria-live="polite">{described.title}</p>
+                <p className="mt-1 text-sm text-ink-light">{described.detail}</p>
+              </div>
             </div>
-          </div>
+          </Modal>
         )
       })()}
     </div>

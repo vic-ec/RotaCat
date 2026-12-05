@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { applyHoursChange } from '../../lib/internRotations'
+import { defaultSwapGroupForCategory } from '../../lib/staffDefaults'
 import { notifyBadgesChanged } from '../../lib/navBadges'
 
 // Approving or rejecting an account change request. Moved out of StaffListPage as it was.
@@ -14,6 +15,10 @@ export function useRequestActions({ loadAll }) {
     // Apply the actual change first
     if (request.request_type === 'role') {
       const patch = { role: request.requested_value }
+      if (request.requested_value === 'doctor') {
+        const { data: current } = await supabase.from('profiles').select('category').eq('id', request.profile_id).single()
+        if (current?.category) patch.swap_group = defaultSwapGroupForCategory(current.category)
+      }
       if (request.requested_value === 'clerk') {
         patch.category = null
       } else if (request.requested_value === 'locum') {
@@ -39,6 +44,9 @@ export function useRequestActions({ loadAll }) {
         )
         if (promote) patch.role = 'doctor'
       }
+      // The scheduler reads swap_group and only knows senior/junior, so a
+      // doctor's group always follows their category.
+      if (current?.role === 'doctor' || patch.role === 'doctor') patch.swap_group = defaultSwapGroupForCategory(request.requested_value)
       await supabase.from('profiles').update(patch).eq('id', request.profile_id)
     } else if (request.request_type === 'hours') {
       try {

@@ -110,7 +110,7 @@ export function describeJob(job, now = Date.now()) {
     return {
       phase: 'queued',
       title: 'Waiting to start',
-      detail: `Requested ${elapsedLabel(job.created_at, now)}. A run usually starts within a minute.`,
+      detail: `Requested ${elapsedLabel(job.created_at, now)}.`,
     }
   }
   if (job.status === 'running') {

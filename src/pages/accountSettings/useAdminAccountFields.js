@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { categoryNeedsContractChoice } from '../../lib/staffDefaults'
+import { categoryNeedsContractChoice, defaultSwapGroupForCategory } from '../../lib/staffDefaults'
 import { applyHoursChange } from '../../lib/internRotations'
 import { setDoctorActiveStatus } from '../../lib/staffStatus'
 import { flashSaved } from './accountSettingsHelpers'
@@ -74,6 +74,9 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
       .update({
         role: adminRole,
         category: finalCategory,
+        // The scheduler reads this and only knows senior/junior: a locum
+        // who becomes a doctor must not keep the locum group.
+        ...(adminRole === 'doctor' ? { swap_group: defaultSwapGroupForCategory(finalCategory) } : {}),
         is_admin: adminRole === 'clerk' ? false : adminIsAdmin,
         ...(adminRole === 'doctor' ? { ec_start_date: adminEcStart || null } : {}),
       })

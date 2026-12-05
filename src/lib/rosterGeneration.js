@@ -8,6 +8,7 @@
 // reads the row. Admins can read jobs through RLS — nobody can write them
 // from the browser, so what is shown is always what the runner reported.
 import { supabase } from './supabase'
+import { buildGenerationReport } from './generationReport'
 
 const FUNCTION_NAME = 'roster-generation'
 
@@ -137,6 +138,38 @@ export function jobToEngineResult(job) {
     status: s.status || null,
     entries_written: s.entries_written ?? s.entries ?? null,
     summary: s.flags || {},
+  }
+}
+
+/**
+ * The report of a run nobody was watching when it finished. The Generate
+ * page saves the report as the run ends, but only while it is open; a run
+ * left to finish on its own writes the roster and nothing else. This reads
+ * the last successful run for the roster, saves its report on the roster
+ * (so it is done once, for every admin) and returns it, or null if there
+ * is no such run. Dated when the run finished, so reportMatchesDraft can
+ * still tell it from an older run's.
+ */
+export async function recoverGenerationReport(rosterMonthId) {
+  if (!rosterMonthId) return null
+  try {
+    const { data: job, error } = await supabase
+      .from('roster_generation_jobs')
+      .select('*')
+      .eq('roster_month_id', rosterMonthId)
+      .eq('status', 'succeeded')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (error || !job || job.summary?.dry_run) return null
+    const report = {
+      ...buildGenerationReport(jobToEngineResult(job), { excludedCount: (job.excluded_profile_ids || []).length }),
+      savedAt: job.finished_at || job.updated_at || new Date().toISOString(),
+    }
+    await supabase.from('roster_months').update({ generation_report: report }).eq('id', rosterMonthId)
+    return report
+  } catch {
+    return null
   }
 }
 

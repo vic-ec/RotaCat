@@ -134,8 +134,11 @@ export function dayBarSpan(entry) {
 
 // The dashboard's co-worker names carry locums in square brackets, as the
 // paper roster writes them: "[Mehl]" → { name: 'Mehl', locum: true }.
+// A co-worker comes as that string, or as { name, profileId, contactId }
+// where the ids say whose contact menu a tap opens.
 export function parseCoworker(raw) {
-  const text = String(raw || '')
+  const text = String((raw && typeof raw === 'object' ? raw.name : raw) || '')
   const m = text.match(/^\[(.*)\]$/)
-  return m ? { name: m[1].trim(), locum: true } : { name: text, locum: false }
+  const ids = raw && typeof raw === 'object' ? { profileId: raw.profileId || null, contactId: raw.contactId || null } : { profileId: null, contactId: null }
+  return m ? { name: m[1].trim(), locum: true, ...ids } : { name: text, locum: false, ...ids }
 }

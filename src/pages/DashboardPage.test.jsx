@@ -165,7 +165,7 @@ describe('DashboardPage', () => {
     expect(within(card).getByText('On now · 9h left')).toBeInTheDocument()
     expect(within(card).getByText('08:00 – 18:00')).toBeInTheDocument()
     expect(within(card).getByText('Day · 10h')).toBeInTheDocument()
-    expect(within(within(card).getByRole('list', { name: 'Working with' })).getByText('Landes')).toBeInTheDocument()
+    expect(within(within(card).getByRole('list', { name: 'On with' })).getByText('Landes')).toBeInTheDocument()
     // The break after it, and when the next one starts.
     expect(within(card).getByText('1 day 4h off')).toBeInTheDocument()
     expect(within(card).getByText(/next on Sunday 2 August at 22:00/)).toBeInTheDocument()
@@ -180,11 +180,11 @@ describe('DashboardPage', () => {
     await userEvent.click(days[1])
     expect(within(card).getByText('22:00 – 08:00')).toBeInTheDocument()
     expect(within(card).getByText('Night · 10h')).toBeInTheDocument()
-    expect(within(card).getByText('Nothing else rostered in the next 7 days')).toBeInTheDocument()
+    expect(within(card).getByText('Nothing else rostered yet')).toBeInTheDocument()
     // A day with nothing rostered says so, and when the next shift is.
     await userEvent.click(days[2])
     expect(within(card).getByText('Day off')).toBeInTheDocument()
-    expect(within(card).getByText('Nothing else rostered in the next 7 days')).toBeInTheDocument()
+    expect(within(card).getByText('Nothing else rostered yet')).toBeInTheDocument()
     await userEvent.click(days[0])
     expect(within(card).queryByText('Day off')).not.toBeInTheDocument()
   })
@@ -211,6 +211,48 @@ describe('DashboardPage', () => {
     expect(await screen.findByTestId('contact-menu')).toBeInTheDocument()
     await userEvent.click(name)
     expect(screen.queryByTestId('contact-menu')).not.toBeInTheDocument()
+  })
+
+  it('doctor: a name under "On with" opens their contact menu', async () => {
+    mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
+    const today = todayStr()
+    mockResponses['roster_entries:select'] = {
+      data: [
+        { date: today, profile_id: 'doctor-1', shift_type: { code: 'WD_08', label: 'Day shift', start_time: '08:00:00', end_time: '18:00:00', day_type: 'weekday', is_night_shift: false } },
+        { date: today, profile_id: 'doctor-2', shift_type: { code: 'WD_08' }, profile: { name: 'Ann', surname: 'Landes', role: 'doctor', phone: '0821234567', email_verified: true } },
+      ],
+      error: null,
+    }
+    renderDashboard()
+    const card = await screen.findByTestId('upcoming-shift-card')
+    expect(within(card).getAllByText('On with').length).toBeGreaterThan(0)
+    const name = within(card).getAllByRole('button', { name: 'Landes. Contact' })[0]
+    expect(name.closest('a')).toBeNull()
+    await userEvent.click(name)
+    expect(await screen.findByRole('menu', { name: 'Contact Landes' })).toBeInTheDocument()
+  })
+
+  // Regression: the last day of the strip said "Nothing else rostered in
+  // the next 7 days" when the next shift was simply past the week shown.
+  it('doctor: the end of the week still says when the next shift is', async () => {
+    mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
+    const today = todayStr()
+    mockResponses['roster_entries:select'] = {
+      data: [
+        { date: today, profile_id: 'doctor-1', shift_type: { code: 'WD_08', label: 'Day shift', start_time: '08:00:00', end_time: '18:00:00', day_type: 'weekday', is_night_shift: false } },
+        // Nine days out: past the seven the strip shows.
+        { date: addDays(today, 9), profile_id: 'doctor-1', shift_type: { code: 'WD_15', label: 'Late', start_time: '15:00:00', end_time: '01:00:00', day_type: 'weekday', is_night_shift: false } },
+      ],
+      error: null,
+    }
+    renderDashboard()
+    const card = await screen.findByTestId('upcoming-shift-card')
+    expect(within(card).getByText(/next on Monday 10 August at 15:00/)).toBeInTheDocument()
+    const days = within(screen.getByRole('group', { name: 'The next seven days' })).getAllByRole('button')
+    await userEvent.click(days[6])
+    expect(within(card).getByText('Day off')).toBeInTheDocument()
+    expect(within(card).getByText('Next on Monday 10 August at 15:00')).toBeInTheDocument()
+    expect(within(card).queryByText(/Nothing else rostered/)).not.toBeInTheDocument()
   })
 
   it('doctor: on their own on-call day the line says "You", with no menu', async () => {
@@ -245,7 +287,7 @@ describe('DashboardPage', () => {
     const card = await screen.findByTestId('upcoming-shift-card')
     // (The mock answers every roster query with these rows, so the card repeats.)
     expect(within(card).getAllByText('Late · 10h').length).toBeGreaterThan(0)
-    const team = within(card).getAllByRole('list', { name: 'Working with' })[0]
+    const team = within(card).getAllByRole('list', { name: 'On with' })[0]
     expect(within(team).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Martin · locum', 'Alli · locum', 'Tout'])
     expect(screen.getAllByRole('link', { name: /Weekday 12:00–22:00, .*Open on the roster/ })[0])
       .toHaveAttribute('href', `/roster/rm-1?date=${today}&doctor=doctor-1`)

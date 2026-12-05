@@ -107,6 +107,8 @@ export default function DashboardPage() {
   const [leaveForm, setLeaveForm] = useState(null)
   const [myLeave, setMyLeave] = useState([])
   const [myShifts, setMyShifts] = useState([])
+  // The viewer's first shift after the week the panel shows.
+  const [laterShift, setLaterShift] = useState(null)
   const [coworkersByKey, setCoworkersByKey] = useState({})
   // The consultant on call per date in the week ahead: { id, name }.
   const [rosterOnCallByDate, setOnCallByDate] = useState({})
@@ -188,6 +190,18 @@ export default function DashboardPage() {
       .gte('date', todayStr())
       .lte('date', addDays(todayStr(), 6))
       .order('date', { ascending: true })
+    // The first shift after that week, so the panel's last day can still
+    // say when the viewer is next on instead of "nothing else rostered".
+    const weekEnd = addDays(todayStr(), 6)
+    const { data: later } = await supabase
+      .from('roster_entries')
+      .select('date, roster_month_id, profile_id, start_time_override, end_time_override, shift_type:shift_types(code, label, start_time, end_time, day_type, is_night_shift)')
+      .eq('profile_id', profile.id)
+      .gte('date', addDays(weekEnd, 1))
+      .order('date', { ascending: true })
+      .limit(1)
+    const next = applyTimeOverrides((later || []).filter(e => e.profile_id === profile.id && e.date > weekEnd))[0] || null
+    setLaterShift(next)
     return applyTimeOverrides((data || []).filter(e => !e.profile_id || e.profile_id === profile.id))
   }
 
@@ -200,13 +214,14 @@ export default function DashboardPage() {
     // slot ("[ ]") is nobody to work with.
     const { data } = await supabase
       .from('roster_entries')
-      .select('date, profile_id, is_locum, locum_name, consultant_profile_id, shift_type:shift_types(code), profile:profiles!roster_entries_profile_id_fkey(surname, role), consultant:profiles!roster_entries_consultant_profile_id_fkey(name, surname, phone, email_verified)')
+      .select('date, profile_id, is_locum, locum_name, locum_contact_id, consultant_profile_id, shift_type:shift_types(code), profile:profiles!roster_entries_profile_id_fkey(name, surname, role, phone, email_verified), consultant:profiles!roster_entries_consultant_profile_id_fkey(name, surname, phone, email_verified)')
       .gte('date', todayStr())
       .lte('date', addDays(todayStr(), 6))
     const map = {}
     // The consultant on call is a day's, carried on that day's rows.
     const onCall = {}
     const consultantProfiles = []
+    const coworkerProfiles = []
     for (const row of data || []) {
       if (row.consultant_profile_id && row.consultant && !onCall[row.date]) {
         onCall[row.date] = { id: row.consultant_profile_id, name: fullName(row.consultant) }
@@ -215,6 +230,7 @@ export default function DashboardPage() {
       if (row.profile_id === profile.id) continue
       let name = null
       if (row.profile_id && row.profile?.surname) {
+        coworkerProfiles.push({ id: row.profile_id, ...row.profile })
         name = row.is_locum || row.profile.role === 'locum' ? `[${row.profile.surname}]` : row.profile.surname
       } else if (row.is_locum) {
         const raw = String(row.locum_name || '').replace(/^\[|\]$/g, '').trim()
@@ -222,10 +238,12 @@ export default function DashboardPage() {
       }
       if (!name) continue
       const key = `${row.date}|${row.shift_type?.code}`
-      ;(map[key] ||= []).push(name)
+      // The ids say whose contact menu a tap on the name opens: an account,
+      // or a locum's contact record (readable by admins only).
+      ;(map[key] ||= []).push({ name, profileId: row.profile_id || null, contactId: row.profile_id ? null : (row.locum_contact_id || null) })
     }
     // Contact details in the background, so a tap on a name opens at once.
-    prefetchContactCards(consultantProfiles)
+    prefetchContactCards([...consultantProfiles, ...coworkerProfiles])
     return { byKey: map, onCall }
   }
 
@@ -510,6 +528,7 @@ export default function DashboardPage() {
             ) : (
               <UpcomingShiftsPanel
                 shifts={myShifts}
+                laterShift={laterShift}
                 coworkersByKey={coworkersByKey}
                 phByDate={phByDate}
                 onCallByDate={onCallByDate}

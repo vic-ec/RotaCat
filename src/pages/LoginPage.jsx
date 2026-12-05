@@ -67,7 +67,7 @@ function SignInModal({ isOpen, onClose, triggerRef, formProps }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center scrim p-4 backdrop-blur-sm ${
+      className={`fixed inset-0 z-50 flex items-start justify-center scrim p-4 pt-20 backdrop-blur-sm md:items-center md:pt-4 ${
         isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       onClick={onClose}

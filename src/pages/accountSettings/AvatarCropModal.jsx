@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import Cropper from 'react-easy-crop'
+import Modal from '../../components/Modal'
 
 // ── Avatar crop modal ────────────────────────────────────────
 export default function AvatarCropModal({ imageSrc, onCancel, onConfirm, saving }) {
@@ -12,47 +13,50 @@ export default function AvatarCropModal({ imageSrc, onCancel, onConfirm, saving 
   }, [])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center scrim p-4">
-      <div className="card w-full max-w-sm p-5">
-        <h3 className="mb-3 text-sm font-semibold text-ink">Adjust your photo</h3>
-        <div className="relative h-72 w-full overflow-hidden rounded-lg bg-canvas-sunken">
-          <Cropper
-            image={imageSrc}
-            crop={crop}
-            zoom={zoom}
-            aspect={1}
-            cropShape="round"
-            showGrid={false}
-            onCropChange={setCrop}
-            onZoomChange={setZoom}
-            onCropComplete={onCropComplete}
-          />
-        </div>
-        <div className="mt-4">
-          <label className="label-text">Zoom</label>
-          <input
-            type="range"
-            min={1}
-            max={3}
-            step={0.01}
-            value={zoom}
-            onChange={e => setZoom(Number(e.target.value))}
-            className="w-full accent-accent"
-          />
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onCancel} disabled={saving} className="btn-secondary">
-            Cancel
-          </button>
+    <Modal
+      title="Adjust your photo"
+      onClose={saving ? () => {} : onCancel}
+      maxWidthClassName="md:max-w-sm"
+      footer={(
+        <>
           <button
             onClick={() => onConfirm(croppedAreaPixels)}
             disabled={saving || !croppedAreaPixels}
-            className="btn-primary"
+            className="btn-primary btn-sheet"
           >
             {saving ? 'Saving…' : 'Save photo'}
           </button>
-        </div>
+          <button onClick={onCancel} disabled={saving} className="btn-secondary btn-sheet">
+            Cancel
+          </button>
+        </>
+      )}
+    >
+      <div className="relative h-72 w-full overflow-hidden rounded-lg bg-canvas-sunken">
+        <Cropper
+          image={imageSrc}
+          crop={crop}
+          zoom={zoom}
+          aspect={1}
+          cropShape="round"
+          showGrid={false}
+          onCropChange={setCrop}
+          onZoomChange={setZoom}
+          onCropComplete={onCropComplete}
+        />
       </div>
-    </div>
+      <div className="mt-4">
+        <label className="label-text">Zoom</label>
+        <input
+          type="range"
+          min={1}
+          max={3}
+          step={0.01}
+          value={zoom}
+          onChange={e => setZoom(Number(e.target.value))}
+          className="w-full accent-accent"
+        />
+      </div>
+    </Modal>
   )
 }

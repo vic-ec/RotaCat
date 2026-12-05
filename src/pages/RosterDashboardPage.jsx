@@ -403,7 +403,7 @@ export default function RosterDashboardPage() {
   // itself, so the width constraint below wraps the Rosters view's list
   // content only, not the tabs above it or this whole page.
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto max-w-7xl pb-24 md:pb-0">
       {/* outerTabs is length 1 for a locum (Hours Summary hidden) — nothing
           to switch between, so the row (and its Create-roster action, which
           only ever applies to the Rosters tab) doesn't render at all rather

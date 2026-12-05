@@ -74,19 +74,18 @@ export default function OnCallSwitch({ className = '' }) {
 
       {dialog === 'handover' && (
         <Modal
-          centered
           title="You are going off duty"
           onClose={close}
           footer={(
             <>
-              <button type="button" className="btn-primary" disabled={saving || !toId} onClick={() => confirm(toId)}>
+              <button type="button" className="btn-primary btn-sheet" disabled={saving || !toId} onClick={() => confirm(toId)}>
                 {saving ? 'Handing over…' : 'Hand over'}
               </button>
-              <button type="button" className="btn-secondary" onClick={close}>Cancel</button>
+              <button type="button" className="btn-secondary btn-sheet" onClick={close}>Back</button>
             </>
           )}
         >
-          <label htmlFor="on-call-handover-to" className="label-text">Who do you want to hand over to?</label>
+          <label htmlFor="on-call-handover-to" className="block text-base font-medium text-ink">Who do you want to hand over to?</label>
           {candidates === null ? (
             <p className="mt-2 text-sm text-ink-muted">Loading…</p>
           ) : candidates.length === 0 ? (
@@ -102,14 +101,20 @@ export default function OnCallSwitch({ className = '' }) {
 
       {/* Going on call: a title and the two buttons, no explainer. */}
       {dialog === 'takeover' && (
-        <Modal centered title="Go on call?" onClose={close} maxWidthClassName="max-w-xs">
-          <div className="flex gap-2">
-            <button type="button" className="btn-primary flex-1 justify-center" disabled={saving} onClick={() => confirm(profile.id)}>
-              {saving ? 'Going on call…' : 'Go on call'}
-            </button>
-            <button type="button" className="btn-secondary flex-1 justify-center" onClick={close}>Cancel</button>
-          </div>
-          {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
+        <Modal
+          title="Go on call now?"
+          onClose={close}
+          maxWidthClassName="md:max-w-xs"
+          footer={(
+            <>
+              <button type="button" className="btn-primary btn-sheet" disabled={saving} onClick={() => confirm(profile.id)}>
+                {saving ? 'Going on call…' : 'Yes, go on call'}
+              </button>
+              <button type="button" className="btn-secondary btn-sheet" onClick={close}>Back</button>
+            </>
+          )}
+        >
+          {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
         </Modal>
       )}
     </>

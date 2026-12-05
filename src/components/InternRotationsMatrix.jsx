@@ -777,20 +777,23 @@ export default function InternRotationsMatrix({
 
   const removeModal = removingRotation && (
     <Modal
-      title="Delete this rotation?"
+      title="Delete rotation"
       onClose={() => setRemovingRotation(null)}
       maxWidthClassName="md:max-w-[420px]"
       footer={
         <>
-          <button type="button" onClick={() => handleBlockRemove(removingRotation)} className="btn-danger text-sm">Yes, delete</button>
-          <button type="button" onClick={() => setRemovingRotation(null)} className="btn-secondary text-sm">No</button>
+          <button type="button" onClick={() => handleBlockRemove(removingRotation)} className="btn-danger btn-sheet">Yes, delete</button>
+          <button type="button" onClick={() => setRemovingRotation(null)} className="btn-secondary btn-sheet">Back</button>
         </>
       }
     >
       <p className="text-sm text-ink">
-        {rotationTypeLabel(rotationTypeKey(removingRotation.rotation_type, removingRotation.subtype))},{' '}
-        {removingRotation.start_date} – {removingRotation.end_date || 'ongoing'}, will be removed from{' '}
-        {displayNames?.get(selectedDoctor?.id) ?? selectedDoctor?.surname}&apos;s record.
+        Delete{' '}
+        <strong>
+          {displayNames?.get(selectedDoctor?.id) ?? selectedDoctor?.surname}&apos;s{' '}
+          {rotationTypeLabel(rotationTypeKey(removingRotation.rotation_type, removingRotation.subtype))} rotation,{' '}
+          {removingRotation.start_date} – {removingRotation.end_date || 'ongoing'}
+        </strong>?
       </p>
       <p className="mt-2 text-xs text-ink-muted">This cannot be undone.</p>
     </Modal>

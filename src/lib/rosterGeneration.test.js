@@ -77,3 +77,30 @@ describe('roster generation job helpers', () => {
     expect(generationRunsToShow(jobs, { now: NOW, dismissedIds: ['oct-new', 'aug-stale'] }).map(j => j.id)).toEqual(['dec'])
   })
 })
+
+describe('recoverGenerationReport', () => {
+  it('builds the report from the last successful run, dated when it finished, and saves it on the roster', async () => {
+    const { supabase } = await import('./supabase')
+    const { recoverGenerationReport } = await import('./rosterGeneration')
+    const job = {
+      id: 'job-1', status: 'succeeded', roster_month_id: 'rm-1', finished_at: '2026-12-05T10:00:00Z',
+      excluded_profile_ids: ['a', 'b'], summary: { status: 'OPTIMAL', entries_written: 310, flags: { total: 2 } },
+    }
+    const update = vi.fn(() => ({ eq: vi.fn(() => Promise.resolve({ error: null })) }))
+    const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: () => Promise.resolve({ data: job, error: null }), update }
+    supabase.from = vi.fn(() => chain)
+    const report = await recoverGenerationReport('rm-1')
+    expect(report).toMatchObject({ status: 'OPTIMAL', entriesWritten: 310, excludedCount: 2, savedAt: '2026-12-05T10:00:00Z', summary: { total: 2 } })
+    expect(update).toHaveBeenCalledWith({ generation_report: report })
+  })
+
+  it('is null when there is no successful run, and never throws', async () => {
+    const { supabase } = await import('./supabase')
+    const { recoverGenerationReport } = await import('./rosterGeneration')
+    const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: () => chain, maybeSingle: () => Promise.resolve({ data: null, error: null }) }
+    supabase.from = vi.fn(() => chain)
+    expect(await recoverGenerationReport('rm-1')).toBeNull()
+    supabase.from = vi.fn(() => { throw new Error('offline') })
+    expect(await recoverGenerationReport('rm-1')).toBeNull()
+  })
+})

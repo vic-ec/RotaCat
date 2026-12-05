@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { readGenerationReport, reportMatchesDraft } from '../../lib/generationReport'
+import { recoverGenerationReport } from '../../lib/rosterGeneration'
 import { buildDoctorDisplayNames } from '../../lib/doctorNames'
 import { leaveByDate } from '../../lib/rosterLeaveColumn'
 import { labelForLeaveCategory } from '../../lib/leaveYearGrid'
@@ -27,7 +29,19 @@ export function useRosterLookups({
   const savedReport = isAdmin && rosterMonth?.status === 'draft'
     ? (rosterMonth.generation_report || readGenerationReport(id))
     : null
-  const generationReport = savedReport && reportMatchesDraft(savedReport, entries) ? savedReport : null
+  const ownReport = savedReport && reportMatchesDraft(savedReport, entries) ? savedReport : null
+  // A run that finished with nobody on the Generate page left no report:
+  // fetch it from the run itself, once per roster, and keep it on the roster.
+  const [recovered, setRecovered] = useState(null)
+  const needsRecovery = isAdmin && rosterMonth?.status === 'draft' && entries.length > 0 && !ownReport
+  useEffect(() => {
+    if (!needsRecovery) return undefined
+    let cancelled = false
+    recoverGenerationReport(id).then(report => { if (!cancelled && report) setRecovered({ id, report }) })
+    return () => { cancelled = true }
+  }, [needsRecovery, id])
+  const recoveredReport = recovered?.id === id && reportMatchesDraft(recovered.report, entries) ? recovered.report : null
+  const generationReport = ownReport || (needsRecovery ? recoveredReport : null)
   const assignableProfiles = profiles.filter(p => p.is_active)
 
   // Same-surname disambiguation ("J. Nolan" vs "P. Nolan") for every

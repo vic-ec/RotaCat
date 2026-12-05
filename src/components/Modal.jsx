@@ -27,12 +27,14 @@ import { X as CloseIcon } from 'lucide-react'
 //
 // `header`: replaces the title text with a control of the caller's own (a
 // day stepper), beside the same Close button; `title` still names the dialog.
+// `titleHint`: a (?) hint (DetailInfoButton) shown beside the title, for the
+// explainer a form used to open with.
 // `heightClassName`: a fixed height instead of sizing to the content, for a
 // sheet whose content changes while it's open and whose header controls
 // shouldn't move under the finger.
 export default function Modal({
   title, onClose, children, footer, centered = false, maxWidthClassName = 'md:max-w-[520px]',
-  header, heightClassName = 'max-h-[85vh]',
+  header, heightClassName = 'max-h-[85vh]', titleHint = null,
 }) {
   const panelRef = useRef(null)
   useDismissablePopover(true, onClose, panelRef)
@@ -70,7 +72,12 @@ export default function Modal({
           {...(centered ? {} : swipe.handleProps)}
           className={`flex flex-shrink-0 items-center justify-between gap-2 border-b border-slate-line px-5 py-4 ${centered ? '' : 'touch-none'}`}
         >
-          {header ?? <h2 className="text-base font-semibold text-ink">{title}</h2>}
+          {header ?? (
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="min-w-0 text-base font-semibold text-ink">{title}</h2>
+              {titleHint}
+            </div>
+          )}
           <button
             type="button"
             onClick={onClose}

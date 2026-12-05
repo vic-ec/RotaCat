@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { CATEGORY_GROUPS, resolveWeekendCategoryForDoctor, formatWeekendRange } from '../../lib/weekendPlanner'
+import Modal from '../Modal'
+import SelectMenu from '../SelectMenu'
 import Tag from '../Tag'
-
-function XIcon(props) {
-  return (
-    <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
 
 // Part 5's doctor picker, rebuilt: a category dropdown (switchable, not a
 // fixed groupKey passed in from outside) plus a checkbox multi-select list,
@@ -63,77 +57,88 @@ export default function WeekendAddDoctorsSheet({ saturday, initialGroupKey, doct
     })
   }
 
+  const title = swapping ? `Swap ${swapping}` : 'Add doctor'
+  const count = selectedIds.size
+  const actionLabel = swapping
+    ? 'Swap'
+    : count > 0 ? `Add ${count} doctor${count === 1 ? '' : 's'}` : 'Add doctors'
+
+  // The shared sheet: the weekend drops to a second line so the title never
+  // wraps, and the action shares the standard footer with Cancel.
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center scrim sm:items-center sm:px-4" onClick={onClose}>
-      <div className="card flex w-full max-w-sm flex-col rounded-b-none p-4 sm:max-h-[75vh] sm:rounded-b-lg" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-base font-bold text-ink">{swapping ? `Swap ${swapping} — ` : 'Add doctor — '}{formatWeekendRange(saturday)}</h2>
-          <button type="button" onClick={onClose} className="btn-close h-8 w-8 flex-shrink-0 text-ink-muted" aria-label="Close">
-            <XIcon className="h-4 w-4" />
-          </button>
+    <Modal
+      title={title}
+      onClose={onClose}
+      maxWidthClassName="md:max-w-sm"
+      header={(
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <p className="text-sm text-ink-muted">{formatWeekendRange(saturday)}</p>
         </div>
-
-        <div className="mt-3">
-          <label htmlFor="add-doctor-category" className="label-text">Category</label>
-          <select
-            id="add-doctor-category"
-            className="input-field mt-1 w-full text-sm"
-            value={groupKey}
-            onChange={e => changeGroup(e.target.value)}
-          >
-            {CATEGORY_GROUPS.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
-          </select>
-        </div>
-
-        <div className="mt-3 max-h-[50vh] flex-1 divide-y divide-slate-line overflow-y-auto">
-          {candidates.length === 0 ? (
-            <p className="py-4 text-sm text-ink-muted">No eligible doctors available for {group?.label}.</p>
-          ) : candidates.map(({ doctor, resolved }) => (
-            <label
-              key={doctor.id}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 px-1 py-2.5 text-left text-sm text-ink hover:bg-canvas-sunken"
-            >
-              <span className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.has(doctor.id)}
-                  onChange={() => toggle(doctor.id)}
-                  className="h-4 w-4 rounded border-slate-line text-accent focus:ring-accent"
-                />
-                {doctor.name} {doctor.surname}
-              </span>
-              {!resolved && <Tag variant="status" tone="warning">Needs rotation record</Tag>}
-            </label>
-          ))}
-        </div>
-
-        {excusedInGroup > 0 && (
-          <p data-testid="excused-note" className="mt-2 text-xs text-ink-muted">
-            {excusedInGroup} {excusedInGroup === 1 ? 'doctor is' : 'doctors are'} not listed — approved weekend off for this weekend.
-          </p>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onAdd(groupKey, [...selectedIds])}
-          disabled={selectedIds.size === 0}
-          className="btn-primary mt-3 w-full text-sm disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {swapping ? `Swap for ${selectedIds.size > 0 ? selectedIds.size : ''} doctor${selectedIds.size === 1 ? '' : 's'}` : `Add ${selectedIds.size > 0 ? selectedIds.size : ''} doctor${selectedIds.size === 1 ? '' : 's'}`}
-        </button>
-        {/* Tapping an assigned name opens this same sheet in swap mode, so
-            the remove action lives here too — one tap to swap or remove,
-            matching the desktop cell editor. */}
-        {swapping && onRemove && (
+      )}
+      footer={(
+        <>
           <button
             type="button"
-            onClick={onRemove}
-            className="btn-secondary mt-2 w-full text-sm text-flagRed"
+            onClick={() => onAdd(groupKey, [...selectedIds])}
+            disabled={count === 0}
+            className="btn-primary btn-sheet"
           >
-            <Trash2 className="h-4 w-4" /> Remove from this weekend
+            {actionLabel}
           </button>
-        )}
+          <button type="button" onClick={onClose} className="btn-secondary btn-sheet">Cancel</button>
+        </>
+      )}
+    >
+      <label htmlFor="add-doctor-category" className="label-text">Category</label>
+      <SelectMenu
+        id="add-doctor-category"
+        className="mt-1 w-full"
+        value={groupKey}
+        onChange={changeGroup}
+        options={CATEGORY_GROUPS.map(g => ({ value: g.key, label: g.label }))}
+      />
+
+      <div className="mt-3 divide-y divide-slate-line border-y border-slate-line">
+        {candidates.length === 0 ? (
+          <p className="py-3 text-sm text-ink-muted">No eligible doctors available for {group?.label}.</p>
+        ) : candidates.map(({ doctor, resolved }) => (
+          <label
+            key={doctor.id}
+            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-1 text-left text-sm text-ink hover:bg-canvas-sunken"
+          >
+            <span className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={selectedIds.has(doctor.id)}
+                onChange={() => toggle(doctor.id)}
+                className="h-4 w-4 rounded border-slate-line text-accent focus:ring-accent"
+              />
+              {doctor.name} {doctor.surname}
+            </span>
+            {!resolved && <Tag variant="status" tone="warning">Needs rotation record</Tag>}
+          </label>
+        ))}
       </div>
-    </div>
+
+      {excusedInGroup > 0 && (
+        <p data-testid="excused-note" className="mt-2 text-xs text-ink-muted">
+          {excusedInGroup} {excusedInGroup === 1 ? 'doctor is' : 'doctors are'} not listed — approved weekend off for this weekend.
+        </p>
+      )}
+
+      {/* Tapping an assigned name opens this same sheet in swap mode, so
+          the remove action lives here too, on its own row above the
+          footer: never a third button in the footer. */}
+      {swapping && onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          className="btn-danger-outline mt-4 min-h-[44px] w-full text-sm md:min-h-[36px]"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove from this weekend
+        </button>
+      )}
+    </Modal>
   )
 }

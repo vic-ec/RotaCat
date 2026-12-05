@@ -163,7 +163,7 @@ describe('LeaveApprovalQueue', () => {
     await user.click(screen.getByRole('button', { name: "Reject Jane Doe's request" }))
     const dialog = await screen.findByRole('dialog')
     // Still in the queue: nothing is declined until a reason is given there.
-    expect(within(dialog).getByRole('button', { name: /Confirm/i })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Decline' })).toBeDisabled()
     expect(screen.getAllByText('Jane Doe').length).toBeGreaterThan(0)
   })
 
@@ -188,14 +188,14 @@ describe('LeaveApprovalQueue', () => {
     expect(within(dialog).getByText('10–14 August 2026 · 5 calendar days')).toBeInTheDocument()
     expect(within(dialog).getByText('5 annual-leave days')).toBeInTheDocument()
 
-    // Approve (wide, primary) + Decline… (narrower, outlined) — not an
-    // equal-width pair, per the "not equally prominent" design rule.
-    const approveBtn = within(dialog).getByRole('button', { name: 'Approve request' })
+    // Approve + Decline…: the standard footer, two equal buttons. The
+    // outline keeps Decline the quieter of the two.
+    const approveBtn = within(dialog).getByRole('button', { name: 'Approve' })
     const declineBtn = within(dialog).getByRole('button', { name: 'Decline…' })
     expect(approveBtn.className).toMatch(/btn-success/)
-    expect(approveBtn).toHaveClass('flex-1')
+    expect(approveBtn).toHaveClass('btn-sheet')
     expect(declineBtn.className).toMatch(/btn-danger-outline/)
-    expect(declineBtn).not.toHaveClass('flex-1')
+    expect(declineBtn).toHaveClass('btn-sheet')
     expect(within(dialog).queryByText(/drop supervision/i)).not.toBeInTheDocument()
   })
 
@@ -222,7 +222,7 @@ describe('LeaveApprovalQueue', () => {
     renderQueue()
 
     const dialog = await openPanel(user)
-    await within(dialog).findByRole('button', { name: 'Approve request' })
+    await within(dialog).findByRole('button', { name: 'Approve' })
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -235,7 +235,7 @@ describe('LeaveApprovalQueue', () => {
     renderQueue()
 
     const dialog = await openPanel(user)
-    await within(dialog).findByRole('button', { name: 'Approve request' })
+    await within(dialog).findByRole('button', { name: 'Approve' })
     expect(within(dialog).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
   })
 
@@ -554,7 +554,7 @@ describe('LeaveApprovalQueue', () => {
     const dialog = await openPanel(user)
     await user.click(await within(dialog).findByRole('button', { name: 'Decline…' }))
 
-    const confirmBtn = within(dialog).getByRole('button', { name: 'Confirm decline' })
+    const confirmBtn = within(dialog).getByRole('button', { name: 'Decline' })
     expect(confirmBtn).toBeDisabled()
     // Decline puts the admin straight into the reason box.
     expect(within(dialog).getByLabelText('Reason for declining')).toHaveFocus()
@@ -571,7 +571,7 @@ describe('LeaveApprovalQueue', () => {
     const dialog = await openPanel(user)
     await user.click(await within(dialog).findByRole('button', { name: 'Decline…' }))
     await user.type(within(dialog).getByLabelText('Reason for declining'), 'Overlaps a staffing gap')
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm decline' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Decline' }))
 
     await waitFor(() => expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'leave_rejected' })))
     expect(fromCalls).not.toContain('roster_entries')

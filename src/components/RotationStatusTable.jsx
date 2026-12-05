@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import SectionBar from './SectionBar'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import ExpandAllButton from './ExpandAllButton'
 import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import Modal from './Modal'
@@ -18,7 +18,7 @@ import {
   matchesRotationFilter, ROTATION_FILTER_OPTIONS,
 } from '../lib/internRotations'
 import { rotationTypeKey, rotationTypeShortName, ROTATION_TYPE_KEY_OPTIONS, ROTATION_TYPE_COLOR } from '../lib/staffDefaults'
-import { todayStr, MONTH_ABBR, parseLocalDate } from '../lib/dateRange'
+import { todayStr, MONTH_ABBR, parseLocalDate, formatDayMonthYear } from '../lib/dateRange'
 import { useIsDesktop } from '../lib/useIsDesktop'
 import { useFillToViewport } from '../lib/useFillToViewport'
 
@@ -285,7 +285,7 @@ export default function RotationStatusTable({
                     {ROTATION_TYPE_KEY_OPTIONS.find(o => o.key === key)?.label || key}
                   </span>
                   <span className="text-ink-light">
-                    {rotation.start_date} – {rotation.end_date || 'ongoing'}
+                    {formatDayMonthYear(rotation.start_date)} – {rotation.end_date ? formatDayMonthYear(rotation.end_date) : 'ongoing'}
                   </span>
                 </div>
               )
@@ -295,9 +295,15 @@ export default function RotationStatusTable({
 
         {error && <p className="mt-2 text-xs text-flagRed">{error}</p>}
 
+        {/* The standard footer pair throughout: the action on the left, the
+            way out (or the second action) on the right. A third action
+            takes its own row above the pair; a link takes a link row. */}
         {dateOpen ? (
-          <div className="mt-3 space-y-2">
-            <div className="flex items-center gap-2 text-xs text-ink-muted">
+          <div className="mt-3">
+            <p className="text-sm font-semibold text-ink">
+              {variant === 'upcoming' ? 'Change start date' : 'Reactivate'}
+            </p>
+            <div className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
               <label htmlFor={`rotation-date-${selectedDoctor.id}`} className="flex-shrink-0">
                 {variant === 'upcoming' ? 'Starts' : 'Active from'}
               </label>
@@ -312,47 +318,57 @@ export default function RotationStatusTable({
                 />
               </div>
             </div>
-            <button
-              type="button"
-              disabled={saving || !draftDate}
-              onClick={() => run(() => (variant === 'upcoming'
-                ? onUpdateDate(selectedDoctor.id, draftDate)
-                : onReactivate(selectedDoctor.id, draftDate)))}
-              className="btn-primary w-full disabled:opacity-50"
-            >
-              {saving ? 'Saving…' : variant === 'upcoming' ? 'Save start date' : (draftDate <= today ? 'Activate now' : 'Schedule')}
-            </button>
-            <button type="button" disabled={saving} onClick={() => setDateOpen(false)} className="btn-ghost w-full">
-              Cancel
-            </button>
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={saving || !draftDate}
+                onClick={() => run(() => (variant === 'upcoming'
+                  ? onUpdateDate(selectedDoctor.id, draftDate)
+                  : onReactivate(selectedDoctor.id, draftDate)))}
+                className="btn-primary btn-sheet"
+              >
+                {saving ? 'Saving…' : variant === 'upcoming' ? 'Save' : (draftDate <= today ? 'Activate now' : 'Schedule')}
+              </button>
+              <button type="button" disabled={saving} onClick={() => setDateOpen(false)} className="btn-secondary btn-sheet">
+                Back
+              </button>
+            </div>
           </div>
         ) : variant === 'upcoming' ? (
-          <div className="mt-3 space-y-2">
-            {/* Opens the Active tab's own rotation editor on this doctor. */}
-            <button type="button" disabled={saving} onClick={() => onEditRotation(selectedDoctor.id)} className="btn-primary w-full disabled:opacity-50">
-              Edit rotation
-            </button>
-            <button type="button" disabled={saving} onClick={() => openDate(selectedDoctor.scheduled_active_date || today)} className="btn-secondary w-full disabled:opacity-50">
-              Change start date
-            </button>
-            <button type="button" disabled={saving} onClick={() => run(() => onActivateNow(selectedDoctor.id))} className="btn-secondary w-full disabled:opacity-50">
+          <div className="mt-4 space-y-2">
+            <button type="button" disabled={saving} onClick={() => run(() => onActivateNow(selectedDoctor.id))} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-[36px]">
               {saving ? 'Activating…' : 'Activate now'}
             </button>
+            <div className="flex items-center gap-2">
+              {/* Opens the Active tab's own rotation editor on this doctor. */}
+              <button type="button" disabled={saving} onClick={() => onEditRotation(selectedDoctor.id)} className="btn-primary btn-sheet">
+                Edit rotation
+              </button>
+              <button type="button" disabled={saving} onClick={() => openDate(selectedDoctor.scheduled_active_date || today)} className="btn-secondary btn-sheet">
+                Change start date
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="mt-3 space-y-2">
-            <button type="button" disabled={saving} onClick={() => openDate(today)} className="btn-primary w-full disabled:opacity-50">
-              Reactivate
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={() => navigate(`/account/${selectedDoctor.id}`)}
+              className="flex min-h-[44px] w-full items-center justify-between border-y border-slate-line text-sm font-medium text-accent hover:text-accent-dark"
+            >
+              View account <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            {/* Opens the Active tab's own rotation editor on this doctor,
-                without reactivating them — for back-filling or correcting
-                rotation history on someone who stays inactive. */}
-            <button type="button" disabled={saving} onClick={() => onEditRotation(selectedDoctor.id)} className="btn-secondary w-full disabled:opacity-50">
-              Edit rotation
-            </button>
-            <button type="button" onClick={() => navigate(`/account/${selectedDoctor.id}`)} className="btn-secondary w-full">
-              View account
-            </button>
+            <div className="mt-3 flex items-center gap-2">
+              <button type="button" disabled={saving} onClick={() => openDate(today)} className="btn-primary btn-sheet">
+                Reactivate
+              </button>
+              {/* Opens the Active tab's own rotation editor on this doctor,
+                  without reactivating them — for back-filling or correcting
+                  rotation history on someone who stays inactive. */}
+              <button type="button" disabled={saving} onClick={() => onEditRotation(selectedDoctor.id)} className="btn-secondary btn-sheet">
+                Edit rotation
+              </button>
+            </div>
           </div>
         )}
       </>

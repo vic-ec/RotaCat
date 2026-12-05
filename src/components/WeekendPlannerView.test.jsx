@@ -529,8 +529,8 @@ describe('WeekendPlannerView', () => {
       const aug15Card = aug15Heading.closest('.card')
 
       await user.click(within(aug15Card).getAllByRole('button', { name: 'Open' })[0]) // MO row
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
-      expect(within(sheet).getByRole('combobox', { name: 'Category' })).toHaveValue('MO')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
+      expect(within(sheet).getByRole('button', { name: 'Category' })).toHaveTextContent('MO')
       await user.click(within(sheet).getByRole('checkbox', { name: /Alice Anderson/ }))
       await user.click(within(sheet).getByRole('button', { name: /Add 1 doctor/ }))
 
@@ -547,8 +547,8 @@ describe('WeekendPlannerView', () => {
       const aug15Card = (await view.findByText('Sat 15 - Sun 16 Aug 2026')).closest('.card')
 
       await user.click(within(aug15Card).getAllByRole('button', { name: 'Open' })[1]) // Registrar row
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
-      expect(within(sheet).getByRole('combobox', { name: 'Category' })).toHaveValue('Registrar')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
+      expect(within(sheet).getByRole('button', { name: 'Category' })).toHaveTextContent('Registrar')
       await user.click(within(sheet).getByRole('checkbox', { name: /Bob Botha/ }))
       await user.click(within(sheet).getByRole('button', { name: /Add 1 doctor/ }))
 
@@ -565,7 +565,7 @@ describe('WeekendPlannerView', () => {
       const aug15Card = (await view.findByText('Sat 15 - Sun 16 Aug 2026')).closest('.card')
 
       await user.click(within(aug15Card).getAllByRole('button', { name: 'Open' })[1]) // Registrar row
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
       await user.click(within(sheet).getByRole('checkbox', { name: /Bob Botha/ }))
       await user.click(within(sheet).getByRole('checkbox', { name: /Erin Eaton/ }))
       await user.click(within(sheet).getByRole('button', { name: /Add 2 doctors/ }))
@@ -584,10 +584,11 @@ describe('WeekendPlannerView', () => {
       const aug15Card = (await view.findByText('Sat 15 - Sun 16 Aug 2026')).closest('.card')
 
       await user.click(within(aug15Card).getAllByRole('button', { name: 'Open' })[0]) // MO row
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
       expect(within(sheet).getByRole('checkbox', { name: /Alice Anderson/ })).toBeInTheDocument()
 
-      await user.selectOptions(within(sheet).getByRole('combobox', { name: 'Category' }), 'Registrar')
+      await user.click(within(sheet).getByRole('button', { name: 'Category' }))
+      await user.click(screen.getByRole('option', { name: 'Registrar' }))
       expect(within(sheet).queryByRole('checkbox', { name: /Alice Anderson/ })).not.toBeInTheDocument()
       expect(within(sheet).getByRole('checkbox', { name: /Bob Botha/ })).toBeInTheDocument()
     })
@@ -604,8 +605,8 @@ describe('WeekendPlannerView', () => {
       // MO is already filled (Anderson) on Aug 1 — the "+" trigger should
       // still open the picker scoped to MO, not require clearing it first.
       await user.click(within(aug1Card).getByRole('button', { name: /Add another doctor to MO/ }))
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
-      expect(within(sheet).getByRole('combobox', { name: 'Category' })).toHaveValue('MO')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
+      expect(within(sheet).getByRole('button', { name: 'Category' })).toHaveTextContent('MO')
     })
 
     it('doctor picker sheet flags an unresolved Intern/COSMO doctor (no covering rotation record) rather than guessing', async () => {
@@ -836,15 +837,15 @@ describe('WeekendPlannerView', () => {
       const table = within(view.getByRole('table'))
       expect(table.queryByRole('button', { name: /^Add a doctor to/ })).not.toBeInTheDocument()
 
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
       // Editing is scoped to the selected weekend (2026-08-01): one + per
       // category on that row, none on any other.
       expect(table.getAllByRole('button', { name: /^Add a doctor to .* on 2026-08-01$/ })).toHaveLength(4)
       expect(table.queryByRole('button', { name: /on 2026-08-08$/ })).not.toBeInTheDocument()
 
-      await user.click(within(inspector).getByRole('button', { name: 'Done editing' }))
+      await user.click(within(inspector).getByRole('button', { name: 'Done' }))
       expect(table.queryByRole('button', { name: /^Add a doctor to/ })).not.toBeInTheDocument()
-      expect(within(inspector).getByRole('button', { name: /Edit assignments/ })).toBeInTheDocument()
+      expect(within(inspector).getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     })
 
     it('admin: in edit mode, the + is the roster grid\'s own dashed add pill, and the row turns rose', async () => {
@@ -859,7 +860,7 @@ describe('WeekendPlannerView', () => {
       const table = within(view.getByRole('table'))
       const row = table.getByText('Sat 1 - Sun 2 Aug 2026').closest('tr')
       expect(row.firstElementChild.className).toContain('bg-accent-tint')
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
 
       for (const button of table.getAllByRole('button', { name: /^Add a doctor to/ })) {
         expect(button).toHaveClass('w-full', 'border-dashed')
@@ -912,10 +913,10 @@ describe('WeekendPlannerView', () => {
       const inspector = screen.getByTestId('weekend-inspector')
       expect(within(inspector).queryByText(/\bAnderson\b/)).not.toBeInTheDocument()
       const buttons = within(inspector).getAllByRole('button').map(b => b.textContent.trim())
-      expect(buttons).toEqual(['Edit assignments', 'Copy weekend', 'Clear weekend'])
+      expect(buttons).toEqual(['Edit', 'Copy', 'Clear weekend'])
       expect(within(inspector).getByRole('link', { name: /View requests/ })).toBeInTheDocument()
 
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
       expect(within(inspector).queryByText(/\bAnderson\b/)).not.toBeInTheDocument()
       // The names stay on the row, where they are edited.
       expect(within(aug8Cell.closest('tr')).getByText(/\bAnderson\b/)).toBeInTheDocument()
@@ -933,7 +934,7 @@ describe('WeekendPlannerView', () => {
       await user.click(aug15Cell.closest('tr'))
 
       const inspector = screen.getByTestId('weekend-inspector')
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
       await user.click(screen.getByRole('button', { name: 'Add a doctor to MO on 2026-08-15' }))
 
       const picker = await screen.findByRole('dialog', { name: /Assign doctor — MO on/ })
@@ -960,7 +961,7 @@ describe('WeekendPlannerView', () => {
       const aug15Row = aug15Cell.closest('tr')
 
       const inspector = screen.getByTestId('weekend-inspector')
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
       await user.click(screen.getByRole('button', { name: 'Add a doctor to Registrar on 2026-08-15' }))
       let picker = await screen.findByRole('dialog', { name: /Assign doctor — Registrar on/ })
       await user.click(within(picker).getByRole('button', { name: /Botha/ }))
@@ -987,7 +988,7 @@ describe('WeekendPlannerView', () => {
       await user.click(aug8Cell.closest('tr'))
 
       const inspector = screen.getByTestId('weekend-inspector')
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
       // A filled category still offers a + for a second doctor.
       expect(screen.getByRole('button', { name: 'Add a doctor to MO on 2026-08-08' })).toBeInTheDocument()
 
@@ -1008,7 +1009,7 @@ describe('WeekendPlannerView', () => {
 
       // Inspector defaults to next weekend (2026-08-01), which has Anderson on MO.
       const inspector = screen.getByTestId('weekend-inspector')
-      await user.click(within(inspector).getByRole('button', { name: /Edit assignments/ }))
+      await user.click(within(inspector).getByRole('button', { name: 'Edit' }))
       await user.click(await screen.findByRole('button', { name: 'Edit Anderson on 2026-08-01' }))
       const picker = await screen.findByRole('dialog', { name: /Assign doctor — Anderson/ })
       await user.click(within(picker).getByRole('button', { name: /^Remove .* from this weekend$/ }))
@@ -1141,7 +1142,7 @@ describe('WeekendPlannerView', () => {
       await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
       expect(screen.getByText(/Will add/).textContent).toContain('Will add 5 assignments across 4 weekends.')
 
-      await user.click(screen.getByRole('button', { name: 'Confirm paste' }))
+      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
       await waitFor(() => expect(screen.queryByRole('heading', { name: 'Paste August 2026 into September 2026' })).not.toBeInTheDocument())
 
       // Clipboard stays populated — the same copied month can be pasted again elsewhere.
@@ -1176,7 +1177,7 @@ describe('WeekendPlannerView', () => {
       await user.click(view.getByRole('button', { name: 'Next month' }))
       await view.findByText('October 2026')
       await user.click(screen.getByRole('button', { name: 'Paste into October 2026' }))
-      const modal = (await screen.findByRole('heading', { name: 'Paste September 2026 into October 2026' })).closest('.card')
+      const modal = await screen.findByRole('dialog', { name: 'Paste September 2026 into October 2026' })
       expect(modal).toHaveTextContent('Sat 31 Oct - Sun 1 Nov 2026 has nothing to copy from and will stay empty.')
       const fill = within(modal).getByRole('checkbox', { name: /Fill Sat 31 Oct - Sun 1 Nov 2026 with the same doctors as Sat 17 - Sun 18 Oct 2026/ })
       expect(fill).not.toBeChecked()
@@ -1242,7 +1243,7 @@ describe('WeekendPlannerView', () => {
       await clickMoreAction(user, 'Clear August 2026')
       const heading = await screen.findByRole('heading', { name: 'Clear August 2026?' })
       // ENTRIES has 5 assignments in August: 1 at Aug 1, 4 at Aug 8.
-      expect(heading.closest('.card')).toHaveTextContent('This removes 5 assignments.')
+      expect(heading.closest('[role="dialog"]')).toHaveTextContent('Removes 5 assignments.')
 
       await user.click(screen.getByRole('button', { name: 'Clear' }))
       await waitFor(() => expect(screen.queryByRole('heading', { name: 'Clear August 2026?' })).not.toBeInTheDocument())
@@ -1267,7 +1268,7 @@ describe('WeekendPlannerView', () => {
       await user.click(within(inspector).getByRole('button', { name: 'Clear weekend' }))
 
       const heading = await screen.findByRole('heading', { name: 'Clear Sat 8 - Sun 9 Aug 2026?' })
-      expect(heading.closest('.card')).toHaveTextContent('This removes 4 assignments.')
+      expect(heading.closest('[role="dialog"]')).toHaveTextContent('Removes 4 assignments.')
       await user.click(screen.getByRole('button', { name: 'Clear' }))
 
       await waitFor(() => expect(screen.queryByRole('heading', { name: 'Clear Sat 8 - Sun 9 Aug 2026?' })).not.toBeInTheDocument())
@@ -1314,7 +1315,7 @@ describe('WeekendPlannerView', () => {
       await user.click(within(aug15Menu).getByRole('button', { name: 'Paste here' }))
 
       await screen.findByRole('heading', { name: /Paste Sat 8 - Sun 9 Aug 2026 into/ })
-      await user.click(screen.getByRole('button', { name: 'Confirm paste' }))
+      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
 
       expect(await within(aug15Card).findByText(/\bAnderson\b/)).toBeInTheDocument()
     })
@@ -1345,7 +1346,7 @@ describe('WeekendPlannerView', () => {
       await user.click(screen.getByRole('button', { name: 'Paste into Sat 15 - Sun 16 Aug 2026' }))
 
       await screen.findByRole('heading', { name: /Paste Sat 8 - Sun 9 Aug 2026 into Sat 15 - Sun 16 Aug 2026/ })
-      await user.click(screen.getByRole('button', { name: 'Confirm paste' }))
+      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
       expect(await within(aug15Card).findByText(/\bAnderson\b/)).toBeInTheDocument()
     })
 
@@ -1397,16 +1398,16 @@ describe('WeekendPlannerView', () => {
       await user.click(aug8Cell.closest('tr'))
 
       const inspector = screen.getByTestId('weekend-inspector')
-      await user.click(within(inspector).getByRole('button', { name: 'Copy weekend' }))
+      await user.click(within(inspector).getByRole('button', { name: 'Copy' }))
 
       const aug15Cell = await view.findByText('Sat 15 - Sun 16 Aug 2026')
       await user.click(aug15Cell.closest('tr'))
 
-      await user.click(within(inspector).getByRole('button', { name: 'Paste weekend' }))
+      await user.click(within(inspector).getByRole('button', { name: 'Paste' }))
       await screen.findByRole('heading', { name: 'Paste Sat 8 - Sun 9 Aug 2026 into Sat 15 - Sun 16 Aug 2026' })
       expect(screen.getByText(/Will add/).textContent).toContain('Will add 4 assignments across 1 weekend.')
 
-      await user.click(screen.getByRole('button', { name: 'Confirm paste' }))
+      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
       await waitFor(() => expect(screen.queryByRole('heading', { name: /Paste Sat 8/ })).not.toBeInTheDocument())
 
       const aug15Row = within(view.getByRole('table')).getByText('Sat 15 - Sun 16 Aug 2026').closest('tr')
@@ -1436,7 +1437,7 @@ describe('WeekendPlannerView', () => {
 
       // ENTRIES only has assignments in August within Aug/Sep/Oct: 1 at Aug 1, 4 at Aug 8.
       const heading = await screen.findByRole('heading', { name: 'Clear Aug-Oct 2026?' })
-      expect(heading.closest('.card')).toHaveTextContent('This removes 5 assignments.')
+      expect(heading.closest('[role="dialog"]')).toHaveTextContent('Removes 5 assignments.')
     })
 
     it('admin: Clear month shows an Undo toast; clicking Undo calls restoreWeekendPlannerBatch and dismisses the toast', async () => {
@@ -1472,7 +1473,7 @@ describe('WeekendPlannerView', () => {
       // edit gets a toast now, not just destructive ones (Part 8).
       await user.click(screen.getByRole('button', { name: 'Paste into September 2026' }))
       await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
-      await user.click(screen.getByRole('button', { name: 'Confirm paste' }))
+      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
       await waitFor(() => expect(screen.queryByRole('heading', { name: 'Paste August 2026 into September 2026' })).not.toBeInTheDocument())
       expect(await screen.findByText('Pasted into September 2026')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Dismiss' }))
@@ -1482,7 +1483,7 @@ describe('WeekendPlannerView', () => {
       await user.click(screen.getByRole('button', { name: 'Paste into September 2026' }))
       await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
       await user.click(screen.getByRole('button', { name: 'Overwrite instead' }))
-      await user.click(screen.getByRole('button', { name: 'Confirm paste' }))
+      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
 
       expect(await screen.findByText('Pasted into September 2026 (overwrite)')).toBeInTheDocument()
     })
@@ -1520,8 +1521,8 @@ describe('WeekendPlannerView', () => {
 
       // Opens the picker for the first open group (Registrar) on that
       // weekend, with no click needed — the mount itself triggers it.
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
-      expect(within(sheet).getByRole('combobox', { name: 'Category' })).toHaveValue('Registrar')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
+      expect(within(sheet).getByRole('button', { name: 'Category' })).toHaveTextContent('Registrar')
     })
   })
 
@@ -1618,7 +1619,7 @@ describe('WeekendPlannerView', () => {
       // 2026-08-15 has nothing planned, so every Registrar is otherwise free.
       const aug15Card = (await view.findByText('Sat 15 - Sun 16 Aug 2026')).closest('.card')
       await userEvent.click(within(aug15Card).getAllByRole('button', { name: 'Open' })[1]) // Registrar row
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
 
       expect(within(sheet).queryByText(/Botha/)).not.toBeInTheDocument()
       // Eaton, the other Registrar, is unaffected.
@@ -1644,7 +1645,7 @@ describe('WeekendPlannerView', () => {
 
       const aug22Card = (await view.findByText('Sat 22 - Sun 23 Aug 2026')).closest('.card')
       await userEvent.click(within(aug22Card).getAllByRole('button', { name: 'Open' })[1]) // Registrar row
-      const sheet = (await screen.findByRole('heading', { name: /Add doctor —/ })).closest('.card')
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
 
       expect(within(sheet).getByText(/Botha/)).toBeInTheDocument()
       expect(within(sheet).getByText(/Eaton/)).toBeInTheDocument()

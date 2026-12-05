@@ -107,7 +107,7 @@ describe('RotationStatusTable — upcoming', () => {
     expect(handlers.onActivateNow).toHaveBeenCalledWith('reg-1')
 
     await user.click(screen.getByRole('button', { name: 'Change start date' }))
-    await user.click(screen.getByRole('button', { name: 'Save start date' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(handlers.onUpdateDate).toHaveBeenCalledWith('reg-1', '2027-01-01')
   })
 

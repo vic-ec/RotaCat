@@ -218,10 +218,10 @@ export default function LocumContactsPanel({ onLinked, onCount }) {
         {!short && note && <p className="rounded bg-flagAmber-bg px-1.5 py-1 text-xs text-flagAmber" data-testid="contact-phone-shared">{note}</p>}
         {phoneEdit.error && <p className="text-xs font-medium text-flagRed" role="alert">{phoneEdit.error}</p>}
         <div className="flex items-center gap-2">
-          <button type="submit" disabled={phoneEdit.saving || unchanged || digits.length !== 10} className="btn-primary px-3 py-1.5 text-xs">
+          <button type="submit" disabled={phoneEdit.saving || unchanged || digits.length !== 10} className="btn-primary btn-sheet">
             {phoneEdit.saving ? 'Saving…' : 'Update'}
           </button>
-          <button type="button" onClick={() => setPhoneEdit(null)} className="btn-secondary px-3 py-1.5 text-xs">Cancel</button>
+          <button type="button" onClick={() => setPhoneEdit(null)} className="btn-secondary btn-sheet">Cancel</button>
         </div>
       </form>
     )
@@ -242,12 +242,14 @@ export default function LocumContactsPanel({ onLinked, onCount }) {
           <div className="min-w-[14rem] flex-1">
             <SelectMenu value={linkTarget} onChange={setLinkTarget} options={accountOptions} placeholder="Choose their locum account…" />
           </div>
-          <button type="button" disabled={busy || !linkTarget} onClick={() => link(row, linkTarget)} className="btn-primary px-3 py-1.5 text-xs">
-            Move {count} shift{count === 1 ? '' : 's'}
-          </button>
-          <button type="button" disabled={busy} onClick={() => { setLinkingFor(null); setLinkTarget(null) }} className="btn-secondary px-3 py-1.5 text-xs">
-            Cancel
-          </button>
+          <div className="flex w-full max-w-xs items-center gap-2">
+            <button type="button" disabled={busy || !linkTarget} onClick={() => link(row, linkTarget)} className="btn-primary btn-sheet">
+              Move {count} shift{count === 1 ? '' : 's'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => { setLinkingFor(null); setLinkTarget(null) }} className="btn-secondary btn-sheet">
+              Cancel
+            </button>
+          </div>
         </div>
       )}
     </>

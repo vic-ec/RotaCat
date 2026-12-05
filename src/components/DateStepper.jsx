@@ -41,7 +41,7 @@ export function StepperShell({
         type="button"
         onClick={onPrev}
         disabled={!canGoPrev}
-        className="btn-ghost h-[28px] w-[28px] flex-shrink-0 rounded-md p-0 disabled:opacity-40"
+        className="btn-ghost h-[30px] w-[30px] flex-shrink-0 rounded-md p-0 disabled:opacity-40"
         aria-label={prevLabel}
         title={prevLabel}
       >
@@ -64,7 +64,7 @@ export function StepperShell({
         type="button"
         onClick={onNext}
         disabled={!canGoNext}
-        className="btn-ghost h-[28px] w-[28px] flex-shrink-0 rounded-md p-0 disabled:opacity-40"
+        className="btn-ghost h-[30px] w-[30px] flex-shrink-0 rounded-md p-0 disabled:opacity-40"
         aria-label={nextLabel}
         title={nextLabel}
       >

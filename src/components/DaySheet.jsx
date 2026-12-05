@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Info } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import Modal from './Modal'
 import { DayStepper } from './DateStepper'
 import BackToRequestLink from './BackToRequestLink'
@@ -72,7 +72,7 @@ export function DayStatus({ toneClassName, textClassName, line, subline, info, i
             title={infoLabel}
             className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full transition-colors hover:bg-canvas-raised/70 ${textClassName}`}
           >
-            {icon ?? <Info className="h-4 w-4" />}
+            {icon ?? <CircleHelp className="h-4 w-4" />}
           </button>
         )}
       </div>

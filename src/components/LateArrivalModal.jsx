@@ -120,13 +120,13 @@ export default function LateArrivalModal({ option: fixedOption = null, profileId
       // right, one size (as the shift menu's steps).
       footer={confirmDelete ? (
         <>
-          <button type="button" onClick={remove} disabled={busy} className="btn-danger min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Delete record</button>
-          <button type="button" onClick={() => setConfirmDelete(false)} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Keep it</button>
+          <button type="button" onClick={remove} disabled={busy} className="btn-danger btn-sheet">Delete record</button>
+          <button type="button" onClick={() => setConfirmDelete(false)} className="btn-secondary btn-sheet">Keep it</button>
         </>
       ) : (
         <>
-          <button type="submit" form="late-arrival-form" disabled={busy || !option} className="btn-primary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Save</button>
-          <button type="button" onClick={onClose} className="btn-secondary min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px]">Cancel</button>
+          <button type="submit" form="late-arrival-form" disabled={busy || !option} className="btn-primary btn-sheet">Save</button>
+          <button type="button" onClick={onClose} className="btn-secondary btn-sheet">Cancel</button>
         </>
       )}
     >

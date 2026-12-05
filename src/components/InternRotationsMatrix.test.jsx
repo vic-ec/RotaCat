@@ -451,7 +451,10 @@ describe('InternRotationsMatrix — mobile layout', () => {
     renderMatrix({ selectedDoctorId: 'intern-1' })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit rotations' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1)
+    // One × in the sheet header (the panel's own header is not repeated),
+    // plus the footer's Close beside Edit rotations.
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /Right now/ })).not.toBeInTheDocument()
   })
 
   it('the FAB opens the add-doctor picker', async () => {

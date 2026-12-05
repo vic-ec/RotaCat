@@ -58,8 +58,8 @@ export default function SpecialDayDetails({ date, rows, count, phName, displayNa
     </ul>
   )
   const actionButton = canSubmitLeave && (
-    <button type="button" onClick={() => onRequestLeave(date)} className="btn-secondary w-full text-sm">
-      Request leave from this day
+    <button type="button" onClick={() => onRequestLeave(date)} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-[36px]">
+      Request leave
     </button>
   )
   const phPill = phName && <p className="mt-1 inline-block rounded bg-ink/5 px-2 py-0.5 text-sm font-medium text-ink-light">{phName}</p>

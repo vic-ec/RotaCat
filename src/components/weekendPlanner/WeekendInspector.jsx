@@ -51,20 +51,22 @@ export default function WeekendInspector({
           editing, changed on — the weekend's own row in the table beside
           this card. The card is for acting on the selected weekend: its
           status, then the actions. */}
+          {/* The standard pairs: two equal buttons per row, the action on
+              the left; the destructive one keeps a row of its own. */}
           <div className="mt-4 space-y-2">
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={onToggleEditing}
-                className="btn-primary flex w-full items-center justify-center gap-1.5 text-sm"
-              >
-                {editing ? <><CircleCheck className="h-3.5 w-3.5" /> Done editing</> : <><Pencil className="h-3.5 w-3.5" /> Edit assignments</>}
-              </button>
-            )}
-            {canViewRequests && (
-              <Link to="/leave?tab=requests&from=weekends" className="btn-secondary flex w-full items-center justify-center gap-1.5 text-sm">
-                <Users className="h-3.5 w-3.5" /> View requests
-              </Link>
+            {(isAdmin || canViewRequests) && (
+              <div className="flex gap-2">
+                {isAdmin && (
+                  <button type="button" onClick={onToggleEditing} className="btn-primary btn-sheet">
+                    {editing ? <><CircleCheck className="h-3.5 w-3.5" aria-hidden="true" /> Done</> : <><Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit</>}
+                  </button>
+                )}
+                {canViewRequests && (
+                  <Link to="/leave?tab=requests&from=weekends" className="btn-secondary btn-sheet">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" /> View requests
+                  </Link>
+                )}
+              </div>
             )}
             {isAdmin && (
               <div className="flex gap-2">
@@ -72,17 +74,13 @@ export default function WeekendInspector({
                   type="button"
                   onClick={() => onCopyWeekend(saturday)}
                   disabled={coverage.filledGroups === 0}
-                  className="btn-secondary flex flex-1 items-center justify-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn-secondary btn-sheet"
                 >
-                  <Copy className="h-3.5 w-3.5" /> Copy weekend
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy
                 </button>
                 {hasWeekendClipboard && (
-                  <button
-                    type="button"
-                    onClick={() => onPasteWeekend(saturday)}
-                    className="btn-secondary flex flex-1 items-center justify-center gap-1.5"
-                  >
-                    <ClipboardPaste className="h-3.5 w-3.5" /> Paste weekend
+                  <button type="button" onClick={() => onPasteWeekend(saturday)} className="btn-secondary btn-sheet">
+                    <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" /> Paste
                   </button>
                 )}
               </div>
@@ -92,9 +90,9 @@ export default function WeekendInspector({
                 type="button"
                 onClick={() => onClearWeekend(saturday)}
                 disabled={coverage.filledGroups === 0}
-                className="flex w-full items-center justify-center gap-1.5 rounded border border-flagRed px-3 py-1.5 text-xs font-medium text-flagRed transition-colors hover:bg-flagRed-bg active:bg-flagRed-bg disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn-danger-outline min-h-[44px] w-full text-sm md:min-h-[36px]"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Clear weekend
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Clear weekend
               </button>
             )}
           </div>

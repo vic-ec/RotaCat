@@ -69,7 +69,7 @@ export default function PlannerRequestPanel({ eyebrow, aside, stepper, children,
       {capacityBar && <div className="mt-3">{capacityBar}</div>}
       {(canSubmitLeave || isAdmin) && actionLabel && (
         // "+" in front, as the Dashboard's and My year's Request leave.
-        <button type="button" onClick={onAction} className="btn-primary mt-2 flex w-full items-center justify-center gap-1.5 text-center">
+        <button type="button" onClick={onAction} className="btn-primary btn-page mt-2 flex w-full items-center justify-center gap-1.5 text-center">
           <Plus className="h-4 w-4" aria-hidden="true" />
           {actionLabel}
         </button>

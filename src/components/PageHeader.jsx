@@ -39,7 +39,7 @@ export default function PageHeader({ title, badge, action, aside }) {
           disabled={action.disabled}
           aria-label={action.label}
           title={action.label}
-          className="btn-primary h-[42px] flex-shrink-0 justify-center whitespace-nowrap md:h-auto md:w-auto"
+          className="btn-primary btn-page flex-shrink-0 justify-center md:w-auto"
         >
           {action.icon}
           <span className="hidden md:inline">{action.label}</span>

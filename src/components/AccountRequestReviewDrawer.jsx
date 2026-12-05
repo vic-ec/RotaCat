@@ -1,3 +1,4 @@
+import DetailInfoButton from './DetailInfoButton'
 import { useState } from 'react'
 import RequestReviewDrawer from './RequestReviewDrawer'
 import Tag from './Tag'
@@ -30,20 +31,20 @@ export default function AccountRequestReviewDrawer({
       onClose={onClose}
       footer={
         rejecting ? (
-          <div className="flex w-full items-center gap-3">
-            <button type="button" onClick={() => { setRejecting(false); setRejectNotes('') }} disabled={isActioning} className="btn-secondary">
-              Cancel
+          <div className="flex w-full items-center gap-2">
+            <button type="button" onClick={() => onReject(rejectNotes)} disabled={isActioning} className="btn-danger btn-sheet">
+              {isActioning ? 'Rejecting…' : 'Reject'}
             </button>
-            <button type="button" onClick={() => onReject(rejectNotes)} disabled={isActioning} className="btn-danger flex-1">
-              {isActioning ? 'Rejecting…' : 'Confirm reject'}
+            <button type="button" onClick={() => { setRejecting(false); setRejectNotes('') }} disabled={isActioning} className="btn-secondary btn-sheet">
+              Back
             </button>
           </div>
         ) : (
-          <div className="flex w-full items-center gap-3">
-            <button type="button" onClick={onApprove} disabled={isActioning} className="btn-success flex-1">
-              {isActioning ? 'Approving…' : 'Approve request'}
+          <div className="flex w-full items-center gap-2">
+            <button type="button" onClick={onApprove} disabled={isActioning} className="btn-success btn-sheet">
+              {isActioning ? 'Approving…' : 'Approve'}
             </button>
-            <button type="button" onClick={() => setRejecting(true)} disabled={isActioning} className="btn-danger-outline">
+            <button type="button" onClick={() => setRejecting(true)} disabled={isActioning} className="btn-danger-outline btn-sheet">
               Reject…
             </button>
           </div>
@@ -71,7 +72,10 @@ export default function AccountRequestReviewDrawer({
 
         {rejecting && (
           <div className="space-y-1.5">
-            <label htmlFor="account-request-reject-notes" className="label-text">Reason (optional — saved on the request for your own records)</label>
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <label htmlFor="account-request-reject-notes" className="label-text mb-0">Reason (optional)</label>
+              <DetailInfoButton label="About the reason" text="Saved on the request for your own records." />
+            </div>
             <textarea
               id="account-request-reject-notes"
               value={rejectNotes}

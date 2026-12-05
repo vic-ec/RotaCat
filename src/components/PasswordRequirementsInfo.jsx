@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { CircleHelp } from 'lucide-react'
 import { PASSWORD_HINT } from '../lib/passwordPolicy'
 
-// Small "i" icon that sits next to a new-password field's label — hover
+// Small (?) icon — the app's one hint icon — that sits next to a new-password field's label — hover
 // reveals the requirements on desktop, tap opens them on mobile (no hover
 // there). Once opened by a tap it stays until the person taps anywhere
 // outside it or presses Escape: a transparent full-screen catcher behind
@@ -38,9 +39,9 @@ export default function PasswordRequirementsInfo({ align = 'left' }) {
         onClick={() => setShow(s => !s)}
         aria-label="Password requirements"
         aria-expanded={show}
-        className="flex h-4 w-4 items-center justify-center rounded-full border border-ink-muted text-[10px] font-semibold leading-none text-ink-muted transition-colors hover:border-ink hover:text-ink"
+        className="flex h-4 w-4 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink"
       >
-        i
+        <CircleHelp className="h-4 w-4" aria-hidden="true" />
       </button>
       {show && (
         <span

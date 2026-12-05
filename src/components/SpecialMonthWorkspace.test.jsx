@@ -191,7 +191,7 @@ describe('SpecialMonthWorkspace', () => {
       renderWorkspace()
       expect(screen.queryByRole('button', { name: 'Request special leave' })).not.toBeInTheDocument()
       await selectDay(user, '2026-08-12')
-      expect(screen.queryByRole('button', { name: 'Request leave from this day' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Request leave' })).not.toBeInTheDocument()
     })
   })
 
@@ -243,7 +243,7 @@ describe('SpecialMonthWorkspace', () => {
       const full = new Map([['2026-08-20', ['a', 'b', 'c'].map(id => entry(id, 'study', '2026-08-20', '2026-08-20', 'approved', id))]])
       renderWorkspace({ leaveByDate: full })
       const card = await selectDay(user, '2026-08-20')
-      const action = card.getByRole('button', { name: 'Request leave from this day' })
+      const action = card.getByRole('button', { name: 'Request leave' })
       expect(action).toHaveClass('btn-secondary')
       await user.click(action)
       const dialog = await screen.findByRole('dialog')
@@ -293,7 +293,7 @@ describe('SpecialMonthWorkspace', () => {
         expect(within(sheet).queryByText(/It is not a cap/)).not.toBeInTheDocument()
         await user.click(within(sheet).getByRole('button', { name: 'About the guideline' }))
         expect(within(sheet).getByText(/It is not a cap/)).toBeInTheDocument()
-        expect(within(sheet).getByRole('button', { name: 'Request leave from this day' })).toBeInTheDocument()
+        expect(within(sheet).getByRole('button', { name: 'Request leave' })).toBeInTheDocument()
 
         await user.click(within(sheet).getByRole('button', { name: 'Next day' }))
         expect(screen.getByRole('dialog', { name: 'Tuesday, 11 Aug 2026' })).toBeInTheDocument()

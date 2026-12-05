@@ -1,3 +1,4 @@
+import DetailInfoButton from './DetailInfoButton'
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import Modal from './Modal'
@@ -64,10 +65,18 @@ function newBlock(typeKey) {
   return { id: `block-${nextBlockId++}`, typeKey, startDate: '', endDate: '' }
 }
 
-function Field({ label, htmlFor, hint, children }) {
+// `info`: a longer explainer, behind the (?) beside the label.
+function Field({ label, htmlFor, hint, info, children }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="label-text">{label}</label>
+      {info ? (
+        <div className="mb-1.5 flex items-center gap-1.5">
+          <label htmlFor={htmlFor} className="label-text mb-0">{label}</label>
+          <DetailInfoButton label={`About ${label}`} text={info} />
+        </div>
+      ) : (
+        <label htmlFor={htmlFor} className="label-text">{label}</label>
+      )}
       {children}
       {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </div>
@@ -254,7 +263,7 @@ export default function AddStaffModal({ onClose, onCreated, initialValues = null
         title={result.emailSent ? 'Account created' : 'Account created — email not sent'}
         onClose={() => { onCreated?.(); onClose() }}
         footer={
-          <button type="button" className="btn-primary flex-1" onClick={() => { onCreated?.(); onClose() }}>
+          <button type="button" className="btn-primary btn-sheet" onClick={() => { onCreated?.(); onClose() }}>
             Done
           </button>
         }
@@ -296,27 +305,25 @@ export default function AddStaffModal({ onClose, onCreated, initialValues = null
   return (
     <Modal
       title="Add staff"
+      titleHint={(
+        <DetailInfoButton
+          label="About adding staff"
+          text="Create an account for new staff. A temporary password and login link will be sent to their email. They set their own password on first sign-in."
+        />
+      )}
       onClose={onClose}
       footer={
         <>
-          <button type="submit" form="add-staff-form" className="btn-primary flex-1 whitespace-nowrap px-3" disabled={submitting}>
+          <button type="submit" form="add-staff-form" className="btn-primary btn-sheet" disabled={submitting}>
             {submitting ? 'Creating…' : 'Create account'}
           </button>
-          <button type="button" className="btn-secondary px-3" onClick={clearForm} disabled={submitting}>
-            Clear form
-          </button>
-          <button type="button" className="btn-secondary px-3" onClick={onClose} disabled={submitting}>
+          <button type="button" className="btn-secondary btn-sheet" onClick={onClose} disabled={submitting}>
             Cancel
           </button>
         </>
       }
     >
       <form id="add-staff-form" onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-xs text-ink-muted">
-          Create an account for new staff. A temporary password and login link will be sent to their
-          email. They set their own password on first sign-in.
-        </p>
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="staff-name">
             <input
@@ -359,7 +366,7 @@ export default function AddStaffModal({ onClose, onCreated, initialValues = null
         <Field
           label="Email"
           htmlFor="staff-email"
-          hint="This is the username they sign in with, and where their password is sent."
+          info="This is the username they sign in with, and where their password is sent."
         >
           <input
             id="staff-email"
@@ -501,6 +508,17 @@ export default function AddStaffModal({ onClose, onCreated, initialValues = null
         {error && (
           <div className="rounded bg-flagRed-bg px-3 py-2 text-sm text-flagRed">{error}</div>
         )}
+
+        {/* The third action: a text link at the end of the form, so the
+            footer keeps to two buttons. */}
+        <button
+          type="button"
+          onClick={clearForm}
+          disabled={submitting}
+          className="flex min-h-[44px] items-center text-sm font-medium text-accent hover:text-accent-dark disabled:opacity-50 md:min-h-0"
+        >
+          Clear form
+        </button>
       </form>
     </Modal>
   )

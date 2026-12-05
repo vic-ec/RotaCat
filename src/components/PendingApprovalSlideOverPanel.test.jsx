@@ -108,7 +108,7 @@ describe('PendingApprovalSlideOverPanel', () => {
     renderPanel()
 
     const dialog = await screen.findByRole('dialog')
-    const approveBtn = await within(dialog).findByRole('button', { name: 'Approve account' })
+    const approveBtn = await within(dialog).findByRole('button', { name: 'Approve' })
     // RequestReviewDrawer renders the footer in its own flex-shrink-0 strip,
     // a sibling of the flex-1 overflow-y-auto body — not stuck inside it.
     const footerStrip = approveBtn.closest('.flex-shrink-0')
@@ -121,7 +121,7 @@ describe('PendingApprovalSlideOverPanel', () => {
     renderPanel()
 
     const dialog = await screen.findByRole('dialog')
-    await user.click(await within(dialog).findByRole('button', { name: 'Approve account' }))
+    await user.click(await within(dialog).findByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(updateCalls.some(c => c.table === 'profiles' && c.patch.is_approved === true)).toBe(true))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

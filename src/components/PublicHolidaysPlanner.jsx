@@ -1,3 +1,4 @@
+import DetailInfoButton from './DetailInfoButton'
 import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -162,8 +163,17 @@ export default function PublicHolidaysPlanner() {
       )}
 
       {editing && (
-        <Modal title={editing.id ? 'Edit public holiday' : 'Add public holiday'} onClose={() => setEditing(null)} centered>
-          <form onSubmit={saveEditing} className="space-y-4">
+        <Modal
+          title={editing.id ? 'Edit public holiday' : 'Add public holiday'}
+          onClose={() => setEditing(null)}
+          footer={(
+            <>
+              <button type="submit" form="holiday-form" disabled={busy} className="btn-primary btn-sheet">{busy ? 'Saving…' : 'Save'}</button>
+              <button type="button" onClick={() => setEditing(null)} className="btn-secondary btn-sheet">Cancel</button>
+            </>
+          )}
+        >
+          <form id="holiday-form" onSubmit={saveEditing} className="space-y-4">
             <DateFieldButton
               id="holiday-date"
               label="Date"
@@ -173,7 +183,13 @@ export default function PublicHolidaysPlanner() {
               onChange={date => setEditing(prev => ({ ...prev, date }))}
             />
             <div>
-              <label htmlFor="holiday-name" className="label-text">Name</label>
+              <div className="mb-1.5 flex items-center gap-1.5">
+                <label htmlFor="holiday-name" className="label-text mb-0">Name</label>
+                <DetailInfoButton
+                  label="About observed holidays"
+                  text="For a Sunday holiday taken on the Monday, add the Monday too and end its name with “(observed)”."
+                />
+              </div>
               <input
                 id="holiday-name"
                 type="text"
@@ -184,39 +200,40 @@ export default function PublicHolidaysPlanner() {
                 className="input-field w-full"
                 placeholder="e.g. Voting Day"
               />
-              <p className="mt-1 text-xs text-ink-muted">
-                For a Sunday holiday taken on the Monday, add the Monday too and end its name with &ldquo;(observed)&rdquo;.
-              </p>
             </div>
             {formError && <p className="text-sm text-flagRed" role="alert">{formError}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditing(null)} className="btn-secondary text-sm">Cancel</button>
-              <button type="submit" disabled={busy} className="btn-primary text-sm">{busy ? 'Saving…' : 'Save'}</button>
-            </div>
           </form>
         </Modal>
       )}
 
       {deleting && (
-        <Modal title="Remove public holiday?" onClose={() => setDeleting(null)} centered>
-          <div className="space-y-4">
-            <p className="text-sm text-ink">
-              {deleting.name}, {formatWeekdayDate(deleting.date)}, will be treated as an ordinary day from now on.
-              Rosters already built for that day keep their holiday shifts until they are rebuilt.
-            </p>
-            {formError && <p className="text-sm text-flagRed" role="alert">{formError}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleting(null)} className="btn-secondary text-sm">Cancel</button>
+        <Modal
+          title="Remove public holiday?"
+          titleHint={(
+            <DetailInfoButton
+              label="About rosters already built"
+              text="Rosters already built for that day keep their holiday shifts until they are rebuilt."
+            />
+          )}
+          onClose={() => setDeleting(null)}
+          footer={(
+            <>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => run(() => deletePublicHoliday(deleting.id), () => setDeleting(null))}
-                className="btn-danger text-sm"
+                className="btn-danger btn-sheet"
               >
                 {busy ? 'Removing…' : 'Remove'}
               </button>
-            </div>
-          </div>
+              <button type="button" onClick={() => setDeleting(null)} className="btn-secondary btn-sheet">Back</button>
+            </>
+          )}
+        >
+          <p className="text-sm text-ink">
+            {deleting.name}, {formatWeekdayDate(deleting.date)}, becomes an ordinary day from now on.
+          </p>
+          {formError && <p className="mt-3 text-sm text-flagRed" role="alert">{formError}</p>}
         </Modal>
       )}
     </div>

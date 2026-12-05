@@ -21,10 +21,10 @@ describe('RegeneratePasswordModal', () => {
     const user = userEvent.setup()
     render(<RegeneratePasswordModal person={PERSON} onClose={vi.fn()} />)
 
-    expect(screen.getByText(/issues Ada a new temporary password/)).toBeInTheDocument()
+    expect(screen.getByText(/Ada gets a new temporary password by email/)).toBeInTheDocument()
     expect(regenerateStaffPassword).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
     expect(regenerateStaffPassword).toHaveBeenCalledWith('doc-1')
   })
 
@@ -45,7 +45,7 @@ describe('RegeneratePasswordModal', () => {
     const user = userEvent.setup()
     render(<RegeneratePasswordModal person={PERSON} onClose={vi.fn()} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
 
     expect(await screen.findByText('New password set — email not sent')).toBeInTheDocument()
     expect(screen.getByText('Qw8$rtzPmn53')).toBeInTheDocument()
@@ -56,7 +56,7 @@ describe('RegeneratePasswordModal', () => {
     const user = userEvent.setup()
     render(<RegeneratePasswordModal person={PERSON} onClose={vi.fn()} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
 
     expect(await screen.findByText('New password sent')).toBeInTheDocument()
     expect(screen.queryByText('Generated password')).not.toBeInTheDocument()
@@ -67,10 +67,10 @@ describe('RegeneratePasswordModal', () => {
     const user = userEvent.setup()
     render(<RegeneratePasswordModal person={PERSON} onClose={vi.fn()} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
 
     expect(await screen.findByText('No account found for that person.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Regenerate and email' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send password' })).toBeInTheDocument()
   })
 
   // The modal is opened from the Staff list and from the Account page;
@@ -80,9 +80,9 @@ describe('RegeneratePasswordModal', () => {
     render(<RegeneratePasswordModal person={PERSON} email="ada@example.com" onClose={vi.fn()} />)
 
     expect(screen.getByText('ada@example.com')).toBeInTheDocument()
-    expect(screen.getByRole('dialog')).toHaveTextContent('emails it to ada@example.com. Their current password stops working immediately.')
+    expect(screen.getByRole('dialog')).toHaveTextContent('by email at ada@example.com. The current one stops working now.')
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
     expect(await screen.findByText(/emailed to Ada Nkosi at ada@example.com\./)).toBeInTheDocument()
   })
 
@@ -91,10 +91,10 @@ describe('RegeneratePasswordModal', () => {
     render(<RegeneratePasswordModal person={PERSON} onClose={vi.fn()} />)
 
     const dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveTextContent('emails it to them. Their current password stops working immediately.')
+    expect(dialog).toHaveTextContent('Ada gets a new temporary password by email. The current one stops working now.')
     expect(dialog).not.toHaveTextContent(/undefined|to \./)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
     expect(await screen.findByText(/emailed to Ada Nkosi\. It is valid/)).toBeInTheDocument()
     expect(screen.getByRole('dialog')).not.toHaveTextContent(' at ')
   })
@@ -105,10 +105,12 @@ describe('RegeneratePasswordModal', () => {
     render(<RegeneratePasswordModal person={PERSON} email="ada@example.com" onClose={vi.fn()} />)
 
     const valid = new RegExp(`valid for ${TEMP_PASSWORD_VALIDITY_DAYS} days`, 'i')
-    expect(screen.getByRole('dialog')).toHaveTextContent(valid)
-    expect(screen.getByRole('dialog')).not.toHaveTextContent(/no expiry/i)
+    // The detail sits behind the (?) beside the sentence.
+    await user.click(screen.getByRole('button', { name: 'About temporary passwords' }))
+    expect(screen.getByText(valid)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/no expiry/i)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
     await screen.findByText('New password sent')
     expect(screen.getByRole('dialog')).toHaveTextContent(valid)
   })
@@ -118,7 +120,7 @@ describe('RegeneratePasswordModal', () => {
     const user = userEvent.setup()
     render(<RegeneratePasswordModal person={PERSON} onClose={vi.fn()} />)
 
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
     await screen.findByText('New password set — email not sent')
     expect(screen.getByRole('dialog')).toHaveTextContent(`Valid for ${TEMP_PASSWORD_VALIDITY_DAYS} days.`)
   })

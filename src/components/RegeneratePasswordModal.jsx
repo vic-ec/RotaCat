@@ -7,8 +7,8 @@ import RegeneratePasswordPanel from './RegeneratePasswordPanel'
 // renders the same panel inline under its own section header instead.
 export default function RegeneratePasswordModal({ person, email, onClose }) {
   return (
-    <Modal title="Regenerate password" onClose={onClose}>
-      <RegeneratePasswordPanel person={person} email={email} onCancel={onClose} onDone={onClose} actionsAlign="end" />
+    <Modal title="Regenerate password?" onClose={onClose}>
+      <RegeneratePasswordPanel person={person} email={email} onCancel={onClose} onDone={onClose} />
     </Modal>
   )
 }

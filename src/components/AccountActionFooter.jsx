@@ -1,3 +1,4 @@
+import DetailInfoButton from './DetailInfoButton'
 import { useState } from 'react'
 
 // Sticky decision footer for the pending-registration review drawer/page.
@@ -28,7 +29,10 @@ export default function AccountActionFooter({
     return (
       <div className="space-y-3">
         <div>
-          <label htmlFor="reject-reason" className="label-text">Reason (optional — included in the applicant&apos;s notification)</label>
+          <div className="mb-1.5 flex items-center gap-1.5">
+            <label htmlFor="reject-reason" className="label-text mb-0">Reason (optional)</label>
+            <DetailInfoButton label="About the reason" text="Included in the applicant's notification." />
+          </div>
           <textarea
             id="reject-reason"
             value={rejectReason}
@@ -38,12 +42,12 @@ export default function AccountActionFooter({
             className="input-field w-full"
           />
         </div>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => { setMode('default'); setRejectReason('') }} disabled={isActioning} className="btn-secondary">
-            Cancel
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => onReject(rejectReason)} disabled={isActioning} className="btn-danger btn-sheet">
+            {isActioning ? 'Rejecting…' : 'Reject'}
           </button>
-          <button type="button" onClick={() => onReject(rejectReason)} disabled={isActioning} className="btn-danger flex-1">
-            {isActioning ? 'Rejecting…' : 'Confirm reject'}
+          <button type="button" onClick={() => { setMode('default'); setRejectReason('') }} disabled={isActioning} className="btn-secondary btn-sheet">
+            Back
           </button>
         </div>
       </div>
@@ -57,12 +61,12 @@ export default function AccountActionFooter({
           Approve {registrantName}&apos;s account with administrator access?
           {' '}They&apos;ll be approved as {roleCategoryLabel}, with permission to manage staff, leave requests, planners and settings.
         </p>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setMode('default')} disabled={isActioning} className="btn-secondary">
-            Cancel
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onApprove} disabled={isActioning} className="btn-success btn-sheet">
+            {isActioning ? 'Approving…' : 'Approve'}
           </button>
-          <button type="button" onClick={onApprove} disabled={isActioning} className="btn-success flex-1">
-            {isActioning ? 'Approving…' : 'Confirm approval'}
+          <button type="button" onClick={() => setMode('default')} disabled={isActioning} className="btn-secondary btn-sheet">
+            Back
           </button>
         </div>
       </div>
@@ -71,16 +75,16 @@ export default function AccountActionFooter({
 
   return (
     <div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={startApprove}
           disabled={isActioning || Boolean(approveDisabledReason)}
-          className="btn-success flex-1"
+          className="btn-success btn-sheet"
         >
-          {isActioning ? 'Approving…' : 'Approve account'}
+          {isActioning ? 'Approving…' : 'Approve'}
         </button>
-        <button type="button" onClick={() => setMode('rejecting')} disabled={isActioning} className="btn-danger-outline">
+        <button type="button" onClick={() => setMode('rejecting')} disabled={isActioning} className="btn-danger-outline btn-sheet">
           Reject…
         </button>
       </div>

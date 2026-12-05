@@ -128,7 +128,7 @@ describe('email row on someone else’s account', () => {
     await user.type(input, 'Lucy@Example.com')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Change email address' })
+    const dialog = screen.getByRole('dialog', { name: 'Change email address?' })
     expect(dialog).toHaveTextContent('Lucy Locum’s login email will change from placeholder@example.com to lucy@example.com.')
     expect(dialog).toHaveTextContent('A new temporary password will be emailed to lucy@example.com.')
     expect(changeStaffEmail).not.toHaveBeenCalled()
@@ -137,7 +137,7 @@ describe('email row on someone else’s account', () => {
     expect(changeStaffEmail).toHaveBeenCalledWith('p2', 'lucy@example.com', true)
 
     const done = await screen.findByRole('dialog', { name: 'Email changed' })
-    expect(done).toHaveTextContent('Email changed. Login details sent to lucy@example.com.')
+    expect(done).toHaveTextContent('Login details sent to lucy@example.com.')
     await user.click(within(done).getByRole('button', { name: 'Done' }))
     // The row now shows the new address, closed.
     expect(screen.getByText('lucy@example.com')).toBeInTheDocument()
@@ -171,7 +171,7 @@ describe('email row on someone else’s account', () => {
     await user.click(screen.getByRole('checkbox', { name: /Send login details/ }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    const dialog = screen.getByRole('dialog', { name: 'Change email address' })
+    const dialog = screen.getByRole('dialog', { name: 'Change email address?' })
     expect(dialog).not.toHaveTextContent('temporary password')
     await user.click(within(dialog).getByRole('button', { name: 'Change email' }))
 
@@ -253,7 +253,7 @@ describe('Regenerate password row', () => {
     await user.click(header)
     expect(header).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByRole('dialog', { name: 'Regenerate password' })).not.toBeInTheDocument()
-    expect(screen.getByText(/issues Lucy a new temporary password and emails it/)).toBeInTheDocument()
+    expect(screen.getByText(/Lucy gets a new temporary password by email/)).toBeInTheDocument()
     expect(screen.getByText('placeholder@example.com', { selector: 'strong' })).toBeInTheDocument()
     // Nothing happens until the admin confirms.
     expect(regenerateStaffPassword).not.toHaveBeenCalled()
@@ -268,7 +268,7 @@ describe('Regenerate password row', () => {
 
     await screen.findByText('placeholder@example.com')
     await user.click(screen.getByRole('button', { name: 'Regenerate password' }))
-    const actions = screen.getByRole('button', { name: 'Regenerate and email' }).parentElement
+    const actions = screen.getByRole('button', { name: 'Send password' }).parentElement
     expect(actions.className).not.toContain('justify-end')
   })
 
@@ -280,7 +280,7 @@ describe('Regenerate password row', () => {
 
     await screen.findByText('placeholder@example.com')
     await user.click(screen.getByRole('button', { name: 'Regenerate password' }))
-    await user.click(screen.getByRole('button', { name: 'Regenerate and email' }))
+    await user.click(screen.getByRole('button', { name: 'Send password' }))
 
     expect(regenerateStaffPassword).toHaveBeenCalledWith('p2')
     expect(await screen.findByText('New password sent')).toBeInTheDocument()

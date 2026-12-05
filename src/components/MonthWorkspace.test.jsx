@@ -457,7 +457,7 @@ describe('MonthWorkspace', () => {
       renderWorkspace()
       const card = await selectDay(user)
       expect(card.getByText('Room for your category (OT Intern)')).toBeInTheDocument()
-      expect(card.getByRole('button', { name: 'Request leave from this day' })).toBeInTheDocument()
+      expect(card.getByRole('button', { name: 'Request leave' })).toBeInTheDocument()
     })
 
     it('an admin reads the same pool-accurate lines, never "N slots available across all categories"', async () => {
@@ -509,12 +509,12 @@ describe('MonthWorkspace', () => {
       expect(screen.getAllByText('Some Holiday')).toHaveLength(2)
     })
 
-    it('with room: an outlined "Request leave from this day" opens the form on that day', async () => {
+    it('with room: an outlined "Request leave" opens the form on that day', async () => {
       mockAuth = { user: { id: 'doctor-1' }, isAdmin: false, canSubmitLeave: true, profile: { category: 'OT_Intern' } }
       const user = userEvent.setup()
       renderWorkspace()
       const card = await selectDay(user)
-      const button = card.getByRole('button', { name: 'Request leave from this day' })
+      const button = card.getByRole('button', { name: 'Request leave' })
       expect(button).toHaveClass('btn-secondary')
       await user.click(button)
       expect(screen.getByText('LeaveRequestFormStub: 2026-08-12 to 2026-08-12')).toBeInTheDocument()
@@ -541,7 +541,7 @@ describe('MonthWorkspace', () => {
       renderWorkspace()
       const card = await selectDay(user)
       expect(card.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-      expect(card.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+      expect(card.queryByRole('button', { name: 'Decline…' })).not.toBeInTheDocument()
     })
 
     it('opens on highlightDate on mount (a deep link from the Requests queue) and reports it consumed', () => {
@@ -624,7 +624,7 @@ describe('MonthWorkspace', () => {
         const sheet = screen.getByRole('dialog', { name: 'Thursday, 13 Aug 2026' })
         expect(within(sheet).getByText('Free · room for MO')).toBeInTheDocument()
         expect(within(sheet).getByText('No one is on annual leave this day.')).toBeInTheDocument()
-        expect(within(sheet).getByRole('button', { name: 'Request leave from this day' })).toBeInTheDocument()
+        expect(within(sheet).getByRole('button', { name: 'Request leave' })).toBeInTheDocument()
       })
     })
   })
@@ -707,8 +707,8 @@ describe('MonthWorkspace', () => {
       renderWorkspace({ onDataChanged })
       const card = await selectDay(user)
 
-      await user.click(await card.findByRole('button', { name: 'Reject' }))
-      await user.click(card.getByRole('button', { name: 'Confirm reject' }))
+      await user.click(await card.findByRole('button', { name: 'Decline…' }))
+      await user.click(card.getByRole('button', { name: 'Decline' }))
 
       expect(onDataChanged).toHaveBeenCalled()
       expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'leave_rejected' }))

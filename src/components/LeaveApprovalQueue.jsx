@@ -161,7 +161,7 @@ function LeaveRequestDetailPanel({
         {/* Ways out to the wider picture, left-aligned under the request:
             the request on its planner (opens on its first day) and the
             doctor's year — the same page and icon as My Year. Above the
-            decline box, so that box stays next to Confirm decline. */}
+            decline box, so that box stays next to Decline. */}
         <div className="flex flex-col items-start gap-3 border-t border-slate-line pt-4">
           <button
             type="button"
@@ -426,7 +426,7 @@ export default function LeaveApprovalQueue({ onBack, backLabel = 'Planners' }) {
   const expandedConfirming = Boolean(expandedRequest) && confirmingApproveId === expandedRequest.id
   const expandedApproveLabel = expandedOverbooked
     ? (expandedConfirming ? 'Confirm overbooked approval' : 'Approve as overbooked')
-    : expandedNeedsConfirm ? (expandedConfirming ? 'Confirm approval' : 'Approve anyway') : 'Approve request'
+    : expandedNeedsConfirm ? (expandedConfirming ? 'Confirm approval' : 'Approve anyway') : 'Approve'
   const expandedIsActioning = Boolean(expandedRequest) && actioningId === expandedRequest.id
   const expandedRejecting = Boolean(expandedRequest) && rejectingId === expandedRequest.id
 

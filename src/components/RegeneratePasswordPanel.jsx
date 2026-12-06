@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import GeneratedPasswordNotice from './GeneratedPasswordNotice'
+import DetailInfoButton from './DetailInfoButton'
 import { regenerateStaffPassword } from '../lib/staffCredentials'
 import { TEMP_PASSWORD_VALIDITY_DAYS } from '../lib/tempPassword'
 
@@ -15,10 +16,9 @@ import { TEMP_PASSWORD_VALIDITY_DAYS } from '../lib/tempPassword'
 // (RegeneratePasswordModal), while someone else's Account page opens it
 // inline under its own section header, like every other section on that
 // page. `onCancel` is omitted where there is nothing to cancel back to (an
-// inline section is closed by its own header), and `actionsAlign` follows
-// the same split — an inline section leads with its button on the left, as
-// every other section on the Account page does, while a modal keeps the
-// right-aligned pair its Cancel/confirm shape calls for.
+// inline section is closed by its own header). Both homes get the standard
+// button row: the action on the left, Cancel on the right, equal widths; a
+// lone button spans the row.
 //
 // There is no link here, so this can be run again as many times as needed.
 // The password it issues is temporary, though: it stops working after
@@ -30,7 +30,7 @@ import { TEMP_PASSWORD_VALIDITY_DAYS } from '../lib/tempPassword'
 // Confirmed before it runs because it is destructive to a credential the
 // person may currently be using: the moment it succeeds, their existing
 // password stops working.
-export default function RegeneratePasswordPanel({ person, email, onCancel, onDone, actionsAlign = 'start' }) {
+export default function RegeneratePasswordPanel({ person, email, onCancel, onDone }) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
@@ -38,7 +38,7 @@ export default function RegeneratePasswordPanel({ person, email, onCancel, onDon
   const firstName = person.name || person.surname || 'this person'
   const fullName = `${person.name ? `${person.name} ` : ''}${person.surname || ''}`.trim() || 'This person'
   const days = TEMP_PASSWORD_VALIDITY_DAYS
-  const actionsRow = `mt-4 flex items-center gap-3 ${actionsAlign === 'end' ? 'justify-end' : ''}`
+  const actionsRow = 'mt-4 flex items-center gap-2'
 
   async function handleConfirm() {
     setError('')
@@ -76,7 +76,7 @@ export default function RegeneratePasswordPanel({ person, email, onCancel, onDon
           </>
         )}
         <div className={actionsRow}>
-          <button type="button" className="btn-primary" onClick={onDone}>Done</button>
+          <button type="button" className="btn-primary btn-sheet" onClick={onDone}>Done</button>
         </div>
       </div>
     )
@@ -84,30 +84,31 @@ export default function RegeneratePasswordPanel({ person, email, onCancel, onDon
 
   return (
     <div>
-      <p className="text-sm text-ink">
-        This issues {firstName} a new temporary password and emails it
-        {email ? <> to <strong className="font-semibold break-words">{email}</strong></> : ' to them'}.
-        {' '}Their current password stops working immediately.
-      </p>
-      <p className="mt-3 text-xs text-ink-muted">
-        The temporary password is valid for {days} days. They&apos;ll be asked to set their own
-        password the first time they sign in. Safe to repeat if the email doesn&apos;t arrive. It
-        doesn&apos;t affect their approval or active status.
-      </p>
+      <div className="flex items-start gap-1.5">
+        <p className="min-w-0 flex-1 text-sm text-ink">
+          {firstName} gets a new temporary password by email
+          {email ? <> at <strong className="font-semibold break-words">{email}</strong></> : ''}.
+          {' '}The current one stops working now.
+        </p>
+        <DetailInfoButton
+          label="About temporary passwords"
+          text={`The temporary password is valid for ${days} days. They'll be asked to set their own password the first time they sign in. Safe to repeat if the email doesn't arrive. It doesn't affect their approval or active status.`}
+        />
+      </div>
 
       {error && (
         <div className="mt-3 rounded bg-flagRed-bg px-3 py-2 text-sm text-flagRed">{error}</div>
       )}
 
       <div className={actionsRow}>
+        <button type="button" className="btn-primary btn-sheet" onClick={handleConfirm} disabled={submitting}>
+          {submitting ? 'Sending…' : 'Send password'}
+        </button>
         {onCancel && (
-          <button type="button" className="btn-secondary" onClick={onCancel} disabled={submitting}>
+          <button type="button" className="btn-secondary btn-sheet" onClick={onCancel} disabled={submitting}>
             Cancel
           </button>
         )}
-        <button type="button" className="btn-primary" onClick={handleConfirm} disabled={submitting}>
-          {submitting ? 'Generating…' : 'Regenerate and email'}
-        </button>
       </div>
     </div>
   )

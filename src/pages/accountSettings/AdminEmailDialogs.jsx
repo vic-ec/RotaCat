@@ -8,14 +8,14 @@ export default function AdminEmailDialogs({ adminEmailDialog, setAdminEmailDialo
     <>
     {adminEmailDialog?.stage === 'confirm' && (
       <Modal
-        title="Change email address"
+        title="Change email address?"
         onClose={adminEmailSaving ? () => {} : () => setAdminEmailDialog(null)}
         footer={
           <>
-            <button type="button" className="btn-primary" onClick={confirmAdminEmailChange} disabled={adminEmailSaving}>
+            <button type="button" className="btn-primary btn-sheet" onClick={confirmAdminEmailChange} disabled={adminEmailSaving}>
               {adminEmailSaving ? 'Changing…' : 'Change email'}
             </button>
-            <button type="button" className="btn-secondary" onClick={() => setAdminEmailDialog(null)} disabled={adminEmailSaving}>
+            <button type="button" className="btn-secondary btn-sheet" onClick={() => setAdminEmailDialog(null)} disabled={adminEmailSaving}>
               Cancel
             </button>
           </>
@@ -42,7 +42,7 @@ export default function AdminEmailDialogs({ adminEmailDialog, setAdminEmailDialo
         <Modal
           title="Email changed"
           onClose={close}
-          footer={<button type="button" className="btn-primary" onClick={close}>Done</button>}
+          footer={<button type="button" className="btn-primary btn-sheet" onClick={close}>Done</button>}
         >
           {!result.credentialsIssued ? (
             <p className="text-sm text-ink">
@@ -50,7 +50,7 @@ export default function AdminEmailDialogs({ adminEmailDialog, setAdminEmailDialo
             </p>
           ) : result.emailSent ? (
             <p className="text-sm text-ink">
-              Email changed. Login details sent to <span className="break-words">{email}</span>.
+              Login details sent to <span className="break-words">{email}</span>.
             </p>
           ) : (
             <>

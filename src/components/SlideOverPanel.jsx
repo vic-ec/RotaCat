@@ -59,7 +59,7 @@ export default function SlideOverPanel({ fallbackPath = '/', children, footer })
         {footer !== null && (
           <div className="flex-shrink-0 border-t border-slate-line px-5 py-3 md:px-6">
             {footer ? footer(close) : (
-              <button type="button" onClick={close} className="btn-secondary">
+              <button type="button" onClick={close} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-[36px]">
                 Cancel
               </button>
             )}

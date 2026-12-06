@@ -9,8 +9,8 @@ import Modal from './Modal'
 // softer wording.
 function confirmMessage(firstName, nextActive) {
   return nextActive
-    ? `Setting ${firstName}'s status to active will include them in future rosters, leave scheduling, and weekend assignments again from this point on. This won't change anything retroactively — their past shifts and leave stay exactly as recorded. Continue?`
-    : `Setting ${firstName}'s status to inactive will exclude them from all future rostering, leave scheduling, and weekend assignments from this point on. Their current shifts and leave will not be affected — they will not be included in new rosters, will not be able to schedule leave, and cannot be assigned to future weekends. Do you want to continue?`
+    ? `Setting ${firstName}'s status to active will include them in future rosters, leave scheduling, and weekend assignments again from this point on. This won't change anything retroactively — their past shifts and leave stay exactly as recorded.`
+    : `Setting ${firstName}'s status to inactive will exclude them from all future rostering, leave scheduling, and weekend assignments from this point on. Their current shifts and leave will not be affected — they will not be included in new rosters, will not be able to schedule leave, and cannot be assigned to future weekends.`
 }
 
 // Confirmation gate in front of the two legitimate admin-driven is_active
@@ -29,10 +29,10 @@ export default function StatusChangeConfirmModal({ firstName, nextActive, saving
       maxWidthClassName="md:max-w-[440px]"
       footer={
         <>
-          <button type="button" onClick={onConfirm} disabled={saving} className="btn-primary text-sm">
-            {saving ? 'Saving…' : 'Continue'}
+          <button type="button" onClick={onConfirm} disabled={saving} className="btn-primary btn-sheet">
+            {saving ? 'Saving…' : nextActive ? 'Set active' : 'Set inactive'}
           </button>
-          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary text-sm">
+          <button type="button" onClick={onClose} disabled={saving} className="btn-secondary btn-sheet">
             Cancel
           </button>
         </>

@@ -55,13 +55,15 @@ export default function ChangePasswordSection({ pwForm, setPwForm, pwCapsLock, c
           />
           <CapsLockNotice show={pwCapsLock.capsOn} />
         </div>
-        <div className="flex items-center gap-3">
-          <button type="submit" disabled={pwSaving || !pwDirty} className="btn-primary">
-            {pwSaving ? 'Updating…' : pwJustSaved ? 'Saved.' : 'Update'}
-          </button>
-          <button type="button" onClick={resetPasswordForm} disabled={pwSaving || !pwDirty} className="btn-secondary">
-            Cancel
-          </button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex w-full items-center gap-2 md:max-w-sm">
+            <button type="submit" disabled={pwSaving || !pwDirty} className="btn-primary btn-sheet">
+              {pwSaving ? 'Updating…' : pwJustSaved ? 'Saved.' : 'Update'}
+            </button>
+            <button type="button" onClick={resetPasswordForm} disabled={pwSaving || !pwDirty} className="btn-secondary btn-sheet">
+              Cancel
+            </button>
+          </div>
           {pwMsg && (
             <span className="text-xs font-medium text-flagRed">{pwMsg.text}</span>
           )}

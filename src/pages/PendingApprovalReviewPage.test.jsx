@@ -119,7 +119,7 @@ describe('PendingApprovalReviewPage', () => {
       renderPage()
       expect(await screen.findByTestId('locum-match')).toHaveTextContent('matches Jordan Reyes')
       expect(screen.getByTestId('locum-match')).toHaveTextContent('3 shifts')
-      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await user.click(screen.getByRole('button', { name: 'Approve' }))
       await waitFor(() => expect(linkLocumContact).toHaveBeenCalledWith({ contactId: 'c-1', profileId: 'reg-1' }))
     })
 
@@ -127,7 +127,7 @@ describe('PendingApprovalReviewPage', () => {
       const user = userEvent.setup()
       renderPage()
       await user.click(await screen.findByRole('checkbox', { name: /Same person/ }))
-      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await user.click(screen.getByRole('button', { name: 'Approve' }))
       await waitFor(() => expect(updateCalls.some(c => c.table === 'profiles' && c.patch.is_approved === true)).toBe(true))
       expect(linkLocumContact).not.toHaveBeenCalled()
     })
@@ -135,7 +135,7 @@ describe('PendingApprovalReviewPage', () => {
     it('a different mobile number is no match', async () => {
       fetchOpenLocumContacts.mockResolvedValue([{ ...CONTACT, phone: '0839998888' }])
       renderPage()
-      await screen.findByRole('button', { name: 'Approve account' })
+      await screen.findByRole('button', { name: 'Approve' })
       expect(screen.queryByTestId('locum-match')).not.toBeInTheDocument()
     })
   })
@@ -157,7 +157,7 @@ describe('PendingApprovalReviewPage', () => {
       // The role/category form is replaced: those come from the existing account.
       expect(screen.getByTestId('merge-access-note')).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await user.click(screen.getByRole('button', { name: 'Approve' }))
       await waitFor(() => expect(merges()).toEqual([{ name: 'merge_staff_account', args: { p_from: 'old-1', p_into: 'reg-1' } }]))
       // The merge approves; the ordinary approval write must not also run.
       expect(updateCalls.some(c => c.patch.is_approved === true)).toBe(false)
@@ -178,7 +178,7 @@ describe('PendingApprovalReviewPage', () => {
       const user = userEvent.setup()
       renderPage()
       await user.click(await screen.findByRole('radio', { name: /A different person/ }))
-      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await user.click(screen.getByRole('button', { name: 'Approve' }))
       await waitFor(() => expect(updateCalls.some(c => c.table === 'profiles' && c.patch.is_approved === true)).toBe(true))
       expect(merges()).toEqual([])
     })
@@ -190,7 +190,7 @@ describe('PendingApprovalReviewPage', () => {
       const user = userEvent.setup()
       renderPage()
       await screen.findByTestId('account-merge')
-      await user.click(screen.getByRole('button', { name: 'Approve account' }))
+      await user.click(screen.getByRole('button', { name: 'Approve' }))
       await waitFor(() => expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('nothing was changed')))
       expect(updateCalls).toEqual([])
       alertSpy.mockRestore()
@@ -198,7 +198,7 @@ describe('PendingApprovalReviewPage', () => {
 
     it('no matching account shows nothing', async () => {
       renderPage()
-      await screen.findByRole('button', { name: 'Approve account' })
+      await screen.findByRole('button', { name: 'Approve' })
       expect(screen.queryByTestId('account-merge')).not.toBeInTheDocument()
     })
   })
@@ -206,7 +206,7 @@ describe('PendingApprovalReviewPage', () => {
   it('a doctor registration is never matched to a roster locum, even on the same mobile', async () => {
     fetchOpenLocumContacts.mockResolvedValue([{ id: 'c-1', name: 'Jordan', surname: 'Reyes', phone: '0821234567' }])
     renderPage()
-    await screen.findByRole('button', { name: 'Approve account' })
+    await screen.findByRole('button', { name: 'Approve' })
     expect(screen.queryByTestId('locum-match')).not.toBeInTheDocument()
   })
 
@@ -244,7 +244,7 @@ describe('PendingApprovalReviewPage', () => {
   it('disables Approve with a stated reason until role and category are both set', async () => {
     renderPage()
 
-    const approveBtn = await screen.findByRole('button', { name: 'Approve account' })
+    const approveBtn = await screen.findByRole('button', { name: 'Approve' })
     expect(approveBtn).toBeDisabled()
     expect(screen.getByText('Select a role and clinical category to approve.')).toBeInTheDocument()
   })
@@ -256,7 +256,7 @@ describe('PendingApprovalReviewPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Clinical category' }))
     await user.click(await screen.findByRole('option', { name: 'Medical Officer' }))
 
-    const approveBtn = screen.getByRole('button', { name: 'Approve account' })
+    const approveBtn = screen.getByRole('button', { name: 'Approve' })
     expect(approveBtn).toBeEnabled()
     await user.click(approveBtn)
 
@@ -295,7 +295,7 @@ describe('PendingApprovalReviewPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Clinical category' }))
     await user.click(await screen.findByRole('option', { name: 'Registrar' }))
-    await user.click(screen.getByRole('button', { name: 'Approve account' }))
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(updateCalls.some(c => c.patch?.is_approved === true)).toBe(true))
     const approvalCall = updateCalls.find(c => c.patch?.is_approved === true)
@@ -311,7 +311,7 @@ describe('PendingApprovalReviewPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Clinical category' }))
     await user.click(await screen.findByRole('option', { name: 'Registrar' }))
     await user.type(screen.getByLabelText('Active from'), '2099-01-15')
-    await user.click(screen.getByRole('button', { name: 'Approve account' }))
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(updateCalls.some(c => c.patch?.is_approved === true)).toBe(true))
     const approvalCall = updateCalls.find(c => c.patch?.is_approved === true)
@@ -327,7 +327,7 @@ describe('PendingApprovalReviewPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Clinical category' }))
     await user.click(await screen.findByRole('option', { name: 'Registrar' }))
     await user.type(screen.getByLabelText('Active until'), '2099-06-30')
-    await user.click(screen.getByRole('button', { name: 'Approve account' }))
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(updateCalls.some(c => c.patch?.is_approved === true)).toBe(true))
     const approvalCall = updateCalls.find(c => c.patch?.is_approved === true)
@@ -344,13 +344,13 @@ describe('PendingApprovalReviewPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Medical Officer' }))
     await user.click(screen.getByRole('checkbox', { name: 'Grant admin permissions' }))
 
-    await user.click(screen.getByRole('button', { name: 'Approve account' }))
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
 
     // Routine approval doesn't fire yet — the confirmation step must appear first.
     expect(updateCalls.some(c => c.patch?.is_approved === true)).toBe(false)
     expect(await screen.findByText(/Jordan Reyes.*administrator access/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Confirm approval' }))
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() => expect(updateCalls.some(c => c.patch?.is_admin === true)).toBe(true))
   })
 
@@ -382,7 +382,7 @@ describe('PendingApprovalReviewPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Reject…' }))
     await user.type(screen.getByLabelText(/Reason/), 'Could not verify registrar credentials')
-    await user.click(screen.getByRole('button', { name: 'Confirm reject' }))
+    await user.click(screen.getByRole('button', { name: 'Reject' }))
 
     await waitFor(() => expect(updateCalls.some(c => c.patch?.is_rejected === true)).toBe(true))
     expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({

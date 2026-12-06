@@ -98,7 +98,7 @@ describe('AccountSettingsPage — your own account', () => {
     expect(screen.getByRole('button', { name: /Appearance/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Notifications/ })).toBeInTheDocument()
     expect(screen.getByText('Danger Zone')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Delete Account/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Delete account/ })).toBeInTheDocument()
   })
 
   it('saves a changed mobile number to your profile', async () => {

@@ -100,8 +100,8 @@ export default function DayDetails({
   )
 
   const actionButton = canSubmitLeave && (
-    <button type="button" onClick={() => onRequestLeave(date)} className="btn-secondary w-full text-sm">
-      {hasRoomForMe ? 'Request leave from this day' : 'Submit for admin approval'}
+    <button type="button" onClick={() => onRequestLeave(date)} className="btn-secondary min-h-[44px] w-full text-sm md:min-h-[36px]">
+      {hasRoomForMe ? 'Request leave' : 'Submit for admin approval'}
     </button>
   )
   const overbookedNote = 'No slot is free for your category. You can still submit for an emergency; an admin must approve it as overbooked leave.'
@@ -343,31 +343,34 @@ function PendingReviews({ requests, onDataChanged }) {
                   value={rejectNotes}
                   onChange={e => setRejectNotes(e.target.value)}
                   placeholder="Reason (optional, visible to the doctor)…"
+                  aria-label="Reason for declining"
                   rows={2}
                   className="input-field w-full"
                 />
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() => handleReject(request)}
                     disabled={isActioning}
-                    className="rounded border border-flagRed px-3 py-1 text-xs font-medium text-flagRed transition-colors hover:bg-flagRed-bg active:bg-flagRed-bg disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-danger btn-sheet"
                   >
-                    {isActioning ? 'Rejecting…' : 'Confirm reject'}
+                    {isActioning ? 'Declining…' : 'Decline'}
                   </button>
-                  <button onClick={() => { setRejectingId(null); setRejectNotes('') }} className="btn-secondary">Cancel</button>
+                  <button type="button" onClick={() => { setRejectingId(null); setRejectNotes('') }} className="btn-secondary btn-sheet">Back</button>
                 </div>
               </div>
             ) : (
               <div className="mt-2 flex gap-2">
                 <button
+                  type="button"
                   onClick={() => warned && !confirming ? setConfirmingApproveId(request.id) : handleApprove(request)}
                   disabled={isActioning || warningsById[request.id] === undefined}
-                  className="btn-success"
+                  className="btn-success btn-sheet whitespace-normal py-1.5 text-center leading-tight"
                 >
                   {approveLabel}
                 </button>
-                <button onClick={() => setRejectingId(request.id)} disabled={isActioning} className="btn-danger-outline">
-                  Reject
+                <button type="button" onClick={() => setRejectingId(request.id)} disabled={isActioning} className="btn-danger-outline btn-sheet">
+                  Decline…
                 </button>
               </div>
             )}

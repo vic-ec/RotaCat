@@ -29,7 +29,7 @@ export default function AdminDeleteAccountSection({
                     </p>
                   )}
                   <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={undoAdminDelete} disabled={adminDeleting} className="btn-primary">
+                    <button type="button" onClick={undoAdminDelete} disabled={adminDeleting} className="btn-primary min-h-[44px] w-full text-sm md:min-h-[36px] md:w-auto">
                       Undo
                     </button>
                   </div>
@@ -59,25 +59,27 @@ export default function AdminDeleteAccountSection({
                     className="input-field mt-1"
                   />
                   {adminDeleteError && <p className="mt-2 text-sm text-danger" role="alert">{adminDeleteError}</p>}
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={startAdminDeleteCountdown}
-                      disabled={!adminDeleteSurnameMatches}
-                      className="btn-danger"
-                      title={adminDeleteSurnameMatches ? undefined : 'Type the surname exactly to enable'}
-                    >
-                      Delete account
-                    </button>
-                    <button type="button" onClick={resetAdminDelete} className="btn-secondary">
-                      Cancel
-                    </button>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div className="flex w-full items-center gap-2 md:max-w-sm">
+                      <button
+                        type="button"
+                        onClick={startAdminDeleteCountdown}
+                        disabled={!adminDeleteSurnameMatches}
+                        className="btn-danger btn-sheet"
+                        title={adminDeleteSurnameMatches ? undefined : 'Type the surname exactly to enable'}
+                      >
+                        Delete account
+                      </button>
+                      <button type="button" onClick={resetAdminDelete} className="btn-secondary btn-sheet">
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
             </div>
           ) : (
-            <button type="button" onClick={() => setAdminDeleteConfirming(true)} className="btn-danger">
+            <button type="button" onClick={() => setAdminDeleteConfirming(true)} className="btn-danger min-h-[44px] w-full text-sm md:min-h-[36px] md:w-auto">
               Delete account
             </button>
           )}

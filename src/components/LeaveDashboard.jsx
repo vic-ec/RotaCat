@@ -72,7 +72,7 @@ export default function LeaveDashboard() {
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-ink">Annual leave · {year}</h2>
-          <button type="button" onClick={() => setShowForm(true)} className="btn-primary text-sm">
+          <button type="button" onClick={() => setShowForm(true)} className="btn-primary btn-page">
             <Plus className="h-4 w-4" aria-hidden="true" />
             Request leave
           </button>

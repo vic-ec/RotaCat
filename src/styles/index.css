@@ -721,6 +721,28 @@
   .btn-sheet {
     @apply min-h-[44px] min-w-0 flex-1 basis-0 whitespace-nowrap text-sm md:min-h-[36px];
   }
+  /* A page's own action button (Add holiday, Request leave): 44px on a
+     phone, 36px on a desktop. Toolbar buttons keep the toolbar's height. */
+  .btn-page {
+    @apply min-h-[44px] whitespace-nowrap text-sm md:min-h-[36px];
+  }
+  /* A small control (a toolbar arrow, a hint icon) keeps its drawn size but
+     answers to a 44px-tall touch. Height only: neighbours in a row sit too
+     close for the width to grow without the areas overlapping. */
+  .tap-44 {
+    position: relative;
+  }
+  @media (pointer: coarse) {
+    .tap-44::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+  }
   /* The auth pages' ground: the page colour with the brushed sheen laid
      over it (both tokens; the dark theme sets the sheen to none). */
   .auth-page {

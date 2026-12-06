@@ -3,8 +3,8 @@
 //
 // Finding out: the browser's offline copy (the service worker) looks for
 // a new build when the app is opened, when it comes back to the front,
-// every half hour while it stays open, and when someone presses "Check
-// for updates" on the Account page. /version.json, published by every
+// every half hour while it stays open, and when the Account page is
+// opened. /version.json, published by every
 // build, says which version is the latest.
 //
 // Switching: a new build is downloaded in the background and then waits.

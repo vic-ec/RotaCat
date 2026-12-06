@@ -532,6 +532,9 @@ export default function RosterGridPage() {
           leaveByProfile={leaveByProfile}
           locums={locumProfiles}
           contacts={locumContacts}
+          // Back, before anything is saved: return to the shift menu this
+          // was opened from, where there was one.
+          onBack={activeVacancy.fromMenu ? () => { setMenu(activeVacancy.fromMenu); setActiveVacancy(null) } : null}
           onDone={info => {
             setActiveVacancy(null)
             if (info?.summary) {

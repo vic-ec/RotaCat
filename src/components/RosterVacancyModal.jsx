@@ -44,7 +44,7 @@ const COVER_OPTIONS = [
 // writes all happen in resolveVacancy, so a half-finished state — leave on
 // record but the doctor still rostered, or the reverse — isn't something an
 // admin can leave behind by closing the dialog between steps.
-export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profiles, displayNames, rosterMonthId, leaveByProfile = {}, locums = [], contacts = [], batchId = null, onResolved, onClose }) {
+export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profiles, displayNames, rosterMonthId, leaveByProfile = {}, locums = [], contacts = [], batchId = null, onBack = null, onResolved, onClose }) {
   const { user } = useAuth()
   const [reason, setReason] = useState(vacancy.suggestedReason || '')
   const [otherLeaveType, setOtherLeaveType] = useState('family_responsibility')
@@ -260,7 +260,7 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
 
         </div>
         <div className="pb-[max(env(safe-area-inset-bottom),8px)] sm:pb-0">
-          <SheetFooter actionLabel={saving ? 'Saving…' : 'Save'} actionType="submit" actionDisabled={saving || !canSave} backLabel="Cancel" onBack={onClose} backDisabled={saving} />
+          <SheetFooter actionLabel={saving ? 'Saving…' : 'Save'} actionType="submit" actionDisabled={saving || !canSave} backLabel={onBack ? 'Back' : 'Cancel'} onBack={onBack || onClose} backDisabled={saving} />
         </div>
       </form>
     </div>

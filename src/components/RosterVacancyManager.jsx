@@ -6,7 +6,7 @@ import RosterVacancyModal from './RosterVacancyModal'
 // (stack empties -> onDone) or, if a "swap" creates a same-day conflict for
 // the swapped-in doctor's own shift, pushes that shift as the next vacancy
 // to resolve — re-entrant until the whole chain is cleared.
-export default function RosterVacancyManager({ vacancy, entries, shiftTypes, profiles, displayNames, rosterMonthId, leaveByProfile, locums, contacts, onDone }) {
+export default function RosterVacancyManager({ vacancy, entries, shiftTypes, profiles, displayNames, rosterMonthId, leaveByProfile, locums, contacts, onDone, onBack = null }) {
   // One undo batch for the whole chain: a replacement that vacates the
   // replacement's own shift is one action and undoes as one.
   const [batchId] = useState(() => crypto.randomUUID())
@@ -49,6 +49,8 @@ export default function RosterVacancyManager({ vacancy, entries, shiftTypes, pro
       batchId={batchId}
       onResolved={handleResolved}
       onClose={() => onDone({ leaveChanged, batchId, summary })}
+      // Back only on the first step, while nothing has been saved yet.
+      onBack={onBack && current === vacancy && !summary && !leaveChanged ? onBack : null}
     />
   )
 }

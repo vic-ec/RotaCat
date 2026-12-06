@@ -37,7 +37,8 @@ export default function SwapPicker({ entry, shiftCode, entries, shiftCodeOf, nam
       <p className="text-xs font-semibold text-ink-muted">Day</p>
       <DayStrip days={days} value={date} scrollTo={entry.date} onChange={d => { setDate(d); setChosenId('') }} />
       <p className="pt-1 text-xs font-semibold text-ink-muted">Swap with, on {shortDate(date)}</p>
-      <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-slate-line" role="radiogroup" aria-label="Shift to swap with">
+      {/* Lines only, edge to edge, like the assign and replace lists. */}
+      <div className="-mx-3 max-h-[40vh] overflow-y-auto border-y border-slate-line" role="radiogroup" aria-label="Shift to swap with">
         {options.length === 0 && <p className="p-3 text-sm text-ink-muted">No other doctors on {shortDate(date)}.</p>}
         {options.map(({ e, code, problem }) => (
           <label

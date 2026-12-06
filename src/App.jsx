@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/AppLayout'
 import PageLoading from './components/PageLoading'
+import { appUpdater } from './lib/appUpdate'
 
 import LoginPage from './pages/LoginPage'
 
@@ -62,6 +63,16 @@ function PendingRoute() {
 function AppRoutes() {
   const location = useLocation()
   const backgroundLocation = location.state?.backgroundLocation
+
+  // A move to another page is a safe moment to switch to a new version
+  // that has been downloaded in the background (lib/appUpdate). Not on the
+  // first render, and not for a change of tab or filter in the address.
+  const lastPath = useRef(location.pathname)
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return
+    lastPath.current = location.pathname
+    appUpdater().noteNavigation()
+  }, [location.pathname])
 
   return (
     <>

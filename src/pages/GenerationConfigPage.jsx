@@ -10,7 +10,6 @@ import {
 } from '../lib/rosterGeneration'
 import { buildGenerationReport, saveGenerationReport } from '../lib/generationReport'
 import { CATEGORY_LABELS } from '../lib/categoryLabels'
-import { useSwatch } from '../lib/useSwatch'
 import ChevronLeftIcon from '../components/icons/ChevronLeftIcon'
 
 const MONTH_NAMES = [
@@ -31,7 +30,6 @@ const SCHEDULABLE_CATEGORIES = [
 
 export default function GenerationConfigPage() {
   const navigate = useNavigate()
-  const swatch = useSwatch()
   const { profile } = useAuth()
 
   const now = new Date()
@@ -483,11 +481,6 @@ export default function GenerationConfigPage() {
                             </svg>
                           )}
                         </span>
-                        {/* Colour dot */}
-                        <span
-                          className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-                          style={swatch.fill(doc.color_code || '#4A90D9')}
-                        />
                         <span className={`text-sm ${isExcluded ? 'line-through text-ink-muted' : 'text-ink'}`}>
                           {doc.surname}{doc.name ? `, ${doc.name}` : ''}
                         </span>

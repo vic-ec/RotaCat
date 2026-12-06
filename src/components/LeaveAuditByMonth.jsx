@@ -191,6 +191,17 @@ function MonthBreakdown({ row, month, year, rosterTo, pinned = true, onClose = n
 // keyboard focus on desktop, pinned by a click; a bottom sheet on a phone.
 // The cells never navigate — the name and the arrow at the end of the row
 // are what open a doctor's year.
+// Twelve solid 1px lines, one at the end of each month. Solid on purpose:
+// a repeating gradient with transparent gaps is painted black by an iPhone
+// full-page capture, which drops a gradient stop's transparency.
+const MONTH_LINE = 'linear-gradient(rgb(var(--color-slate-line)), rgb(var(--color-slate-line)))'
+const MONTH_LINES_STYLE = {
+  backgroundImage: Array.from({ length: 12 }, () => MONTH_LINE).join(', '),
+  backgroundSize: '1px 100%',
+  backgroundRepeat: 'no-repeat',
+  backgroundPosition: Array.from({ length: 12 }, (_, m) => `${(m + 1) * TIMELINE_MONTH_PX - 2}px 0`).join(', '),
+}
+
 export default function LeaveAuditByMonth({
   sections, collapsedSections, onToggleSection, displayNames, columnLabelOf, year, monthIds = {}, tableRef, tableFill,
   // What a leave in a month's breakdown opens: onOpenRequest(request, rect)
@@ -311,7 +322,7 @@ export default function LeaveAuditByMonth({
                           colSpan={12}
                           className={`border-b border-b-slate-hairline p-0 align-middle ${selectedId === row.profileId ? 'bg-accent-tint/50' : ''}`}
                           // Month lines painted once, not a border per cell.
-                          style={{ backgroundImage: `repeating-linear-gradient(90deg, transparent 0, transparent ${TIMELINE_MONTH_PX - 1}px, rgb(var(--color-slate-line)) ${TIMELINE_MONTH_PX - 1}px, rgb(var(--color-slate-line)) ${TIMELINE_MONTH_PX}px)`, backgroundPosition: '-1px 0' }}
+                          style={MONTH_LINES_STYLE}
                         >
                           <YearStrip
                             requests={requestsByProfile.get(row.profileId)}

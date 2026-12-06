@@ -193,8 +193,8 @@ export default function ProfileHeaderCard({
               )}
             </div>
 
-            <div className="flex items-center gap-3">
-              <button type="submit" disabled={savingProfile || !profileDirty} className="btn-primary">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <button type="submit" disabled={savingProfile || !profileDirty} className="btn-primary min-h-[44px] w-full text-sm md:min-h-[36px] md:w-auto">
                 {savingProfile ? 'Saving…' : profileJustSaved ? 'Saved.' : 'Update'}
               </button>
               {profileMsg && (

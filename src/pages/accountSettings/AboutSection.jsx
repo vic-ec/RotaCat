@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { CircleCheck, ExternalLink, RefreshCcwDot } from 'lucide-react'
+import { CircleCheck, ExternalLink, GlobeX, RefreshCcwDot } from 'lucide-react'
 import { APP_VERSION } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
 import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
@@ -10,8 +10,8 @@ const title = 'font-medium text-ink'
 // "About RotaCat": which version this device is running and whether a
 // newer one is out, in one row: the version, then a tick when it is the
 // latest, or the update icon when a newer one is out — pressing that
-// switches to it ("Update now" is its hint). No icon while the check is
-// still running or could not get through (offline).
+// switches to it. A crossed globe while the check is still running or
+// could not get through. Each icon says what it means on hover.
 //
 // The check runs by itself when the page opens (and on the updater's own
 // schedule, lib/appUpdate.js).
@@ -48,8 +48,12 @@ export default function AboutSection() {
         <RefreshCcwDot className="h-5 w-5" aria-hidden="true" />
       </button>
     )
-  } else if (!checking && checkedAt && latest) {
-    status = <CircleCheck className="h-5 w-5 text-accent" role="img" aria-label="Up to date" />
+  } else if (checking || !checkedAt) {
+    status = <span title="Checking" className="flex"><GlobeX className="h-5 w-5 text-ink-muted" role="img" aria-label="Checking" /></span>
+  } else if (!latest) {
+    status = <span title="Offline" className="flex"><GlobeX className="h-5 w-5 text-ink-muted" role="img" aria-label="Offline" /></span>
+  } else {
+    status = <span title="Up to date" className="flex"><CircleCheck className="h-5 w-5 text-accent" role="img" aria-label="Up to date" /></span>
   }
 
   return (

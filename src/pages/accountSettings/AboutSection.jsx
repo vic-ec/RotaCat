@@ -1,57 +1,72 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { APP_VERSION, versionLabel } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
-import { UPDATES_PAGE_URL } from '../../lib/whatsNew'
+import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
 
-// "About RotaCat": which version this device is running, whether a newer
-// one is out, and the list of changes. Updates normally arrive on their
-// own (lib/appUpdate.js); the action is for the phone that has not caught
-// up, and for telling an admin which version a problem was seen on.
+const row = 'flex min-h-[48px] items-center justify-between gap-3 px-5 py-2 text-sm'
+const title = 'font-medium text-ink'
+const linkClass = 'flex min-h-[44px] items-center whitespace-nowrap font-medium text-accent hover:text-accent-dark md:min-h-0'
+
+// "About RotaCat": which version this device is running and whether a
+// newer one is out. Rows of one height, the title on the left and the
+// value or link at the right edge; no buttons.
 //
-// Two rows, not three: the version with its action on the same line (a
-// quiet "Check for updates" link, or a filled "Update" once one is out),
-// then the What's new link row.
+// The check runs by itself when the page opens (and on the updater's own
+// schedule, lib/appUpdate.js), so there is nothing to press unless a newer
+// version is out ("Update now") or the check could not get through.
+//
+// "What's new" shows only once the list exists: it is written the first
+// time a "user-facing" pull request is merged, and until then the link
+// would land on a page that is not there.
 export default function AboutSection() {
   const updater = appUpdater()
   const { checking, available, applying, checkedAt, latest } = useSyncExternalStore(updater.subscribe, updater.getState)
+  const [hasUpdatesList, setHasUpdatesList] = useState(false)
 
-  let status = ''
-  if (available) status = latest?.label ? `${latest.label} is available` : 'Update available'
-  else if (!checking && checkedAt) status = latest ? 'Up to date' : 'Could not check. Are you online?'
+  useEffect(() => {
+    updater.check()
+    let live = true
+    fetchUpdates()
+      .then(list => { if (live && Array.isArray(list) && list.length > 0) setHasUpdatesList(true) })
+      .catch(() => { /* no list yet, or offline: the row stays hidden */ })
+    return () => { live = false }
+  }, [updater])
+
+  let update
+  if (applying) update = <span className="text-ink-muted">Updating…</span>
+  else if (available) update = <button type="button" onClick={() => updater.applyNow()} className={linkClass}>Update now</button>
+  else if (checking || !checkedAt) update = <span className="text-ink-muted">Checking…</span>
+  else if (!latest) {
+    update = (
+      <span className="flex items-center gap-2">
+        <span className="text-ink-muted">Offline</span>
+        <button type="button" onClick={() => updater.check()} className={linkClass}>Try again</button>
+      </span>
+    )
+  } else update = <span className="text-ink-muted">Up to date</span>
 
   return (
     <div className="card overflow-hidden divide-y divide-slate-line">
-      <div className="flex min-h-[56px] items-center justify-between gap-3 px-5 py-2">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-ink">Version</p>
-          <p className="mt-0.5 text-xs text-ink-muted" data-testid="app-version">{versionLabel(APP_VERSION)}</p>
-          {status && <p className="mt-0.5 text-xs font-medium text-ink-light" role="status">{status}</p>}
-        </div>
-        {available ? (
-          <button type="button" onClick={() => updater.applyNow()} disabled={applying} className="btn-primary btn-page flex-shrink-0">
-            {applying ? 'Updating…' : 'Update'}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => updater.check()}
-            disabled={checking}
-            className="flex min-h-[44px] flex-shrink-0 items-center whitespace-nowrap text-sm font-medium text-accent hover:text-accent-dark disabled:opacity-60 md:min-h-0"
-          >
-            {checking ? 'Checking…' : 'Check for updates'}
-          </button>
-        )}
+      <div className={row}>
+        <span className={title}>Version</span>
+        <span className="whitespace-nowrap text-ink-muted" data-testid="app-version">{versionLabel(APP_VERSION)}</span>
       </div>
-      <a
-        href={UPDATES_PAGE_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="flex min-h-[44px] w-full items-center gap-3 px-5 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
-      >
-        <span className="min-w-0 flex-1">What’s new</span>
-        <ExternalLink className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
-      </a>
+      <div className={row}>
+        <span className={title}>Update</span>
+        <span role="status">{update}</span>
+      </div>
+      {hasUpdatesList && (
+        <a
+          href={UPDATES_PAGE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className={`${row} transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken`}
+        >
+          <span className={title}>What’s new</span>
+          <ExternalLink className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+        </a>
+      )}
     </div>
   )
 }

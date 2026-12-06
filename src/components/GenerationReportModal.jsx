@@ -20,6 +20,7 @@ export default function GenerationReportModal({ report, monthLabel, profileMap, 
       <p className="text-xs text-ink-muted">
         {monthLabel} · generated {formatTimestampDate(report.savedAt)}{time && `, ${time}`}
         {report.excludedCount > 0 && ` · ${report.excludedCount} doctor${report.excludedCount === 1 ? '' : 's'} excluded`}
+        {report.schedulerVersion && ` · scheduler ${report.schedulerVersion}`}
       </p>
 
       <div className="mt-3 rounded-lg border border-slate-line p-3">

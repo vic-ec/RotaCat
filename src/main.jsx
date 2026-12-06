@@ -4,12 +4,14 @@ import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext'
 import HintLayer from './components/HintLayer'
 import './styles/index.css'
-import { registerServiceWorker, reloadOnMissingChunk } from './lib/staleDeploy'
+import { reloadOnMissingChunk } from './lib/staleDeploy'
+import { startAppUpdates } from './lib/appUpdate'
 
 // After a deploy, move an open copy of the old version onto the new one
-// rather than let it show missing images or pages (lib/staleDeploy).
+// at a safe moment (lib/appUpdate), rather than let it show missing images
+// or pages (lib/staleDeploy).
 reloadOnMissingChunk()
-registerServiceWorker()
+startAppUpdates()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

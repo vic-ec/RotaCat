@@ -1,0 +1,49 @@
+# Adds a line to "RotaCat Updates" when a pull request labelled
+# "user-facing" is merged into main (or a merged one is given the label
+# afterwards). The list is kept on the `updates` branch, so nothing but
+# pull requests ever writes to main. See scripts/recordUpdate.mjs.
+name: Record update
+
+on:
+  pull_request:
+    types: [closed, labeled]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: record-update
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: >-
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'user-facing')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Add the line and push it to the updates branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: |
+          set -euo pipefail
+          list="$RUNNER_TEMP/updates"
+          mkdir -p "$list"
+          cd "$list"
+          git init -q -b updates
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin updates; then git reset -q --hard FETCH_HEAD; fi
+          node "$GITHUB_WORKSPACE/scripts/recordUpdate.mjs" .
+          git add -A
+          if git diff --cached --quiet; then echo "Already recorded."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Record v1.${PR_NUMBER}"
+          git push -q origin updates

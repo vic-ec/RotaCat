@@ -15,6 +15,8 @@ export function buildGenerationReport(result, { excludedCount = 0 } = {}) {
     entriesWritten: result.entries_written ?? null,
     summary: result.summary || {},
     excludedCount,
+    // Only when the runner reported one (older runs and reports have none).
+    ...(result.scheduler_version ? { schedulerVersion: result.scheduler_version } : {}),
     savedAt: new Date().toISOString(),
   }
 }

@@ -178,6 +178,13 @@
       rgba(0, 0, 0, 0.08) 76%, rgba(0, 0, 0, 0.24) 100%),
     repeating-linear-gradient(0deg,
       rgba(255, 255, 255, 0.025) 0 1px, rgba(0, 0, 0, 0.01) 1px 2px, transparent 2px 3px);
+  /* The sheen above over #1F6763 with each stop as a solid colour and no
+     grain, for the phone sheet: WebKit can drop the transparency of the
+     rgba stops and paint them as black and white streaks. */
+  --bg-auth-sheen-opaque:
+    linear-gradient(135deg,
+      #18504D 0%, #1D5F5B 24%, #2C706C 48%, #256C68 56%,
+      #1D5F5B 76%, #184E4B 100%);
   /* Text and the one button that sit directly on the sheen (the phone
      sheet): near-white heading, mint-white body, mint link, and a mint
      fill with dark ink for the Sign in key. */
@@ -497,6 +504,11 @@
      the page, and the seam borrows the line tone so it reads without
      glowing. */
   --color-auth-page: 20 52 48;                /* #143430 — deep teal, one step up from the near-black card halves so the page (and the phone sheet) separates from the white-on-light hero's dark counterpart */
+  /* The same sheen over the dark page colour #143430, stops as solids. */
+  --bg-auth-sheen-opaque:
+    linear-gradient(135deg,
+      #102925 0%, #12302C 24%, #22403C 48%, #1B3A36 56%,
+      #12302C 76%, #0F2824 100%);
   --color-auth-modal: 27 59 53;               /* #1B3B35 — the spec's night-mode modal */
   --color-auth-sheet-ink: 243 246 245;        /* #F3F6F5 */
   --color-auth-sheet-ink-light: 207 224 220;  /* #CFE0DC */
@@ -745,8 +757,14 @@
   }
   /* The auth pages' ground: the page colour with the brushed sheen laid
      over it (both tokens; the dark theme sets the sheen to none). */
-  .auth-page {
-    background: var(--bg-auth-sheen), rgb(var(--color-auth-page));
+  /* Every stop a solid colour (--bg-auth-sheen-opaque), never the
+     translucent --bg-auth-sheen: an iPhone full-page capture drops the
+     transparency of translucent gradient stops and paints them as black
+     and white streaks, though the live page looks right. The same goes
+     for .sheen below. Keep new sheen surfaces on the opaque tokens. */
+  .auth-page,
+  .auth-sheet {
+    background: var(--bg-auth-sheen-opaque), rgb(var(--color-auth-page));
   }
 
   /* App theme surfaces (docs/app-theme/SPEC.md). `.sheen` is the Chrome
@@ -757,7 +775,7 @@
      someone reads takes either. */
   .sheen {
     background-color: rgb(var(--color-sheen));
-    background-image: var(--bg-sheen);
+    background-image: var(--bg-sheen-opaque);
     color: rgb(var(--color-on-sheen));
   }
   /* The opaque sheen (no translucent stops): iPhone Safari painted the
@@ -881,13 +899,18 @@
     }
   }
 
-  .roster-band-mask {
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
+  /* The band's four-edge fade is painted over it in the hero's own colour,
+     not cut with a CSS mask: iPhone browsers (WebKit) can paint a masked
+     layer as a solid black box, in page captures at least. Each fade ends
+     in the hero colour at zero alpha, so if transparency is ever dropped
+     the band is hidden in the hero colour rather than turning black. */
+  .roster-band-mask::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to right, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 10%, rgb(var(--color-auth-hero) / 0) 90%, rgb(var(--color-auth-hero)) 100%),
+      linear-gradient(to bottom, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 16%, rgb(var(--color-auth-hero) / 0) 84%, rgb(var(--color-auth-hero)) 100%);
   }
 
   .roster-pill-pulse {
@@ -908,13 +931,18 @@
      this keeps the middle at full strength and softens only the outer band on
      each side. mask-composite is the standard property; -webkit-mask-composite
      with the legacy source-in keyword covers older WebKit. */
-  .roster-band-mask {
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
-      linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
+  /* The band's four-edge fade is painted over it in the hero's own colour,
+     not cut with a CSS mask: iPhone browsers (WebKit) can paint a masked
+     layer as a solid black box, in page captures at least. Each fade ends
+     in the hero colour at zero alpha, so if transparency is ever dropped
+     the band is hidden in the hero colour rather than turning black. */
+  .roster-band-mask::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to right, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 10%, rgb(var(--color-auth-hero) / 0) 90%, rgb(var(--color-auth-hero)) 100%),
+      linear-gradient(to bottom, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 16%, rgb(var(--color-auth-hero) / 0) 84%, rgb(var(--color-auth-hero)) 100%);
   }
 
   .roster-pill-pulse {

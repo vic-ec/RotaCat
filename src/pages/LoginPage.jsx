@@ -386,7 +386,7 @@ export default function LoginPage() {
             rounded top intact; the hero above stays white. Everything on it
             is set in the sheet's own light inks, and Sign in is the
             mint-on-sheen key. */}
-        <div className="auth-page relative -mt-[28px] flex min-h-[44dvh] flex-none flex-col justify-center rounded-t-[28px] px-8 py-4">
+        <div className="auth-sheet relative -mt-[28px] flex min-h-[44dvh] flex-none flex-col justify-center rounded-t-[28px] px-8 py-4">
           <h2 className="text-center text-2xl font-semibold text-auth-sheet-ink">Welcome</h2>
           <p className="mt-2 text-center text-[14.7px] text-auth-sheet-ink-light">Sign in to manage your shifts</p>
 

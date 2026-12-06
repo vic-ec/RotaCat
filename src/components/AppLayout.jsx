@@ -14,6 +14,8 @@ import RotaCat from '../components/RotaCat'
 import ProfileAvatar, { StatusPicker } from '../components/ProfileAvatar'
 import { CATEGORY_LABELS } from '../lib/categoryLabels'
 import LogoutIcon from './icons/LogoutIcon'
+import WhatsNewToast from './WhatsNewToast'
+import { versionLabel } from '../lib/appVersion'
 
 // ── Nav sets per role ──────────────────────────────────────
 // Each role sees a tailored nav — preserving the original
@@ -268,6 +270,8 @@ export default function AppLayout() {
             <LogoutIcon className="h-[18px] w-[18px]" />
             <span className="hidden lg:inline">Sign out</span>
           </button>
+          {/* Version: the wide sidebar only; everyone has it on Account → About RotaCat. */}
+          <p className="mt-1 hidden px-3 text-[11px] text-ink-muted lg:block">{versionLabel()}</p>
         </div>
       </aside>
 
@@ -376,6 +380,8 @@ export default function AppLayout() {
           </NavLink>
         ))}
       </nav>
+      {/* Once after an update that changed something users would notice. */}
+      <WhatsNewToast />
     </div>
   )
 }

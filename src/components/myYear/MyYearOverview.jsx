@@ -161,8 +161,9 @@ function DayCard({ day, data, profileId, isAdmin, own, heading = true }) {
         </div>
       ) : (
         // The sheet (its title is the date): what the day holds, with the
-        // link on the same line at the right.
-        <div className="flex items-start justify-between gap-3">
+        // link on the same line at the right. Centred on each other: the
+        // link is a 44px tap target, taller than the text beside it.
+        <div className="flex min-h-[44px] items-center justify-between gap-3">
           <DayWhat day={day} facts={facts} />
           {link}
         </div>

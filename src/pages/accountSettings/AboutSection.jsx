@@ -1,20 +1,20 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ExternalLink } from 'lucide-react'
-import { APP_VERSION, versionLabel } from '../../lib/appVersion'
+import { CircleCheck, ExternalLink, RefreshCcwDot } from 'lucide-react'
+import { APP_VERSION } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
 import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
 
 const row = 'flex min-h-[48px] items-center justify-between gap-3 px-5 py-2 text-sm'
 const title = 'font-medium text-ink'
-const linkClass = 'flex min-h-[44px] items-center whitespace-nowrap font-medium text-accent hover:text-accent-dark md:min-h-0'
 
 // "About RotaCat": which version this device is running and whether a
-// newer one is out. Rows of one height, the title on the left and the
-// value or link at the right edge; no buttons.
+// newer one is out, in one row: the version, then a tick when it is the
+// latest, or the update icon when a newer one is out — pressing that
+// switches to it ("Update now" is its hint). No icon while the check is
+// still running or could not get through (offline).
 //
 // The check runs by itself when the page opens (and on the updater's own
-// schedule, lib/appUpdate.js), so there is nothing to press unless a newer
-// version is out ("Update now") or the check could not get through.
+// schedule, lib/appUpdate.js).
 //
 // "What's new" shows only once the list exists: it is written the first
 // time a "user-facing" pull request is merged, and until then the link
@@ -33,28 +33,33 @@ export default function AboutSection() {
     return () => { live = false }
   }, [updater])
 
-  let update
-  if (applying) update = <span className="text-ink-muted">Updating…</span>
-  else if (available) update = <button type="button" onClick={() => updater.applyNow()} className={linkClass}>Update now</button>
-  else if (checking || !checkedAt) update = <span className="text-ink-muted">Checking…</span>
-  else if (!latest) {
-    update = (
-      <span className="flex items-center gap-2">
-        <span className="text-ink-muted">Offline</span>
-        <button type="button" onClick={() => updater.check()} className={linkClass}>Try again</button>
-      </span>
+  let status = null
+  if (applying) {
+    status = <RefreshCcwDot className="h-5 w-5 animate-spin text-ink-muted" role="img" aria-label="Updating" />
+  } else if (available) {
+    status = (
+      <button
+        type="button"
+        onClick={() => updater.applyNow()}
+        title="Update now"
+        aria-label="Update now"
+        className="-mr-3 flex h-11 w-11 items-center justify-center rounded text-accent transition-colors hover:bg-canvas-sunken hover:text-accent-dark active:bg-canvas-sunken"
+      >
+        <RefreshCcwDot className="h-5 w-5" aria-hidden="true" />
+      </button>
     )
-  } else update = <span className="text-ink-muted">Up to date</span>
+  } else if (!checking && checkedAt && latest) {
+    status = <CircleCheck className="h-5 w-5 text-accent" role="img" aria-label="Up to date" />
+  }
 
   return (
     <div className="card overflow-hidden divide-y divide-slate-line">
       <div className={row}>
         <span className={title}>Version</span>
-        <span className="whitespace-nowrap text-ink-muted" data-testid="app-version">{versionLabel(APP_VERSION)}</span>
-      </div>
-      <div className={row}>
-        <span className={title}>Update</span>
-        <span role="status">{update}</span>
+        <span className="flex items-center gap-2" role="status">
+          <span className="whitespace-nowrap text-ink-muted" data-testid="app-version">{APP_VERSION.label}</span>
+          {status}
+        </span>
       </div>
       {hasUpdatesList && (
         <a

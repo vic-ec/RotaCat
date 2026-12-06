@@ -297,7 +297,7 @@ export default function SetPasswordPage() {
       <div className="flex min-h-dvh flex-col bg-auth-hero">
         <MobileAuthHero />
 
-        <div className="auth-page relative -mt-[28px] flex flex-none flex-col justify-center rounded-t-[28px] px-5 pb-5 pt-6">
+        <div className="auth-sheet relative -mt-[28px] flex flex-none flex-col justify-center rounded-t-[28px] px-5 pb-5 pt-6">
           <h2 className="text-center text-2xl font-semibold text-auth-sheet-ink">{heading}</h2>
           <p className="mt-2 text-center text-[14.7px] text-auth-sheet-ink-light">{intro}</p>
           {form && (

@@ -422,7 +422,7 @@ export default function SignupPage() {
 
         {/* Same sheen sheet as the login page's phone landing; the white
             role cards sit on it as they did on the mint. */}
-        <div className="auth-page relative -mt-[28px] flex h-[44dvh] flex-none flex-col justify-center rounded-t-[28px] px-8 py-4">
+        <div className="auth-sheet relative -mt-[28px] flex h-[44dvh] flex-none flex-col justify-center rounded-t-[28px] px-8 py-4">
           <h2 className="text-center text-2xl font-semibold text-auth-sheet-ink">Create your account</h2>
           <div className="mt-3 space-y-1">
             {ROLE_OPTIONS.map(opt => (

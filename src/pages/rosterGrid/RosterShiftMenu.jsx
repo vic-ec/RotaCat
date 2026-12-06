@@ -55,7 +55,7 @@ export default function RosterShiftMenu({
       nameOf={nameOf}
       hasOpenAdvert={menu.entry ? advertisedIds.has(menu.entry.id) : false}
       shiftType={menu.entry ? shiftTypeRows[menu.entry.shift_type_id] ?? null : null}
-      onVacancy={entry => setActiveVacancy({ entryId: entry.id, date: menu.date, shiftCode: menu.shiftCode, currentProfileId: entry.profile_id })}
+      onVacancy={entry => setActiveVacancy({ entryId: entry.id, date: menu.date, shiftCode: menu.shiftCode, currentProfileId: entry.profile_id, fromMenu: menu })}
       onAssign={(cover, entry) => assignCover(cover, menu.date, menu.shiftCode, entry)}
       onRemoveEntry={entry => runEdit(() => rosterEdits.removeEntry(editArgs(entry)))}
       onRemoveLocum={entry => runEdit(() => rosterEdits.removeLocum(editArgs(entry)))}

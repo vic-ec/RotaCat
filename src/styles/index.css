@@ -157,6 +157,9 @@
      that the hero and the sheet read as one surface. Dark drops it to the
      page's own near-black so the mascot has a ground to sit on. */
   --color-auth-hero: 255 255 255;             /* #FFFFFF — same as canvas-raised */
+  /* The edge fade laid over the roster band behind the mascot: a picture in
+     the hero colour above (see .roster-band-mask). */
+  --auth-band-fade: url('/auth-band-fade-light.png');
 
   /* The redesigned /login (docs/design/login-redesign/SPEC.md): one raised
      white shell with two flush halves on a light-mint page. These are the
@@ -497,6 +500,7 @@
 
   --color-auth-ground: 10 16 14;              /* #0A100E */
   --color-auth-hero: 10 16 14;                  /* #0A100E — the page's own ground */
+  --auth-band-fade: url('/auth-band-fade-dark.png');
 
   /* Login shell on the dark theme: page and both halves share the
      near-black ground (as on light, where all three are mint/white/white
@@ -899,18 +903,17 @@
     }
   }
 
-  /* The band's four-edge fade is painted over it in the hero's own colour,
-     not cut with a CSS mask: iPhone browsers (WebKit) can paint a masked
-     layer as a solid black box, in page captures at least. Each fade ends
-     in the hero colour at zero alpha, so if transparency is ever dropped
-     the band is hidden in the hero colour rather than turning black. */
+  /* The band's four-edge fade is a picture laid over it (a PNG in the
+     hero's own colour, opaque at the edges and clear in the middle), not
+     a CSS mask or a gradient. An iPhone full-page capture paints a masked
+     layer, and any gradient stop with transparency, as solid black; a
+     picture's own transparency it keeps (the cat is one). The PNGs are
+     in public/, one per theme: --auth-band-fade. */
   .roster-band-mask::after {
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(to right, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 10%, rgb(var(--color-auth-hero) / 0) 90%, rgb(var(--color-auth-hero)) 100%),
-      linear-gradient(to bottom, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 16%, rgb(var(--color-auth-hero) / 0) 84%, rgb(var(--color-auth-hero)) 100%);
+    background: var(--auth-band-fade) center / 100% 100% no-repeat;
   }
 
   .roster-pill-pulse {
@@ -931,18 +934,17 @@
      this keeps the middle at full strength and softens only the outer band on
      each side. mask-composite is the standard property; -webkit-mask-composite
      with the legacy source-in keyword covers older WebKit. */
-  /* The band's four-edge fade is painted over it in the hero's own colour,
-     not cut with a CSS mask: iPhone browsers (WebKit) can paint a masked
-     layer as a solid black box, in page captures at least. Each fade ends
-     in the hero colour at zero alpha, so if transparency is ever dropped
-     the band is hidden in the hero colour rather than turning black. */
+  /* The band's four-edge fade is a picture laid over it (a PNG in the
+     hero's own colour, opaque at the edges and clear in the middle), not
+     a CSS mask or a gradient. An iPhone full-page capture paints a masked
+     layer, and any gradient stop with transparency, as solid black; a
+     picture's own transparency it keeps (the cat is one). The PNGs are
+     in public/, one per theme: --auth-band-fade. */
   .roster-band-mask::after {
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(to right, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 10%, rgb(var(--color-auth-hero) / 0) 90%, rgb(var(--color-auth-hero)) 100%),
-      linear-gradient(to bottom, rgb(var(--color-auth-hero)) 0%, rgb(var(--color-auth-hero) / 0) 16%, rgb(var(--color-auth-hero) / 0) 84%, rgb(var(--color-auth-hero)) 100%);
+    background: var(--auth-band-fade) center / 100% 100% no-repeat;
   }
 
   .roster-pill-pulse {

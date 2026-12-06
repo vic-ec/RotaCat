@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import ClearableInput from './ClearableInput'
-import { useSwatch } from '../lib/useSwatch'
 import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
 import { useIsDesktop } from '../lib/useIsDesktop'
 import SheetFooter from './SheetFooter'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
+
+// The row's check point: the same mark the swap list uses (SwapPicker), so
+// every list of doctors reads alike. Decoration only — the row itself is
+// the button, and a tap picks straight away.
+function PickMark() {
+  return <input type="radio" checked={false} readOnly tabIndex={-1} aria-hidden="true" className="pointer-events-none flex-shrink-0" />
+}
 
 // Doctor picker popover — search by name, pick to assign, optional remove
 // footer whose label names what is removed (`removeLabel`; the roster's
@@ -30,7 +36,6 @@ import { useKeyboardInset } from '../lib/useKeyboardInset'
 // `header` replaces the title row with the caller's own (the shift menu's:
 // who, and the action being carried out).
 export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, header = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [] }) {
-  const swatch = useSwatch()
   const wide = useIsDesktop(768)
   const keyboardInset = useKeyboardInset()
   const matches = p => `${p.name} ${p.surname}`.toLowerCase().includes(search.toLowerCase())
@@ -145,12 +150,9 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
             <button
               key={p.id}
               onClick={() => onSelect(p.id)}
-              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
+              className="flex min-h-[44px] w-full items-center gap-2.5 border-b border-slate-line px-3 py-2 text-left text-sm transition-colors last:border-b-0 hover:bg-canvas-sunken active:bg-canvas-sunken md:min-h-0"
             >
-              <span
-                className="h-3 w-3 flex-shrink-0 rounded-full"
-                style={swatch.fill(p.color_code)}
-              />
+              <PickMark />
               <span className="font-medium text-ink">{`${p.name || ''} ${p.surname || ''}`.trim() || displayNames?.get(p.id)}</span>
               <span className="text-xs text-ink-muted capitalize">{p.category}</span>
             </button>
@@ -162,9 +164,9 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
             <button
               key={`leave-${p.id}`}
               onClick={() => setConfirmLeave({ profile: p, leaveType })}
-              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
+              className="flex min-h-[44px] w-full items-center gap-2.5 border-b border-slate-line px-3 py-2 text-left text-sm transition-colors last:border-b-0 hover:bg-canvas-sunken active:bg-canvas-sunken md:min-h-0"
             >
-              <span className="h-3 w-3 flex-shrink-0 rounded-full opacity-60" style={swatch.fill(p.color_code)} />
+              <PickMark />
               <span className="font-medium text-ink">{`${p.name || ''} ${p.surname || ''}`.trim() || displayNames?.get(p.id)}</span>
               <span className="text-xs text-ink-muted">On {leaveWords(leaveType)}</span>
             </button>
@@ -176,9 +178,9 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
             <button
               key={row.key}
               onClick={() => onSelectCover(row.cover)}
-              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken"
+              className="flex min-h-[44px] w-full items-center gap-2.5 border-b border-slate-line px-3 py-2 text-left text-sm transition-colors last:border-b-0 hover:bg-canvas-sunken active:bg-canvas-sunken md:min-h-0"
             >
-              <span className="h-3 w-3 flex-shrink-0 rounded-full border border-dashed border-flagAmber bg-flagAmber-bg" />
+              <PickMark />
               <span className="font-medium text-ink">{row.cover.name}</span>
               <span className="text-xs text-ink-muted">{row.hint}</span>
             </button>

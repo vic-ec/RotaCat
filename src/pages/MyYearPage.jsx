@@ -154,7 +154,10 @@ function MyYear({ profileId, own }) {
     const lieu = lieuBalance(entries, holidays, requests, { profileId, countNightBefore: settings.lieuCountNightBefore })
     return {
       totals: leaveTotals(requests, year, today, ANNUAL_LEAVE_ALLOWANCE),
-      breaks: breakSummary(requests, year, today),
+      // Counted from the person's first day in the EC when that falls in the
+      // year (profiles.ec_start_date), not from 1 January: someone who joined
+      // in October has not gone since January without a break.
+      breaks: breakSummary(requests, year, today, { startDate: data.profile.ec_start_date || null }),
       lieu,
       holidayRows: lieu.rows.filter(r => r.date.startsWith(`${year}-`)),
       shifts: shiftCounts(entries, { profileId, year, leaveRanges }),

@@ -757,12 +757,12 @@
   }
   /* The auth pages' ground: the page colour with the brushed sheen laid
      over it (both tokens; the dark theme sets the sheen to none). */
-  .auth-page {
-    background: var(--bg-auth-sheen), rgb(var(--color-auth-page));
-  }
-  /* The phone sign-in sheet: the same ground with every stop worked out as
-     a solid colour (see --bg-auth-sheen-opaque). The translucent version
-     painted as black and white streaks on an iPhone browser. */
+  /* Every stop a solid colour (--bg-auth-sheen-opaque), never the
+     translucent --bg-auth-sheen: an iPhone full-page capture drops the
+     transparency of translucent gradient stops and paints them as black
+     and white streaks, though the live page looks right. The same goes
+     for .sheen below. Keep new sheen surfaces on the opaque tokens. */
+  .auth-page,
   .auth-sheet {
     background: var(--bg-auth-sheen-opaque), rgb(var(--color-auth-page));
   }
@@ -775,7 +775,7 @@
      someone reads takes either. */
   .sheen {
     background-color: rgb(var(--color-sheen));
-    background-image: var(--bg-sheen);
+    background-image: var(--bg-sheen-opaque);
     color: rgb(var(--color-on-sheen));
   }
   /* The opaque sheen (no translucent stops): iPhone Safari painted the

@@ -1,0 +1,7 @@
+# RotaCat Updates
+
+Changes to RotaCat that users will notice, newest first. Added automatically when a change goes live. Times are South African time.
+
+| Version | Date | Time | Summary |
+|---|---|---|---|
+| v1.529 | 6 Dec 2026 | 15:22 | See which version of RotaCat you are on; updates now install themselves in the background |

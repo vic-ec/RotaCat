@@ -1,15 +1,37 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { resolveAppVersion } from './scripts/appVersion.mjs'
+
+// The version this build carries (scripts/appVersion.mjs). Baked into the
+// app's code as __APP_VERSION__, and published beside it as /version.json
+// so a running copy can ask the server what the latest one is
+// (src/lib/appUpdate.js).
+const appVersion = resolveAppVersion()
+const publishVersion = {
+  name: 'rotacat-version-file',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(appVersion) })
+  },
+}
 
 // VHW EC Roster — Vite configuration
 // PWA plugin makes the app installable on doctors' phones,
 // with offline caching for their personal shift view.
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   plugins: [
     react(),
+    publishVersion,
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt', not 'autoUpdate': a new version is downloaded in the
+      // background and then waits. src/lib/appUpdate.js switches to it at
+      // a moment when nothing can be lost (app just opened, a move to
+      // another page, app in the background with nothing typed) instead
+      // of reloading under someone mid-form. Nothing is actually prompted.
+      registerType: 'prompt',
       includeAssets: ['favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'RotaCat',

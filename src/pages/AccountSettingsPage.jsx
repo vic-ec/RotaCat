@@ -31,6 +31,7 @@ import RoleAccessSection from './accountSettings/RoleAccessSection'
 import RegeneratePasswordSection from './accountSettings/RegeneratePasswordSection'
 import RequestHistorySection from './accountSettings/RequestHistorySection'
 import AppearanceSection from './accountSettings/AppearanceSection'
+import AboutSection from './accountSettings/AboutSection'
 import ColourThemeSection from './accountSettings/ColourThemeSection'
 import NotificationsSection from './accountSettings/NotificationsSection'
 import AdminDeleteAccountSection from './accountSettings/AdminDeleteAccountSection'
@@ -336,6 +337,14 @@ export default function AccountSettingsPage() {
             />
         </div>
         </div>
+        )}
+
+        {/* ── About RotaCat (own account only: it describes this device) ── */}
+        {isOwnAccount && (
+          <div>
+            <SectionLabel>About RotaCat</SectionLabel>
+            <AboutSection />
+          </div>
         )}
 
         {/* ── Sign out — mobile only: the desktop sidebar keeps its own

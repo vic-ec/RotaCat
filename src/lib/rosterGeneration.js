@@ -7,6 +7,7 @@
 // progress and outcome back to that row; this module starts a run and
 // reads the row. Admins can read jobs through RLS — nobody can write them
 // from the browser, so what is shown is always what the runner reported.
+import { APP_VERSION } from './appVersion'
 import { supabase } from './supabase'
 import { buildGenerationReport } from './generationReport'
 
@@ -138,6 +139,8 @@ export function jobToEngineResult(job) {
     status: s.status || null,
     entries_written: s.entries_written ?? s.entries ?? null,
     summary: s.flags || {},
+    // Which version of the scheduler ran, when the runner reports one.
+    ...(s.scheduler_version ? { scheduler_version: s.scheduler_version } : {}),
   }
 }
 
@@ -173,6 +176,12 @@ export async function recoverGenerationReport(rosterMonthId) {
   }
 }
 
+/** "RotaCat v1.526 · Scheduler 2.3" — the scheduler part only when the runner reported it. */
+export function versionsLine(job) {
+  const scheduler = job?.summary?.scheduler_version
+  return [`RotaCat ${APP_VERSION.label}`, scheduler && `Scheduler ${scheduler}`].filter(Boolean).join(' · ')
+}
+
 /** The technical account of a failed job, for the troubleshooting panel. */
 export function jobFailureDetail(job, now = Date.now()) {
   if (!job) return ''
@@ -185,6 +194,8 @@ export function jobFailureDetail(job, now = Date.now()) {
   for (const f of failures) {
     lines.push(`${f.rule} ${f.title} — ${f.violation_count} violation(s)`)
   }
+  // Which versions were involved, for whoever is asked to look into it.
+  if (lines.length > 0) lines.push(versionsLine(job))
   return lines.join('\n\n')
 }
 

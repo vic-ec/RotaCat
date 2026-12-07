@@ -169,10 +169,10 @@ export function renderEmail(parts: EmailParts): string {
                 </table>`
     : ''
   const button = parts.button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 0;">
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 0;">
                   <tr>
-                    <td class="rc-button" style="background-color:${p.accent};border:1px solid ${p.accent};border-radius:8px;">
-                      <a href="${parts.button.href}" style="display:inline-block;padding:12px 24px;font-family:${SANS};font-size:15px;font-weight:600;line-height:1.2;color:${p.onFill};text-decoration:none;">${parts.button.label}</a>
+                    <td class="rc-button" align="center" style="background-color:${p.accent};border:1px solid ${p.accent};border-radius:8px;">
+                      <a href="${parts.button.href}" style="display:block;padding:12px 24px;text-align:center;font-family:${SANS};font-size:15px;font-weight:600;line-height:1.2;color:${p.onFill};text-decoration:none;">${parts.button.label}</a>
                     </td>
                   </tr>
                 </table>`

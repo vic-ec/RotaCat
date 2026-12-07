@@ -124,7 +124,10 @@ export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = fal
       <p className="text-sm text-ink-muted">
         {sent ? 'We sent a 6-digit code to' : sendError ? 'We have not yet sent a code to' : 'Sending a 6-digit code to'}{' '}
         <span className="font-medium text-ink">{email}</span>.
-        {sent ? ' Enter it below to confirm your address.' : sendError ? ' Use Resend below.' : ''}
+        {/* Its own line, so the address never splits the sentence. */}
+        {(sent || sendError) && (
+          <span className="block">{sent ? 'Enter it below to confirm your address.' : 'Use Resend below.'}</span>
+        )}
       </p>
 
       <form onSubmit={handleVerify} className="mt-4 text-left">

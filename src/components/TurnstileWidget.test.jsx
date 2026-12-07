@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DARK_THEME, LIGHT_THEME, THEME_STORAGE_KEY } from '../lib/themes'
 
 // The real widget renders a Cloudflare-hosted iframe, so what we hand it is
 // the only thing worth asserting. This stands in and reports it back.
+const lastProps = { current: null }
 vi.mock('@marsidev/react-turnstile', () => ({
-  Turnstile: props => (
+  Turnstile: props => (lastProps.current = props,
     <div data-testid="turnstile" data-theme={props.options?.theme} data-size={props.options?.size} data-appearance={props.options?.appearance ?? 'unset'} />
   ),
 }))
@@ -83,5 +84,33 @@ describe('TurnstileWidget', () => {
     vi.resetModules()
     await renderAt(LIGHT_THEME)
     expect(screen.queryByTestId('turnstile')).not.toBeInTheDocument()
+  })
+
+  it('says so when the check fails, and withdraws the notice once a token arrives', async () => {
+    const onVerify = vi.fn()
+    await renderAt(LIGHT_THEME, { onVerify })
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    act(() => lastProps.current.onError('300030'))
+    expect(screen.getByRole('alert')).toHaveTextContent(/security check could not finish/)
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+
+    act(() => lastProps.current.onSuccess('token'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(onVerify).toHaveBeenCalledWith('token')
+  })
+
+  it("says the check could not load when Cloudflare's script is blocked", async () => {
+    await renderAt(LIGHT_THEME)
+    act(() => lastProps.current.scriptOptions.onError())
+    expect(screen.getByRole('alert')).toHaveTextContent(/security check could not load/)
+  })
+
+  it('hands the problem to the caller instead of drawing it when asked', async () => {
+    const onProblem = vi.fn()
+    await renderAt(LIGHT_THEME, { onProblem })
+    act(() => lastProps.current.onError('300030'))
+    expect(onProblem).toHaveBeenCalledWith('error')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

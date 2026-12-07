@@ -128,7 +128,7 @@ describe('LoginPage — desktop (lg and up)', () => {
     expect(document.activeElement).toBe(document.getElementById('password'))
   })
 
-  it('on an unconfirmed email: offers "Resend code", which opens the confirm-email dialog for that address', async () => {
+  it('on an unconfirmed email: offers "Enter code", which opens the confirm-email dialog for that address', async () => {
     const user = userEvent.setup()
     signIn.mockResolvedValue({ error: { message: 'Email not confirmed' } })
     renderPage()
@@ -139,7 +139,7 @@ describe('LoginPage — desktop (lg and up)', () => {
 
     const alert = document.querySelector('[role="alert"]')
     await waitFor(() => expect(alert).toHaveTextContent('Email not confirmed.'))
-    await user.click(within(alert).getByRole('button', { name: 'Resend code' }))
+    await user.click(within(alert).getByRole('button', { name: 'Enter code' }))
 
     const dialog = document.querySelector('[aria-labelledby="confirm-email-title"]')
     expect(dialog).toHaveAttribute('role', 'dialog')

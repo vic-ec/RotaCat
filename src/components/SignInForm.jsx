@@ -122,7 +122,7 @@ export default function SignInForm({
   onSubmit,
   error = null,
   // Optional { label, onClick } shown inside the error banner — the one
-  // case today is "Resend code" next to "Email not confirmed".
+  // case today is "Enter code" next to "Email not confirmed".
   errorAction = null,
   submitting = false,
   verifying = false,

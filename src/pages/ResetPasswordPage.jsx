@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PASSWORD_HINT_SHORT, passwordProblem } from '../lib/passwordPolicy'
 import { supabase } from '../lib/supabase'
+import { authErrorMessage } from '../lib/authErrors'
 import AuthHero from '../components/AuthHero'
 import AuthFooter from '../components/AuthFooter'
 import CapsLockNotice from '../components/CapsLockNotice'
@@ -46,7 +47,7 @@ export default function ResetPasswordPage() {
     setSubmitting(false)
 
     if (error) {
-      setError(error.message)
+      setError(authErrorMessage(error, 'reset'))
       return
     }
     setDone(true)

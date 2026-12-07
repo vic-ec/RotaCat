@@ -13,6 +13,7 @@ import TurnstileSlot from '../components/TurnstileSlot'
 import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
+import { authErrorMessage } from '../lib/authErrors'
 import {
   authButtonClass, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_PANEL_TITLE, AUTH_CLOSE_BUTTON, AUTH_ERROR,
 } from '../lib/authStyles'
@@ -155,7 +156,7 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
     setCaptchaToken('')
 
     if (error) {
-      setError(error.message)
+      setError(authErrorMessage(error, 'reset'))
       return
     }
     setSubmitted(true)
@@ -258,8 +259,9 @@ export default function LoginPage() {
   const [showSignInModal, setShowSignInModal] = useState(false)
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false)
   // Set when Supabase answers "Email not confirmed": the person registered
-  // but never entered the code. The error banner then offers "Resend code",
-  // which opens the confirm-email dialog for that address.
+  // but never entered the code. The error banner then offers "Enter code",
+  // which opens the confirm-email dialog for that address (it sends a code
+  // unless one went out in the last few minutes — see ConfirmEmailForm).
   const [unconfirmedEmail, setUnconfirmedEmail] = useState('')
   const [showConfirmEmail, setShowConfirmEmail] = useState(false)
   const signInTriggerRef = useRef(null)
@@ -328,7 +330,7 @@ export default function LoginPage() {
         setError('Email not confirmed.')
         setUnconfirmedEmail(email)
       } else {
-        setError(signInError.message && signInError.message !== '{}' ? signInError.message : 'Something went wrong. Please try again.')
+        setError(authErrorMessage(signInError, 'signin'))
       }
       return { ok: false, invalidCredentials }
     }
@@ -364,7 +366,7 @@ export default function LoginPage() {
     onForgotPassword: openForgotPasswordModal,
     onDismissError: () => { setError(null); setUnconfirmedEmail('') },
     errorAction: unconfirmedEmail
-      ? { label: 'Resend code', onClick: () => { setShowSignInModal(false); setShowConfirmEmail(true) } }
+      ? { label: 'Enter code', onClick: () => { setShowSignInModal(false); setShowConfirmEmail(true) } }
       : null,
     captcha: TURNSTILE_ENABLED
       ? <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />

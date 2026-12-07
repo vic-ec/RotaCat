@@ -17,6 +17,8 @@ import DateFieldButton from '../components/DateFieldButton'
 import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
+import { authErrorMessage } from '../lib/authErrors'
+import { noteCodeSent } from '../lib/signupCode'
 import TurnstileSlot from '../components/TurnstileSlot'
 import { authButtonClass, AUTH_LINK, AUTH_ERROR, AUTH_MODAL } from '../lib/authStyles'
 import { TURNSTILE_ENABLED } from '../components/TurnstileWidget'
@@ -167,9 +169,12 @@ function RoleModal({ role, onClose }) {
     setCaptchaToken('')
 
     if (error) {
-      setError(error.message && error.message !== '{}' ? error.message : 'Something went wrong. Please try again.')
+      setError(authErrorMessage(error, 'signup'))
       return
     }
+    // signUp has just emailed the code — recorded so the code screen (and
+    // the sign-in page, if they leave and come back) does not replace it.
+    noteCodeSent(email)
     setSubmitted(true)
   }
 

@@ -356,10 +356,12 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, trig
 // before entering the emailed code, and has come back with it. Asks for
 // the email only, then shows the usual code form without sending a new
 // code (a new one would cancel the one in their hand).
-function HaveCodeModal({ onClose, onConfirmed }) {
-  const [email, setEmail] = useState('')
+// `initialEmail` is the address from the confirmation email's own button
+// (/login?code=1&email=…): with it the email step is skipped.
+function HaveCodeModal({ onClose, onConfirmed, initialEmail = '' }) {
+  const [email, setEmail] = useState(initialEmail)
   const [touched, setTouched] = useState(false)
-  const [confirmedEmail, setConfirmedEmail] = useState('')
+  const [confirmedEmail, setConfirmedEmail] = useState(() => (isValidEmail(initialEmail) ? initialEmail : ''))
   const emailRef = useRef(null)
   const invalid = touched && !isValidEmail(email.trim())
 
@@ -383,7 +385,8 @@ function HaveCodeModal({ onClose, onConfirmed }) {
       ) : (
         <form onSubmit={handleSubmit} noValidate>
           <p className="text-sm text-ink-muted">
-            Enter the email you registered with. We won&apos;t send a new code.
+            Enter the email you registered with, then use the code already in your inbox.
+            We won&apos;t send a new one unless you ask.
           </p>
           <AuthField
             ref={emailRef}
@@ -430,6 +433,7 @@ export default function LoginPage() {
   const [unconfirmedEmail, setUnconfirmedEmail] = useState('')
   const [showConfirmEmail, setShowConfirmEmail] = useState(false)
   const [showHaveCode, setShowHaveCode] = useState(false)
+  const [haveCodeEmail, setHaveCodeEmail] = useState('')
   const signInTriggerRef = useRef(null)
   const forgotTriggerRef = useRef(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -450,6 +454,17 @@ export default function LoginPage() {
   // param is stripped right back out so it doesn't reopen on a later
   // back-navigation to this same URL.
   useEffect(() => {
+    // The confirmation email's "Enter this code in RotaCat" button. A "+"
+    // in an address arrives as a space in a query string; put it back.
+    if (searchParams.get('code') === '1') {
+      setHaveCodeEmail((searchParams.get('email') || '').trim().replace(/ /g, '+'))
+      setShowHaveCode(true)
+      const next = new URLSearchParams(searchParams)
+      next.delete('code')
+      next.delete('email')
+      setSearchParams(next, { replace: true })
+      return
+    }
     if (searchParams.get('forgot') === '1') {
       setShowForgotPasswordModal(true)
       setSearchParams(prev => {
@@ -660,7 +675,8 @@ export default function LoginPage() {
       )}
       {showHaveCode && (
         <HaveCodeModal
-          onClose={() => setShowHaveCode(false)}
+          initialEmail={haveCodeEmail}
+          onClose={() => { setShowHaveCode(false); setHaveCodeEmail('') }}
           onConfirmed={() => { setShowHaveCode(false); navigate('/') }}
         />
       )}

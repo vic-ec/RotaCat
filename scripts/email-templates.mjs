@@ -46,7 +46,11 @@ const authTemplates = {
     greeting: GREETING,
     intro: 'Thanks for creating a RotaCat account. Enter this code on the confirmation screen to finish signing up &mdash; it is valid for one hour.',
     panel: panelLabel('Confirmation code') + panelCode('{{ .Token }}'),
+    // For someone who has closed the confirmation screen: opens it again
+    // for this address, without sending a new code (LoginPage, ?code=1).
+    button: { label: 'Enter this code in RotaCat', href: '{{ .SiteURL }}/login?code=1&amp;email={{ .Email }}' },
     notes: [
+      'Closed the confirmation screen? The button above opens it again.',
       'Once your email is confirmed, an administrator still needs to approve your account to give you full access.',
     ],
     footnote: "If you didn't create a RotaCat account, you can ignore this email.",

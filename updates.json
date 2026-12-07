@@ -1,5 +1,11 @@
 [
   {
+    "number": 554,
+    "version": "v1.554",
+    "mergedAt": "2026-12-07T20:15:24Z",
+    "summary": "Staff list: leave end date and rotation end date shown separately, with a yellow switch for anyone on leave"
+  },
+  {
     "number": 549,
     "version": "v1.549",
     "mergedAt": "2026-12-07T15:32:36Z",

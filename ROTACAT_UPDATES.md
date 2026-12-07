@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.554 | 7 Dec 2026 | 22:15 | Staff list: leave end date and rotation end date shown separately, with a yellow switch for anyone on leave |
 | v1.549 | 7 Dec 2026 | 17:32 | Leave requests now show in the year they were made or decided, as well as the year they apply to |
 | v1.548 | 7 Dec 2026 | 17:28 | Single-day leave asks for one date; pending requests show whatever year they fall in |
 | v1.543 | 7 Dec 2026 | 13:52 | Sign-up: fix a mistyped email from the code screen; Staff list filter for unconfirmed emails |

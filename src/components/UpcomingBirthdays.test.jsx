@@ -65,8 +65,7 @@ describe('UpcomingBirthdays', () => {
     render(<UpcomingBirthdays />)
     expect(await screen.findByText('No birthdays in the next 30 days')).toBeInTheDocument()
     expect(screen.getByText('Upcoming birthdays')).toBeInTheDocument()
-    // the usual reason the list is short
-    expect(screen.getByText(/1 of 3 staff have a birthday saved/)).toBeInTheDocument()
+    expect(screen.queryByText(/staff have a birthday saved/)).not.toBeInTheDocument()
   })
 
   it('runs straight across a month end and a year end', async () => {

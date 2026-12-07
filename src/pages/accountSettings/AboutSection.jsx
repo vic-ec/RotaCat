@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CircleCheck, ExternalLink, GlobeX, RefreshCcwDot } from 'lucide-react'
-import { APP_VERSION } from '../../lib/appVersion'
+import { versionLabel } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
 import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
 
@@ -35,7 +35,7 @@ export default function AboutSection() {
 
   let status = null
   if (applying) {
-    status = <RefreshCcwDot className="h-5 w-5 animate-spin text-ink-muted" role="img" aria-label="Updating" />
+    status = <span title="Updating" className="flex"><RefreshCcwDot className="h-5 w-5 animate-spin text-ink-muted" role="img" aria-label="Updating" /></span>
   } else if (available) {
     status = (
       <button
@@ -61,7 +61,7 @@ export default function AboutSection() {
       <div className={row}>
         <span className={title}>Version</span>
         <span className="flex items-center gap-2" role="status">
-          <span className="whitespace-nowrap text-ink-muted" data-testid="app-version">{APP_VERSION.label}</span>
+          <span className="whitespace-nowrap text-ink-muted" data-testid="app-version">{versionLabel()}</span>
           {status}
         </span>
       </div>

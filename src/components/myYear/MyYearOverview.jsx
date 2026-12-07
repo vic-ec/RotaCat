@@ -187,7 +187,9 @@ function DayRow({ day, data, profileId, isAdmin, own, onClose }) {
       </p>
       <span aria-hidden="true" className="hidden h-5 w-px bg-slate-line sm:block" />
       <DayWhat day={day} facts={facts} />
-      <span className="ml-auto flex items-center gap-3">
+      {/* min-h: the × (28px) only shows for a day other than today, and
+          without a floor the Today row came out shorter than Selected. */}
+      <span className="ml-auto flex min-h-[28px] items-center gap-3">
         {facts.link && <Link to={facts.link.to} aria-label={facts.link.aria} className={linkClass}>{facts.link.label}</Link>}
         {onClose && !isToday && (
           <button type="button" onClick={onClose} aria-label="Back to today" className="btn-close h-7 w-7 text-ink-muted">

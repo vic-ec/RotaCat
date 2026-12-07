@@ -256,8 +256,8 @@ export default function SetPasswordPage() {
 
   // The 14-day window on an admin-issued password has closed. Sign-in
   // normally refuses it before this screen; this is the backstop for a
-  // session that was already open when it lapsed. No form — the person
-  // needs an admin to regenerate, and the sign-out link is the way out.
+  // session that was already open when it lapsed. No form — the way on
+  // is the sign-out link, then Forgot password (or an admin regenerating).
   const expired = isTempPasswordExpired(profile)
   const heading = expired ? 'Temporary password expired' : 'Set your password'
   const intro = expired

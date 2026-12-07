@@ -202,7 +202,7 @@ describe('SetPasswordPage', () => {
     }
     renderPage()
     expect(screen.getByRole('heading', { name: 'Temporary password expired' })).toBeInTheDocument()
-    expect(screen.getByText(/Ask an admin to issue a new one/)).toBeInTheDocument()
+    expect(screen.getByText(/use “Forgot password” to choose a new one/)).toBeInTheDocument()
     expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out instead' })).toBeInTheDocument()
   })

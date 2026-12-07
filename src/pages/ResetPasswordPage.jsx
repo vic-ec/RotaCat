@@ -14,7 +14,7 @@ import { authFieldClass, authButtonClass, AUTH_LABEL_LG, AUTH_BUTTON_OUTLINE, AU
 
 
 export default function ResetPasswordPage() {
-  const { user, loading } = useAuth()
+  const { user, profile, loading, refreshProfile } = useAuth()
   const navigate = useNavigate()
 
   const [password, setPassword] = useState('')
@@ -48,12 +48,28 @@ export default function ResetPasswordPage() {
 
     setSubmitting(true)
     const { error } = await supabase.auth.updateUser({ password })
-    setSubmitting(false)
 
     if (error) {
+      setSubmitting(false)
       setError(authErrorMessage(error, 'reset'))
       return
     }
+
+    // Someone still on an admin-issued password has now chosen their own,
+    // which is all the forced change at /set-password asks for. Without
+    // this they would be sent there next and asked for a "temporary
+    // password" they no longer have — or, past its 14 days, told it had
+    // expired with no way on. Same write SetPasswordPage makes, and only
+    // after the password itself changed.
+    if (profile?.must_change_password) {
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ must_change_password: false, temp_password_issued_at: null })
+        .eq('id', profile.id)
+      if (profileError) console.error('Password reset, but the temporary-password flag was not cleared:', profileError.message)
+      else await refreshProfile?.()
+    }
+    setSubmitting(false)
     setDone(true)
   }
 

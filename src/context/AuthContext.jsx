@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { ALREADY_REGISTERED_CODE, ALREADY_REGISTERED_MESSAGE } from '../lib/authErrors'
 import { clearContactCache } from '../lib/contactCard'
 import { isTempPasswordExpired, TEMP_PASSWORD_EXPIRED_CODE, TEMP_PASSWORD_EXPIRED_MESSAGE } from '../lib/tempPassword'
 
@@ -126,7 +127,7 @@ export function AuthProvider({ children }) {
   // copies it onto the profile as the scheduled start/end so the approving
   // admin sees it pre-filled; nothing activates until they approve.
   async function signUp(email, password, name, surname, role = 'doctor', category = null, phone = null, captchaToken, period = {}) {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -142,7 +143,16 @@ export function AuthProvider({ children }) {
         }
       }
     })
-    return { error }
+    if (error) return { error }
+    // For an address that already has a confirmed account, Auth answers as
+    // if the sign-up worked (so the form cannot be used to test who has an
+    // account) but creates nothing and sends no code. The one tell is a
+    // user with no identities. Without this the person is shown "We sent a
+    // 6-digit code" and waits for an email that is never coming.
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return { error: { code: ALREADY_REGISTERED_CODE, message: ALREADY_REGISTERED_MESSAGE } }
+    }
+    return { error: null }
   }
 
   // Confirms a signup using the 6-digit code from the "Confirm signup" email
@@ -155,8 +165,11 @@ export function AuthProvider({ children }) {
     return { error }
   }
 
-  async function resendSignupOtp(email) {
-    const { error } = await supabase.auth.resend({ type: 'signup', email })
+  // Supabase's CAPTCHA protection covers /resend as well as sign-up and
+  // sign-in, so this needs its own fresh Turnstile token (/verify, above,
+  // is not covered).
+  async function resendSignupOtp(email, captchaToken) {
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken } })
     return { error }
   }
 

@@ -76,7 +76,7 @@ export default function RegeneratePasswordPanel({ person, email, onCancel, onDon
           </>
         )}
         <div className={actionsRow}>
-          <button type="button" className="btn-primary btn-sheet" onClick={onDone}>Done</button>
+          <button type="button" className="btn-primary btn-sheet" onClick={onDone}>Dismiss</button>
         </div>
       </div>
     )

@@ -60,11 +60,13 @@ const COPY = {
 // upcomingRotationStatus in internRotations.js for the underlying
 // situation this formats.
 function upcomingChipAndLine(doctor, doctorRotations, year) {
-  const chip = { tone: 'neutral', text: `Starts ${formatPositionDate(doctor.scheduled_active_date, year)}` }
+  const chip = { tone: 'neutral', text: doctor.scheduled_active_date ? `Starts ${formatPositionDate(doctor.scheduled_active_date, year)}` : 'No start date' }
   const status = upcomingRotationStatus(doctorRotations)
   if (status.situation === 'none') return { chip, line: 'No rotations added yet' }
   if (status.situation === 'single') {
     const key = rotationTypeKey(status.rotation.rotation_type, status.rotation.subtype)
+    // No end date yet: nothing to count months to.
+    if (!status.rotation.end_date) return { chip, line: `${rotationTypeShortName(key)} · ongoing` }
     const months = monthSpan(status.rotation.start_date, status.rotation.end_date)
     return {
       chip,
@@ -74,7 +76,7 @@ function upcomingChipAndLine(doctor, doctorRotations, year) {
   const names = status.rotations.map(r => rotationTypeShortName(rotationTypeKey(r.rotation_type, r.subtype)))
   return {
     chip,
-    line: `${names[0]}, then ${names.slice(1).join(', ')} · block ends ${formatPositionDate(status.blockEnd, year)}`,
+    line: `${names[0]}, then ${names.slice(1).join(', ')} · ${status.blockEnd ? `block ends ${formatPositionDate(status.blockEnd, year)}` : 'ongoing'}`,
   }
 }
 

@@ -150,7 +150,15 @@ export function leaveTotals(requests, year, today, allowance) {
     daysBooked: booked,
     daysTaken: taken,
     daysUpcoming: booked - taken,
-    pendingRequests: rows.filter(r => r.status === 'pending' && r.date_from >= ys && r.date_from <= ye).length,
+    // Pending is a queue, not a year total: every request still waiting
+    // that touches the year shown or hasn't ended yet, whatever its year
+    // (a request for next January shows in December). `pendingElsewhere`
+    // is the part outside the year shown, for the line under the number.
+    ...(() => {
+      const pending = rows.filter(r => r.status === 'pending' && (touches(r, ys, ye) || r.date_to >= today))
+        .sort((a, b) => a.date_from.localeCompare(b.date_from))
+      return { pendingRequests: pending.length, pendingElsewhere: pending.filter(r => !touches(r, ys, ye)) }
+    })(),
     sickDays: sick.reduce((s, r) => s + clipDays(r, ys, ye), 0),
     sickRequests: sick.length,
   }

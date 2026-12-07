@@ -20,7 +20,7 @@ const person = (id, name, surname, extra = {}) => ({
 })
 const APPROVED = [
   person('p1', 'Ada', 'Nkosi'),
-  person('p2', 'Ben', 'Zulu', { category: 'Registrar' }),
+  person('p2', 'Ben', 'Zulu', { category: 'Registrar', scheduled_inactive_date: '2099-01-01' }),
   person('p3', 'Cara', 'Oldman', { is_active: false }),
 ]
 const PENDING = [person('n1', 'Nia', 'Newcomer', { is_approved: false, is_active: false, created_at: '2026-11-20T09:15:00' })]
@@ -32,6 +32,7 @@ vi.mock('../lib/supabase', () => ({
     auth: { getUser: () => Promise.resolve({ data: { user: { id: 'admin-1' } } }) },
     rpc(name) {
       if (name === 'get_staff_emails') return Promise.resolve({ data: APPROVED.map(p => ({ id: p.id, email: `${p.surname.toLowerCase()}@example.com` })), error: null })
+      if (name === 'get_current_leave_profile_ids') return Promise.resolve({ data: [{ profile_id: 'p2' }], error: null })
       return Promise.resolve({ data: [], error: null })
     },
     from(table) {
@@ -42,6 +43,7 @@ vi.mock('../lib/supabase', () => ({
           if (prop === 'then') {
             if (payload) writes.push([table, payload, filters])
             let data = []
+            if (table === 'leave_requests' && !payload) data = [{ profile_id: 'p2', date_from: '2026-01-01', date_to: '2098-12-11', leave_type: 'annual' }]
             if (table === 'profiles' && !payload) {
               data = filters.some(([c, v]) => c === 'is_approved' && v === false) ? PENDING : APPROVED
             }
@@ -90,6 +92,14 @@ describe('StaffListPage — any viewer', () => {
     expect(within(panels[1]).getByText('Ada Nkosi')).toBeInTheDocument()
     // Inactive accounts are on All Staff only.
     expect(screen.queryAllByText('Cara Oldman')).toHaveLength(0)
+  })
+
+  it('someone on leave shows when the leave ends and, separately, when their rotation ends', async () => {
+    auth.current = { isAdmin: true, canViewStaffList: true, profile: { id: 'admin-1' } }
+    renderPage()
+    expect((await screen.findAllByText(/On leave until 11 Dec/)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Rotation ends 1 Jan/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/On leave until 1 Jan/)).not.toBeInTheDocument()
   })
 
   it('All Staff includes inactive accounts', async () => {

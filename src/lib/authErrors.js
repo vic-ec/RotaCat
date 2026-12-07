@@ -32,7 +32,7 @@ export function authErrorMessage(error, context = '') {
 
   if (code === 'otp_expired' || /token has expired or is invalid/i.test(message)) {
     return context === 'reset'
-      ? 'This link has expired or was already used. Request a new one.'
+      ? 'This password reset has expired or was already used. Request a new code.'
       : 'That code is not right, or it has expired. Use the code from the newest email, or ask for a new one below.'
   }
 

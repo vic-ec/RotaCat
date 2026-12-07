@@ -31,8 +31,8 @@ const previewsDir = resolve(root, 'docs/email-templates')
 // ── The three Auth templates ────────────────────────────────────────────
 // Go-template placeholders go through verbatim; Supabase fills them when
 // it sends. {{ .Token }} is the 6-digit code the app's ConfirmEmailForm
-// asks for; {{ .ConfirmationURL }} already carries the redirect_to the
-// app passed (reset lands on /reset-password).
+// and the Forgot-password dialog ask for; {{ .ConfirmationURL }} (change
+// email only) already carries the redirect_to the app passed.
 // Both sign-up paths store the first name in auth user metadata (the app's
 // signUp passes `name`; admin-staff-credentials sets user_metadata.name), so
 // the Auth templates can greet by name. The Go conditional falls back to a
@@ -55,14 +55,17 @@ const authTemplates = {
     ],
     footnote: "If you didn't create a RotaCat account, you can ignore this email.",
   }),
+  // A code, and deliberately no link or button: a link's single-use token
+  // is the same one behind the code, so a mail scanner that opens the link
+  // (as government mail filters do) would spend the code along with it.
   'reset-password': renderEmail({
-    preheader: 'Choose a new RotaCat password.',
+    preheader: 'Your RotaCat password reset code is {{ .Token }}.',
     heading: 'Reset your password',
     greeting: GREETING,
-    intro: 'We received a request to reset the password for the RotaCat account registered to <strong>{{ .Email }}</strong>. Use the button below to choose a new one.',
-    button: { label: 'Choose a new password', href: '{{ .ConfirmationURL }}' },
+    intro: 'We received a request to reset the password for the RotaCat account registered to <strong>{{ .Email }}</strong>. Enter this code on the reset screen to choose a new one &mdash; it is valid for one hour.',
+    panel: panelLabel('Reset code') + panelCode('{{ .Token }}'),
     notes: [
-      'The link is valid for one hour and can be used once. Your new password needs at least 10 characters, including an uppercase letter, a lowercase letter, a number and a symbol.',
+      'Only the newest code works. Your new password needs at least 10 characters, including an uppercase letter, a lowercase letter, a number and a symbol.',
     ],
     footnote: "If you didn't ask to reset your password, you can ignore this email.",
   }),

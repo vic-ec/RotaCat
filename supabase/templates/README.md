@@ -25,7 +25,7 @@ file's full contents into the matching template in the dashboard
 | File | Dashboard template | Subject | Triggered by |
 | --- | --- | --- | --- |
 | `confirm-signup.html` | Confirm sign up | `Your RotaCat confirmation code` | Create account (`signUp`) and "Resend code" |
-| `reset-password.html` | Reset password | `Reset your RotaCat password` | Forgot password on `/login` |
+| `reset-password.html` | Reset password | `Your RotaCat password reset code` | Forgot password on `/login` |
 | `change-email.html` | Change email address | `Confirm your new RotaCat email address` | Account settings → change email |
 
 The remaining dashboard templates (Magic link, Invite user, Reauthentication)
@@ -39,6 +39,11 @@ are not used by the app and are left at Supabase's defaults.
 - "Contact your administrator" links to `admin.rotacat@gmail.com`
   (`ADMIN_EMAIL` in `_shared/email.ts`). Change it there, not in the HTML.
 
+- **Reset password** uses `{{ .Token }}` too, and must not carry a
+  `{{ .ConfirmationURL }}` link: a mail scanner that opens the link spends the
+  code with it. The app (from the release that added the code screen) asks for
+  the code in the Forgot-password dialog. **Paste this template only once that
+  release is live** — an older app has nowhere to type a code.
 - **Confirm sign up** uses `{{ .Token }}`, the 6-digit code the app's
   confirmation screen asks for. It says the code lasts one hour; that is the
   project's default OTP expiry (Authentication → Providers → Email → "Email

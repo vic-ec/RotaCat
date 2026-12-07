@@ -82,30 +82,33 @@ export default function ResetPasswordPage() {
     )
   }
 
-  // Still resolving the recovery link from the URL
+  // Still resolving the session: the reset code has just been accepted on
+  // the sign-in page, or (emails sent before codes) a recovery link is
+  // being read from the URL
   if (loading) {
     return (
       <div className="auth-page flex min-h-dvh flex-col items-center justify-center px-4">
-        <p className="text-sm text-auth-sheet-ink">Verifying your reset link…</p>
+        <p className="text-sm text-auth-sheet-ink">Just a moment…</p>
         <AuthFooter onSheen />
       </div>
     )
   }
 
-  // No session — the link was invalid, expired, or already used
+  // No session — nobody arrived here from an accepted code, or an older
+  // email's link was invalid, expired, or already used
   if (!user) {
     return (
       <div className="auth-page flex min-h-dvh flex-col items-center justify-center px-4">
         <div className={`w-full max-w-[560px] p-8 text-center ${AUTH_PANEL}`}>
-          <h2 className="font-display text-xl font-bold text-ink">Link expired</h2>
+          <h2 className="font-display text-xl font-bold text-ink">Start again</h2>
           <p className="mt-2 text-sm text-ink-muted">
-            This password reset link is invalid or has expired. Request a new one to continue.
+            This password reset has expired or was already used. Request a new code to continue.
           </p>
           <Link
             to="/login?forgot=1"
             className={`${AUTH_BUTTON_OUTLINE} mt-6`}
           >
-            Request a new link
+            Request a new code
           </Link>
         </div>
         <AuthFooter onSheen />

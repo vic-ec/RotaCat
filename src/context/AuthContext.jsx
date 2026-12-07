@@ -155,8 +155,11 @@ export function AuthProvider({ children }) {
     return { error }
   }
 
-  async function resendSignupOtp(email) {
-    const { error } = await supabase.auth.resend({ type: 'signup', email })
+  // Supabase's CAPTCHA protection covers /resend as well as sign-up and
+  // sign-in, so this needs its own fresh Turnstile token (/verify, above,
+  // is not covered).
+  async function resendSignupOtp(email, captchaToken) {
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { captchaToken } })
     return { error }
   }
 

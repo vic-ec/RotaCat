@@ -90,4 +90,16 @@ describe('ConfirmEmailForm', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/wait a few minutes/))
     expect(screen.getByText(/We have not yet sent a code to/)).toBeInTheDocument()
   })
+
+  it('offers "Change it" for a wrong address only where the caller can act on it', async () => {
+    const user = userEvent.setup()
+    const onChangeEmail = vi.fn()
+    const { unmount } = renderForm()
+    expect(screen.queryByRole('button', { name: 'Change it' })).toBeNull()
+    unmount()
+
+    renderForm({ onChangeEmail })
+    await user.click(screen.getByRole('button', { name: 'Change it' }))
+    expect(onChangeEmail).toHaveBeenCalled()
+  })
 })

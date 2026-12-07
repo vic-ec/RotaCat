@@ -17,7 +17,7 @@ import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
 import { authErrorMessage } from '../lib/authErrors'
-import { noteCodeSent } from '../lib/signupCode'
+import { forgetCodeSent, noteCodeSent } from '../lib/signupCode'
 import TurnstileSlot from '../components/TurnstileSlot'
 import { authButtonClass, AUTH_LINK, AUTH_ERROR, AUTH_MODAL } from '../lib/authStyles'
 import { TURNSTILE_ENABLED } from '../components/TurnstileWidget'
@@ -215,7 +215,15 @@ function RoleModal({ role, onClose }) {
       )}
     >
       {submitted ? (
-        <ConfirmEmailForm email={email} onConfirmed={() => navigate('/')} />
+        <ConfirmEmailForm
+          email={email}
+          onConfirmed={() => navigate('/')}
+          // Back to the form with everything still filled in, to correct
+          // the address and register again. The sign-up under the mistyped
+          // address is left behind unconfirmed (nobody can confirm it); an
+          // admin sees it as an unverified registration and can reject it.
+          onChangeEmail={() => { forgetCodeSent(); setError(''); setSubmitted(false) }}
+        />
       ) : (
         <form id="role-details-form" onSubmit={handleSubmit}>
           {/* Honeypot — off-screen and unreachable by keyboard/AT, so a

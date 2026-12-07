@@ -13,7 +13,9 @@ export function useAccountListFilters({ isAdmin, location, tab, activeAccounts, 
   // viewer can filter to e.g. "Registrar OR MO" within one dimension.
   // signin: 'never' — accounts handed over (a temporary password) that
   // nobody has signed in to yet; the dashboard's row links here with
-  // ?signin=never.
+  // ?signin=never. 'unconfirmed' — the login email was never confirmed
+  // (profiles.email_verified), so Auth refuses the sign-in outright: a
+  // self-registration that skipped the code, or a placeholder address.
   const [accountFilters, setAccountFilters] = useState(() => ({
     q: '', role: new Set(), category: new Set(), status: new Set(), isAdmin: new Set(),
     signin: new Set(isAdmin && new URLSearchParams(location.search).get('signin') === 'never' ? ['never'] : []),
@@ -110,7 +112,7 @@ export function useAccountListFilters({ isAdmin, location, tab, activeAccounts, 
       onChange: next => setAccountFilterDimension('isAdmin', next),
     }, {
       key: 'signin', label: 'Sign-in',
-      options: [{ value: 'never', label: 'Not signed in yet' }],
+      options: [{ value: 'never', label: 'Not signed in yet' }, { value: 'unconfirmed', label: 'Email not confirmed' }],
       selected: accountFilters.signin,
       onChange: next => setAccountFilterDimension('signin', next),
     }] : []),
@@ -140,7 +142,12 @@ export function useAccountListFilters({ isAdmin, location, tab, activeAccounts, 
       const isAdminKey = person.is_admin ? 'yes' : 'no'
       if (!accountFilters.isAdmin.has(isAdminKey)) return false
     }
-    if (accountFilters.signin.has('never') && !neverSignedInIds.has(person.id)) return false
+    // Either box, like the other groups: someone matching any ticked one.
+    if (accountFilters.signin.size > 0) {
+      const never = accountFilters.signin.has('never') && neverSignedInIds.has(person.id)
+      const unconfirmed = accountFilters.signin.has('unconfirmed') && person.email_verified === false
+      if (!never && !unconfirmed) return false
+    }
     return true
   })
 

@@ -16,7 +16,7 @@ export const ALREADY_REGISTERED_MESSAGE =
 const GENERIC = 'Something went wrong. Please try again.'
 
 // "For security purposes, you can only request this after 42 seconds."
-function secondsToWait(message) {
+export function secondsToWait(message) {
   const match = /after (\d+) seconds?/i.exec(message || '')
   return match ? Number(match[1]) : null
 }

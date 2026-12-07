@@ -13,7 +13,7 @@ import TurnstileSlot from '../components/TurnstileSlot'
 import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
-import { authErrorMessage } from '../lib/authErrors'
+import { authErrorMessage, secondsToWait } from '../lib/authErrors'
 import {
   authButtonClass, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_PANEL_TITLE, AUTH_CLOSE_BUTTON, AUTH_ERROR,
 } from '../lib/authStyles'
@@ -122,6 +122,21 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
 
   const emailInvalid = emailTouched && email.length > 0 && !isValidEmail(email)
 
+  // Auth's "you can only request this after N seconds": shown as a live
+  // countdown, with Send held until it runs out.
+  const [waitUntil, setWaitUntil] = useState(0)
+  const [wait, setWait] = useState(0)
+  useEffect(() => {
+    if (!waitUntil) { setWait(0); return undefined }
+    const tick = () => {
+      const left = Math.ceil((waitUntil - Date.now()) / 1000)
+      if (left <= 0) { setWait(0); setWaitUntil(0) } else setWait(left)
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [waitUntil])
+
   // Closing (X, backdrop, Escape, or "Back to sign in") resets the form —
   // otherwise reopening after a successful request would keep showing
   // "Check your email" instead of a fresh form for a different address.
@@ -131,6 +146,7 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
       setEmail('')
       setEmailTouched(false)
       setError('')
+      setWaitUntil(0)
     }
   }, [isOpen])
 
@@ -156,7 +172,10 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
     setCaptchaToken('')
 
     if (error) {
-      setError(authErrorMessage(error, 'reset'))
+      // "Wait N seconds": count it down and hold the button until then.
+      const seconds = secondsToWait(error.message)
+      if (seconds !== null) setWaitUntil(Date.now() + seconds * 1000)
+      else setError(authErrorMessage(error, 'reset'))
       return
     }
     setSubmitted(true)
@@ -165,7 +184,7 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
   return (
     <AuthModal
       open={isOpen}
-      size="small"
+      size="medium"
       title={submitted ? 'Check your email' : 'Reset your password'}
       titleId="forgot-title"
       onClose={onClose}
@@ -176,10 +195,10 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
           <button
             type="submit"
             form="forgot-password-form"
-            disabled={submitting || (TURNSTILE_ENABLED && !captchaToken)}
+            disabled={submitting || wait > 0 || (TURNSTILE_ENABLED && !captchaToken)}
             className={authButtonClass({ large: false })}
           >
-            {submitting ? 'Sending…' : 'Send reset link'}
+            {submitting ? 'Sending…' : wait > 0 ? `Send reset link in ${wait}s` : 'Send reset link'}
           </button>
           <p className="mt-3 text-center text-sm text-ink-light">
             Remembered it after all?{' '}
@@ -235,9 +254,9 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
 
           <TurnstileSlot ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
 
-          {error && (
+          {(error || wait > 0) && (
             <div role="alert" className={`mt-4 ${AUTH_ERROR}`}>
-              {error}
+              {wait > 0 ? `Please wait ${wait} second${wait === 1 ? '' : 's'} before asking for another email.` : error}
             </div>
           )}
         </form>
@@ -472,7 +491,7 @@ export default function LoginPage() {
       )}
       {showConfirmEmail && (
         <AuthModal
-          size="small"
+          size="medium"
           title="Confirm your email"
           titleId="confirm-email-title"
           onClose={() => setShowConfirmEmail(false)}

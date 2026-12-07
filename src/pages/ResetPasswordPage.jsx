@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PASSWORD_HINT_SHORT, passwordProblem } from '../lib/passwordPolicy'
@@ -7,14 +7,13 @@ import { authErrorMessage } from '../lib/authErrors'
 import AuthHero from '../components/AuthHero'
 import AuthFooter from '../components/AuthFooter'
 import CapsLockNotice from '../components/CapsLockNotice'
-import PasswordRequirementsInfo from '../components/PasswordRequirementsInfo'
 import PasswordRevealToggle from '../components/PasswordRevealToggle'
 import { useCapsLockWarning } from '../lib/useCapsLockWarning'
 import { authFieldClass, authButtonClass, AUTH_LABEL_LG, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_ERROR, AUTH_HINT, AUTH_FIELD_ERROR } from '../lib/authStyles'
 
 
 export default function ResetPasswordPage() {
-  const { user, loading } = useAuth()
+  const { user, profile, loading, refreshProfile } = useAuth()
   const navigate = useNavigate()
 
   const [password, setPassword] = useState('')
@@ -32,6 +31,11 @@ export default function ResetPasswordPage() {
   const mismatch = confirm.length > 0 && password !== confirm
   const matches = confirm.length > 0 && password === confirm
 
+  // A submit error about the passwords is out of date as soon as either
+  // field is edited — the live match check under Confirm takes over — so
+  // it is withdrawn then rather than left contradicting it.
+  useEffect(() => { setError('') }, [password, confirm])
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
@@ -48,12 +52,28 @@ export default function ResetPasswordPage() {
 
     setSubmitting(true)
     const { error } = await supabase.auth.updateUser({ password })
-    setSubmitting(false)
 
     if (error) {
+      setSubmitting(false)
       setError(authErrorMessage(error, 'reset'))
       return
     }
+
+    // Someone still on an admin-issued password has now chosen their own,
+    // which is all the forced change at /set-password asks for. Without
+    // this they would be sent there next and asked for a "temporary
+    // password" they no longer have — or, past its 14 days, told it had
+    // expired with no way on. Same write SetPasswordPage makes, and only
+    // after the password itself changed.
+    if (profile?.must_change_password) {
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ must_change_password: false, temp_password_issued_at: null })
+        .eq('id', profile.id)
+      if (profileError) console.error('Password reset, but the temporary-password flag was not cleared:', profileError.message)
+      else await refreshProfile?.()
+    }
+    setSubmitting(false)
     setDone(true)
   }
 
@@ -129,9 +149,8 @@ export default function ResetPasswordPage() {
 
             <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3 md:mt-8 md:gap-[22px]">
               <div>
-                <label htmlFor="password" className={`${AUTH_LABEL_LG} flex items-center gap-1.5`}>
+                <label htmlFor="password" className={AUTH_LABEL_LG}>
                   New password
-                  <PasswordRequirementsInfo align="center" />
                 </label>
                 <div className="relative">
                   <input

@@ -14,6 +14,8 @@ import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
 import { authErrorMessage, secondsToWait } from '../lib/authErrors'
+import { ADMIN_EMAIL } from '../lib/support'
+import { TEMP_PASSWORD_EXPIRED_SHORT } from '../lib/tempPassword'
 import {
   authButtonClass, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_PANEL_TITLE, AUTH_CLOSE_BUTTON, AUTH_ERROR,
 } from '../lib/authStyles'
@@ -256,8 +258,9 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, trig
       {submitted ? (
         <div className="text-center">
           <p className="text-sm text-ink-muted">
-            If an account exists for <span className="font-medium text-ink">{email.trim()}</span>, we&apos;ve
-            emailed it a 6-digit code.
+            {/* Kept short so it fits one row on the dialog's width and the
+                instruction below stays on the second. */}
+            If <span className="font-medium text-ink">{email.trim()}</span> has an account, we&apos;ve sent it a code.
             <span className="block">Enter it below to choose a new password.</span>
           </p>
 
@@ -306,6 +309,10 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, trig
           </button>
           <p className="mt-2 text-xs text-ink-light">
             Check your junk folder too. Only the newest code works, and it lasts one hour.
+            <span className="block">
+              Still nothing after a few minutes? Email{' '}
+              <a href={`mailto:${ADMIN_EMAIL}`} className={LINK_CLASS}>{ADMIN_EMAIL}</a>.
+            </span>
           </p>
           <button
             type="button"
@@ -432,6 +439,10 @@ export default function LoginPage() {
   // unless one went out in the last few minutes — see ConfirmEmailForm).
   const [unconfirmedEmail, setUnconfirmedEmail] = useState('')
   const [showConfirmEmail, setShowConfirmEmail] = useState(false)
+  // Set when sign-in refuses an admin-issued password past its 14 days.
+  // The banner then offers "Reset it", which opens Forgot password: a code
+  // to their inbox lets them choose a password without waiting for an admin.
+  const [tempExpired, setTempExpired] = useState(false)
   const [showHaveCode, setShowHaveCode] = useState(false)
   const [haveCodeEmail, setHaveCodeEmail] = useState('')
   const signInTriggerRef = useRef(null)
@@ -486,6 +497,7 @@ export default function LoginPage() {
   async function handleSignIn(email, password) {
     setError(null)
     setUnconfirmedEmail('')
+    setTempExpired(false)
 
     if (verifying) {
       setError('Please complete the verification check.')
@@ -506,7 +518,8 @@ export default function LoginPage() {
       if (invalidCredentials) {
         setError('Incorrect email or password.')
       } else if (signInError.code === 'temp_password_expired') {
-        setError(signInError.message)
+        setError(TEMP_PASSWORD_EXPIRED_SHORT)
+        setTempExpired(true)
       } else if (signInError.message === 'Email not confirmed') {
         setError('Email not confirmed.')
         setUnconfirmedEmail(email)
@@ -546,10 +559,12 @@ export default function LoginPage() {
     verifying,
     onForgotPassword: openForgotPasswordModal,
     onHaveCode: () => setShowHaveCode(true),
-    onDismissError: () => { setError(null); setUnconfirmedEmail('') },
+    onDismissError: () => { setError(null); setUnconfirmedEmail(''); setTempExpired(false) },
     errorAction: unconfirmedEmail
       ? { label: 'Enter code', onClick: () => { setShowSignInModal(false); setShowConfirmEmail(true) } }
-      : null,
+      : tempExpired
+        ? { label: 'Reset it', onClick: openForgotPasswordModal }
+        : null,
     captcha: TURNSTILE_ENABLED
       ? <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
       : null,

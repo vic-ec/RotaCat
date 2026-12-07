@@ -5,6 +5,7 @@ import AuthField from './AuthField'
 import TurnstileSlot from './TurnstileSlot'
 import { TURNSTILE_ENABLED } from './TurnstileWidget'
 import { authErrorMessage } from '../lib/authErrors'
+import { ADMIN_EMAIL } from '../lib/support'
 import { codeSentAt, forgetCodeSent, hasRecentCode, noteCodeSent, resendWaitSeconds } from '../lib/signupCode'
 import { authButtonClass, AUTH_LINK, AUTH_LINK_MUTED, AUTH_ERROR } from '../lib/authStyles'
 
@@ -179,6 +180,10 @@ export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = fal
       </button>
       <p className="mt-2 text-xs text-ink-light">
         Check your junk folder too. Only the newest code works.
+        <span className="block">
+          Still nothing after a few minutes? Email{' '}
+          <a href={`mailto:${ADMIN_EMAIL}`} className={AUTH_LINK}>{ADMIN_EMAIL}</a>.
+        </span>
       </p>
 
       {showBackLink && (

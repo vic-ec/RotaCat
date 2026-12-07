@@ -17,9 +17,9 @@ vi.mock('../lib/useIsDesktop', () => ({ useIsDesktop: () => desktop.current }))
 vi.mock('../lib/useAuthMascot', () => ({ useAuthMascot: () => 'mascot.png' }))
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 
-function renderPage() {
+function renderPage(entry = '/login') {
   return render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<p>Dashboard</p>} />
@@ -53,8 +53,30 @@ describe('LoginPage — desktop (lg and up)', () => {
     renderPage()
     const focusable = [...inlineForm().querySelectorAll('input, button, a')]
     expect(focusable.map(el => el.id || el.getAttribute('aria-label') || el.textContent.trim())).toEqual([
-      'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account',
+      'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account', 'Enter it',
     ])
+  })
+
+  it('the confirmation email\'s link opens the code window for that address', async () => {
+    resendSignupOtp.mockClear()
+    renderPage('/login?code=1&email=new%40example.com')
+    expect(await screen.findByLabelText('Confirmation code')).toBeInTheDocument()
+    expect(screen.getByText('new@example.com')).toBeInTheDocument()
+    expect(resendSignupOtp).not.toHaveBeenCalled()
+  })
+
+  it('"Have a confirmation code?" asks for the email, then the code, without sending a new one', async () => {
+    const user = userEvent.setup()
+    resendSignupOtp.mockClear()
+    renderPage()
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Enter it' }))
+    await user.type(document.querySelector('#have-code-email'), 'new@example.com')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.type(screen.getByLabelText('Confirmation code'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Confirm email' }))
+    await waitFor(() => expect(verifySignupOtp).toHaveBeenCalledWith('new@example.com', '123456'))
+    expect(resendSignupOtp).not.toHaveBeenCalled()
+    expect(await screen.findByText('Dashboard')).toBeInTheDocument()
   })
 
   it('gives the eye toggle its pressed state and the field it controls', async () => {
@@ -128,7 +150,7 @@ describe('LoginPage — desktop (lg and up)', () => {
     expect(document.activeElement).toBe(document.getElementById('password'))
   })
 
-  it('on an unconfirmed email: offers "Resend code", which opens the confirm-email dialog for that address', async () => {
+  it('on an unconfirmed email: offers "Enter code", which opens the confirm-email dialog for that address', async () => {
     const user = userEvent.setup()
     signIn.mockResolvedValue({ error: { message: 'Email not confirmed' } })
     renderPage()
@@ -139,7 +161,7 @@ describe('LoginPage — desktop (lg and up)', () => {
 
     const alert = document.querySelector('[role="alert"]')
     await waitFor(() => expect(alert).toHaveTextContent('Email not confirmed.'))
-    await user.click(within(alert).getByRole('button', { name: 'Resend code' }))
+    await user.click(within(alert).getByRole('button', { name: 'Enter code' }))
 
     const dialog = document.querySelector('[aria-labelledby="confirm-email-title"]')
     expect(dialog).toHaveAttribute('role', 'dialog')

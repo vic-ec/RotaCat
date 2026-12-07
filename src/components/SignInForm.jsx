@@ -122,12 +122,13 @@ export default function SignInForm({
   onSubmit,
   error = null,
   // Optional { label, onClick } shown inside the error banner — the one
-  // case today is "Resend code" next to "Email not confirmed".
+  // case today is "Enter code" next to "Email not confirmed".
   errorAction = null,
   submitting = false,
   verifying = false,
   captcha = null,
   onForgotPassword,
+  onHaveCode,
   onDismissError,
   autoFocus = false,
 }) {
@@ -354,6 +355,16 @@ export default function SignInForm({
           <Link to="/signup" className={LINK_CLASS}>
             Create an account
           </Link>
+        </p>
+      )}
+      {/* For someone who registered, closed the page and has come back with
+          the emailed code. A size down: secondary to the line above. */}
+      {inline && onHaveCode && (
+        <p className="-mt-2 text-center text-sm text-ink-light">
+          Have a confirmation code?{' '}
+          <button type="button" onClick={onHaveCode} className={LINK_CLASS}>
+            Enter it
+          </button>
         </p>
       )}
     </form>

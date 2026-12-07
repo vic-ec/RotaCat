@@ -54,6 +54,9 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
   // sitting-there-by-default risk of typing over what the registrant
   // actually submitted.
   const [editingDetails, setEditingDetails] = useState(false)
+  // What the three editable details held when editing began, so Cancel
+  // can put them back.
+  const [detailsBeforeEdit, setDetailsBeforeEdit] = useState(null)
   // Locums already on the roster under a name and mobile only (see
   // lib/locumCover.js). A registrant whose mobile matches one is very
   // likely the same person, so approving them can move those shifts onto
@@ -404,6 +407,23 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
     },
   ] : []
 
+  function startEditingDetails() {
+    setDetailsBeforeEdit({ firstName, surname, phone })
+    setEditingDetails(true)
+  }
+  function finishEditingDetails() {
+    setDetailsBeforeEdit(null)
+    setEditingDetails(false)
+  }
+  function cancelEditingDetails() {
+    if (detailsBeforeEdit) {
+      setFirstName(detailsBeforeEdit.firstName)
+      setSurname(detailsBeforeEdit.surname)
+      setPhone(detailsBeforeEdit.phone)
+    }
+    finishEditingDetails()
+  }
+
   const detailsFields = [
     editingDetails
       ? { key: 'firstName', label: 'First name', value: firstName, onChange: setFirstName }
@@ -421,7 +441,7 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
   return {
     status: 'ready',
     profile, fullName, assignedLabel, submittedDate, submittedTime,
-    editingDetails, setEditingDetails, detailsFields,
+    editingDetails, setEditingDetails, startEditingDetails, finishEditingDetails, cancelEditingDetails, detailsFields,
     role, onRoleChange: handleRoleChange,
     category, onCategoryChange: handleCategoryChange,
     contractType, onContractTypeChange: handleContractTypeChange,

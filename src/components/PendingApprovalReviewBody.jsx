@@ -21,13 +21,32 @@ export default function PendingApprovalReviewBody({ review }) {
         editing={review.editingDetails}
         fields={review.detailsFields}
         action={
-          <button
-            type="button"
-            onClick={() => review.setEditingDetails(o => !o)}
-            className="text-xs font-medium text-accent hover:underline"
-          >
-            {review.editingDetails ? 'Done editing' : 'Edit submitted details'}
-          </button>
+          review.editingDetails ? (
+            <span className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={review.cancelEditingDetails}
+                className="text-xs font-medium text-ink-muted hover:underline"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={review.finishEditingDetails}
+                className="text-xs font-medium text-accent hover:underline"
+              >
+                Done editing
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={review.startEditingDetails}
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              Edit submitted details
+            </button>
+          )
         }
       />
 

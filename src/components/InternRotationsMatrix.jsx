@@ -88,7 +88,8 @@ function activeChipAndLine(doctorRotations, year, today) {
       const nextKey = rotationTypeKey(status.next.rotation_type, status.next.subtype)
       return {
         chip: typeChip(status.current),
-        line: `Until ${formatPositionDate(status.current.end_date, year)}, then ${rotationTypeShortName(nextKey)} · block ends ${formatPositionDate(status.blockEnd, year)}`,
+        // An open-ended last rotation leaves the block with no end date.
+        line: `Until ${formatPositionDate(status.current.end_date, year)}, then ${rotationTypeShortName(nextKey)} · ${status.blockEnd ? `block ends ${formatPositionDate(status.blockEnd, year)}` : 'ongoing'}`,
       }
     }
     case 'last-in-block':

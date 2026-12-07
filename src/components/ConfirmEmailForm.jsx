@@ -29,10 +29,14 @@ import { authButtonClass, AUTH_LINK, AUTH_LINK_MUTED, AUTH_ERROR } from '../lib/
 // Asking for a code is CAPTCHA-protected like sign-in, and a Turnstile
 // token is single-use, so the form carries its own widget: the send on
 // mount waits for its token, and every resend takes a fresh one.
+// `onChangeEmail`, when given, adds "Wrong address? Change it" — for the
+// registration path, where a typo in the email means the code went to an
+// inbox the person cannot read and nothing on this screen can help.
+//
 // `onConfirmed` runs once the code is accepted; the caller decides where
 // to go (both currently land on the dashboard, since verifyOtp signs the
 // person in).
-export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = false, haveCode = false, showBackLink = true }) {
+export default function ConfirmEmailForm({ email, onConfirmed, onChangeEmail, sendOnMount = false, haveCode = false, showBackLink = true }) {
   const { verifySignupOtp, resendSignupOtp } = useAuth()
   const [otp, setOtp] = useState('')
   const [otpError, setOtpError] = useState('')
@@ -185,6 +189,13 @@ export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = fal
           <a href={`mailto:${ADMIN_EMAIL}`} className={AUTH_LINK}>{ADMIN_EMAIL}</a>.
         </span>
       </p>
+
+      {onChangeEmail && (
+        <p className="mt-3 text-sm text-ink-light">
+          Wrong address?{' '}
+          <button type="button" onClick={onChangeEmail} className={AUTH_LINK}>Change it</button>
+        </p>
+      )}
 
       {showBackLink && (
         <Link to="/login" className={`mt-6 block text-sm ${AUTH_LINK_MUTED}`}>

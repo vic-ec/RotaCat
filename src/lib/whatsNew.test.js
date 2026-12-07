@@ -37,7 +37,7 @@ describe('app version', () => {
       new Date('2026-12-06T10:00:00Z'),
     )
     expect(v).toEqual({ label: 'v1.526', number: 526, sha: 'abcdef1', builtAt: '2026-12-06T10:00:00.000Z' })
-    expect(versionLabel(v)).toBe('v1.526 · 6 Dec 2026')
+    expect(versionLabel(v)).toBe('v1.526.6.12.26')
   })
   it('does not give a preview build a version', () => {
     const v = resolveAppVersion({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_SHA: 'abcdef1234', VERCEL_GIT_COMMIT_MESSAGE: 'Something (#526)' })

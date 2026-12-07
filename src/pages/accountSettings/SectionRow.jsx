@@ -5,6 +5,8 @@ import { useDismissablePopover } from '../../lib/useDismissablePopover'
 // Plain expandable row (icon + title + chevron) used for the multi-field
 // sections inside the single continuous form card — same expand/collapse
 // behaviour as before, just without its own bordered card per section.
+// `children` may be a function of `{ close }`, for a section whose own
+// button closes it.
 export default function SectionRow({ icon, title, subtitle, danger = false, defaultOpen = false, onClose, children }) {
   const [open, setOpen] = useState(defaultOpen)
   const rowRef = useRef(null)
@@ -41,7 +43,7 @@ export default function SectionRow({ icon, title, subtitle, danger = false, defa
       {/* The seam under the header takes the card's own border colour: a
           danger card is bordered in danger, and a slate hairline across it
           read as a stray teal line through an otherwise red panel. */}
-      {open && <div className={`border-t px-5 py-5 ${danger ? 'border-danger/40' : 'border-slate-line'}`}>{children}</div>}
+      {open && <div className={`border-t px-5 py-5 ${danger ? 'border-danger/40' : 'border-slate-line'}`}>{typeof children === 'function' ? children({ close }) : children}</div>}
     </div>
   )
 }

@@ -12,11 +12,14 @@ export default function RegeneratePasswordSection({ profile, targetEmail, reload
       // moved by the time this closes.
       onClose={reloadTarget}
     >
-      <RegeneratePasswordPanel
-        person={profile}
-        email={targetEmail || undefined}
-        onDone={reloadTarget}
-      />
+      {/* Dismiss closes the section (which reloads the account, above). */}
+      {({ close }) => (
+        <RegeneratePasswordPanel
+          person={profile}
+          email={targetEmail || undefined}
+          onDone={close}
+        />
+      )}
     </SectionRow>
   )
 }

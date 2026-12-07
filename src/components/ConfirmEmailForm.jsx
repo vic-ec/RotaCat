@@ -18,6 +18,10 @@ import { authButtonClass, AUTH_LINK, AUTH_LINK_MUTED, AUTH_ERROR } from '../lib/
 // — for the sign-in path, where the original code is long gone. The
 // registration path leaves it off: signUp has just sent one.
 //
+// `haveCode` is for someone who says they already hold a code (the sign-in
+// page's "Have a confirmation code?" link): nothing is sent on opening and
+// Resend is free straight away, since this device sent nothing.
+//
 // A code already sent in the last few minutes is not replaced on opening
 // (see `sent` below), and Resend waits out Auth's one-email-a-minute limit.
 //
@@ -27,7 +31,7 @@ import { authButtonClass, AUTH_LINK, AUTH_LINK_MUTED, AUTH_ERROR } from '../lib/
 // `onConfirmed` runs once the code is accepted; the caller decides where
 // to go (both currently land on the dashboard, since verifyOtp signs the
 // person in).
-export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = false, showBackLink = true }) {
+export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = false, haveCode = false, showBackLink = true }) {
   const { verifySignupOtp, resendSignupOtp } = useAuth()
   const [otp, setOtp] = useState('')
   const [otpError, setOtpError] = useState('')
@@ -50,11 +54,11 @@ export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = fal
 
   // The registration path: signUp sent the code a moment ago.
   useEffect(() => {
-    if (!sendOnMount && codeSentAt(email) === null) {
+    if (!sendOnMount && !haveCode && codeSentAt(email) === null) {
       noteCodeSent(email)
       setWait(resendWaitSeconds(email))
     }
-  }, [email, sendOnMount])
+  }, [email, sendOnMount, haveCode])
 
   // Auth allows one email a minute per address; count it down on the
   // Resend button rather than let a tap fail.
@@ -122,11 +126,11 @@ export default function ConfirmEmailForm({ email, onConfirmed, sendOnMount = fal
         </svg>
       </div>
       <p className="text-sm text-ink-muted">
-        {sent ? 'We sent a 6-digit code to' : sendError ? 'We have not yet sent a code to' : 'Sending a 6-digit code to'}{' '}
+        {haveCode && !resent ? 'Enter the 6-digit code we sent to' : sent ? 'We sent a 6-digit code to' : sendError ? 'We have not yet sent a code to' : 'Sending a 6-digit code to'}{' '}
         <span className="font-medium text-ink">{email}</span>.
         {/* Its own line, so the address never splits the sentence. */}
         {(sent || sendError) && (
-          <span className="block">{sent ? 'Enter it below to confirm your address.' : 'Use Resend below.'}</span>
+          <span className="block">{haveCode && !resent ? 'It confirms your address and signs you in.' : sent ? 'Enter it below to confirm your address.' : 'Use Resend below.'}</span>
         )}
       </p>
 

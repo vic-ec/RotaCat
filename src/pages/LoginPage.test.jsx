@@ -53,8 +53,22 @@ describe('LoginPage — desktop (lg and up)', () => {
     renderPage()
     const focusable = [...inlineForm().querySelectorAll('input, button, a')]
     expect(focusable.map(el => el.id || el.getAttribute('aria-label') || el.textContent.trim())).toEqual([
-      'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account',
+      'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account', 'Enter it',
     ])
+  })
+
+  it('"Have a confirmation code?" asks for the email, then the code, without sending a new one', async () => {
+    const user = userEvent.setup()
+    resendSignupOtp.mockClear()
+    renderPage()
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Enter it' }))
+    await user.type(document.querySelector('#have-code-email'), 'new@example.com')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.type(screen.getByLabelText('Confirmation code'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Confirm email' }))
+    await waitFor(() => expect(verifySignupOtp).toHaveBeenCalledWith('new@example.com', '123456'))
+    expect(resendSignupOtp).not.toHaveBeenCalled()
+    expect(await screen.findByText('Dashboard')).toBeInTheDocument()
   })
 
   it('gives the eye toggle its pressed state and the field it controls', async () => {

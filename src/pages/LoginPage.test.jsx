@@ -17,9 +17,9 @@ vi.mock('../lib/useIsDesktop', () => ({ useIsDesktop: () => desktop.current }))
 vi.mock('../lib/useAuthMascot', () => ({ useAuthMascot: () => 'mascot.png' }))
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 
-function renderPage() {
+function renderPage(entry = '/login') {
   return render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<p>Dashboard</p>} />
@@ -55,6 +55,14 @@ describe('LoginPage — desktop (lg and up)', () => {
     expect(focusable.map(el => el.id || el.getAttribute('aria-label') || el.textContent.trim())).toEqual([
       'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account', 'Enter it',
     ])
+  })
+
+  it('the confirmation email\'s link opens the code window for that address', async () => {
+    resendSignupOtp.mockClear()
+    renderPage('/login?code=1&email=new%40example.com')
+    expect(await screen.findByLabelText('Confirmation code')).toBeInTheDocument()
+    expect(screen.getByText('new@example.com')).toBeInTheDocument()
+    expect(resendSignupOtp).not.toHaveBeenCalled()
   })
 
   it('"Have a confirmation code?" asks for the email, then the code, without sending a new one', async () => {

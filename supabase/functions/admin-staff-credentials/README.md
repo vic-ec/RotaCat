@@ -23,7 +23,9 @@ POST { action: 'delete',     profileId }       → remove the auth user; the pro
 `regenerate` issues a temporary password, valid for 14 days
 (`TEMP_PASSWORD_VALIDITY_DAYS` in `src/lib/tempPassword.js`, counted from
 `profiles.temp_password_issued_at`). It can be repeated as often as needed;
-each run invalidates the previous password and restarts the window. An
+each run invalidates the previous password and restarts the window. It also
+confirms the login email, so someone who registered but never entered their
+emailed code can sign in with the password they were issued. An
 account that has never signed in gets the "Welcome to RotaCat" email;
 one that has gets "Your new RotaCat password".
 

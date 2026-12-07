@@ -446,7 +446,14 @@ async function issueTemporaryPassword(
   // TEMP_PASSWORD_VALIDITY_DAYS (14) days from temp_password_issued_at,
   // stamped below (see src/lib/tempPassword.js). Each reissue restarts
   // that window.
-  const { error: updateError } = await admin.auth.admin.updateUserById(profileId, { password })
+  //
+  // It also confirms the login email. Someone who registered but never
+  // entered their emailed code is otherwise refused at sign-in ("Email not
+  // confirmed") even with the password an admin has just issued them, and
+  // the password goes to that same address, so signing in with it shows
+  // the address is theirs. A trigger on auth.users keeps
+  // profiles.email_verified in step.
+  const { error: updateError } = await admin.auth.admin.updateUserById(profileId, { password, email_confirm: true })
   if (updateError) throw new Error(`Password update failed: ${updateError.message}`)
 
   const { error: flagError } = await admin

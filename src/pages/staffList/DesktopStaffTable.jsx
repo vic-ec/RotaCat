@@ -8,7 +8,7 @@ import { formatPhoneDisplay, phoneTelHref } from '../../lib/phone'
 import { formatShortDateRange } from '../../lib/dateRange'
 import { CATEGORY_LABELS } from '../../lib/categoryLabels'
 import { ROLE_LABELS } from '../../lib/usePendingApprovalReview'
-import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText } from './staffListHelpers'
+import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText, endDateLabel } from './staffListHelpers'
 import { MessageIcon } from './icons'
 
 // The staff list from `md` up: one table panel per section. Moved out of StaffListPage as it was.
@@ -25,7 +25,7 @@ import { MessageIcon } from './icons'
 // Now the shared RowActionIcon (src/components/RowActionIcon.jsx), so every
 // table in the app uses the same one.
 export default function DesktopStaffTable({
-  isAdmin, canContact, navigate, location, togglingId, togglingAdminId, emailById, leaveProfileIds,
+  isAdmin, canContact, navigate, location, togglingId, togglingAdminId, emailById, leaveProfileIds, leaveDatesById = {},
   neverSignedInIds, collapsedGroups, toggleGroupCollapsed, activeUntilFor, requestToggleActive, toggleAdmin,
   openContactFlyout, contactMissing, groups,
 }) {
@@ -166,9 +166,9 @@ export default function DesktopStaffTable({
                                   <button
                                     onClick={e => { e.stopPropagation(); !isToggling && requestToggleActive(person) }}
                                     disabled={isToggling}
-                                    title={person.is_active ? 'Click to deactivate' : 'Click to activate'}
+                                    title={!person.is_active ? 'Click to activate' : leaveProfileIds.has(person.id) ? 'On leave · click to deactivate' : 'Click to deactivate'}
                                     className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:opacity-50 ${
-                                      person.is_active ? 'bg-accent' : 'bg-slate-line'
+                                      !person.is_active ? 'bg-slate-line' : leaveProfileIds.has(person.id) ? 'bg-statusAway' : 'bg-accent'
                                     }`}
                                   >
                                     <span
@@ -177,14 +177,11 @@ export default function DesktopStaffTable({
                                       }`}
                                     />
                                   </button>
-                                  {person.is_active && leaveProfileIds.has(person.id) && (
-                                    <StatusBadge active onLeave size={14} />
-                                  )}
                                 </>
                               ) : (
                                 <StatusBadge active={person.is_active} onLeave={leaveProfileIds.has(person.id)} size={14} />
                               )}
-                              <span className={`whitespace-nowrap text-[11px] font-medium ${
+                              <span className={`whitespace-nowrap text-[11px] font-medium leading-tight ${
                                 !person.is_active ? 'text-flagRed' : leaveProfileIds.has(person.id) ? 'text-ink-muted' : 'text-success'
                               }`}>
                                 {/* The activity period, for anyone whose
@@ -197,9 +194,19 @@ export default function DesktopStaffTable({
                                   ? (person.scheduled_active_date
                                       ? <>Starts {formatShortDateRange(person.scheduled_active_date, person.scheduled_active_date)}</>
                                       : 'Inactive')
-                                  : leaveProfileIds.has(person.id) ? 'On leave' : 'Active'}
+                                  : leaveProfileIds.has(person.id)
+                                    ? (leaveDatesById[person.id]
+                                        ? <>On leave until {formatShortDateRange(leaveDatesById[person.id][1], leaveDatesById[person.id][1])}</>
+                                        : 'On leave')
+                                    : activeUntilFor(person) ? null : 'Active'}
+                                {/* The account's own end date is a second
+                                    fact, not when the leave ends: its own
+                                    line under "On leave", and the whole
+                                    status when they are simply active. */}
                                 {person.is_active && activeUntilFor(person) && (
-                                  <> until {formatShortDateRange(activeUntilFor(person), activeUntilFor(person))}</>
+                                  leaveProfileIds.has(person.id)
+                                    ? <span className="block">{endDateLabel(person)} {formatShortDateRange(activeUntilFor(person), activeUntilFor(person))}</span>
+                                    : <>{endDateLabel(person)} {formatShortDateRange(activeUntilFor(person), activeUntilFor(person))}</>
                                 )}
                               </span>
                               {isAdmin && (person.scheduled_inactive_date || person.scheduled_active_date) && (

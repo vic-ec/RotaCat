@@ -50,3 +50,10 @@ export function contractTagText(person) {
 
 export const SORT_MODE_KEY = 'rotacat:staffSortMode'
 export const AZ_DIRECTION_KEY = 'rotacat:staffAzDirection'
+
+// The words before an active account's end date. Interns and registrars
+// rotate, so theirs is the end of a rotation; anyone else with an end date
+// (a fixed contract, say) is simply active until then.
+export function endDateLabel(person) {
+  return person.category === 'Intern' || person.category === 'Registrar' ? 'Rotation ends' : 'Active until'
+}

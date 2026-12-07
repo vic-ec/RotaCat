@@ -226,6 +226,7 @@ export default function StaffListPage() {
                 its own panel, the column names inside the panel. Fixed column
                 widths so the panels' columns line up down the page. */}
             <DesktopStaffTable
+              leaveDatesById={leaveDatesById}
               isAdmin={isAdmin} canContact={canContact} navigate={navigate} location={location}
               togglingId={togglingId} togglingAdminId={togglingAdminId} emailById={emailById}
               leaveProfileIds={leaveProfileIds} neverSignedInIds={neverSignedInIds}

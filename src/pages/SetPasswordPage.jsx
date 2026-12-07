@@ -1,18 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
-import { passwordProblem } from '../lib/passwordPolicy'
+import { PASSWORD_HINT_SHORT, passwordProblem } from '../lib/passwordPolicy'
 import AuthHero from '../components/AuthHero'
 import MobileAuthHero from '../components/MobileAuthHero'
 import AuthFooter from '../components/AuthFooter'
 import CapsLockNotice from '../components/CapsLockNotice'
-import PasswordRequirementsInfo from '../components/PasswordRequirementsInfo'
 import PasswordRevealToggle from '../components/PasswordRevealToggle'
 import { useCapsLockWarning } from '../lib/useCapsLockWarning'
 import { useIsDesktop } from '../lib/useIsDesktop'
 import { isTempPasswordExpired, TEMP_PASSWORD_EXPIRED_MESSAGE } from '../lib/tempPassword'
-import { authFieldClass, authButtonClass, AUTH_LABEL_LG, AUTH_PANEL, AUTH_ERROR, AUTH_FIELD_ERROR } from '../lib/authStyles'
+import { authFieldClass, authButtonClass, AUTH_LABEL_LG, AUTH_PANEL, AUTH_ERROR, AUTH_FIELD_ERROR, AUTH_HINT } from '../lib/authStyles'
 
 // Mandatory first-sign-in password change for anyone still using a password
 // an admin generated for them (profiles.must_change_password).
@@ -58,6 +57,9 @@ function SetPasswordForm({ profile, onDone }) {
   const [submitted, setSubmitted] = useState(false)
   const policyProblem = password ? passwordProblem(password) : (submitted ? passwordProblem(password) : '')
   const mismatch = (confirm || submitted) && password !== confirm
+
+  // A submit error is out of date as soon as a field is edited.
+  useEffect(() => { setError('') }, [current, password, confirm])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -150,16 +152,9 @@ function SetPasswordForm({ profile, onDone }) {
       </div>
 
       <div>
-        {/* The icon sits beside the label rather than inside it — a
-            tooltip nested in the <label> becomes part of the input's
-            accessible name, so a screen reader would read the whole
-            requirements sentence out as the field's name. */}
-        <div className="mb-1.5 flex items-center gap-1.5">
-          <label htmlFor="password" className={`${AUTH_LABEL_LG} mb-0`}>
-            New password
-          </label>
-          <PasswordRequirementsInfo />
-        </div>
+        <label htmlFor="password" className={AUTH_LABEL_LG}>
+          New password
+        </label>
         <div className="relative">
           <input
             id="password"
@@ -178,22 +173,17 @@ function SetPasswordForm({ profile, onDone }) {
           />
           <PasswordRevealToggle revealed={revealed.password} onToggle={() => toggleReveal('password')} controls="password" />
         </div>
-        {policyProblem && (
-          <p id="password-problem" className={AUTH_FIELD_ERROR}>{policyProblem}</p>
-        )}
+        {/* The rule is always on show; once something is typed that does
+            not meet it, the same line turns into the problem. */}
+        {policyProblem
+          ? <p id="password-problem" className={AUTH_FIELD_ERROR}>{policyProblem}</p>
+          : <p className={AUTH_HINT}>{PASSWORD_HINT_SHORT}</p>}
       </div>
 
       <div>
-        {/* The icon sits beside the label rather than inside it — a
-            tooltip nested in the <label> becomes part of the input's
-            accessible name, so a screen reader would read the whole
-            requirements sentence out as the field's name. */}
-        <div className="mb-1.5 flex items-center gap-1.5">
-          <label htmlFor="confirm" className={`${AUTH_LABEL_LG} mb-0`}>
-            Confirm password
-          </label>
-          <PasswordRequirementsInfo />
-        </div>
+        <label htmlFor="confirm" className={AUTH_LABEL_LG}>
+          Confirm password
+        </label>
         <div className="relative">
           <input
             id="confirm"

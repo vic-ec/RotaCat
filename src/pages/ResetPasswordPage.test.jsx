@@ -63,4 +63,19 @@ describe('ResetPasswordPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/different from your current one/)
     expect(profileUpdate).not.toHaveBeenCalled()
   })
+
+  it('withdraws "Passwords do not match" as soon as a field is edited', async () => {
+    const user = userEvent.setup()
+    auth.current = { user: { id: 'u-1' }, profile: { id: 'u-1' }, loading: false }
+    render(<MemoryRouter><ResetPasswordPage /></MemoryRouter>)
+    await user.type(document.getElementById('password'), NEW_PASSWORD)
+    await user.type(document.getElementById('confirm'), 'Something-else-1!')
+    await user.click(screen.getByRole('button', { name: 'Update password' }))
+    expect(screen.getAllByText('Passwords do not match.')).toHaveLength(2)
+
+    await user.clear(document.getElementById('confirm'))
+    await user.type(document.getElementById('confirm'), NEW_PASSWORD)
+    expect(screen.queryByText('Passwords do not match.')).toBeNull()
+    expect(screen.getByText('Passwords match.')).toBeInTheDocument()
+  })
 })

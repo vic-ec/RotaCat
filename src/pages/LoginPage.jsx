@@ -258,8 +258,9 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, trig
       {submitted ? (
         <div className="text-center">
           <p className="text-sm text-ink-muted">
-            If an account exists for <span className="font-medium text-ink">{email.trim()}</span>, we&apos;ve
-            emailed it a 6-digit code.
+            {/* Kept short so it fits one row on the dialog's width and the
+                instruction below stays on the second. */}
+            If <span className="font-medium text-ink">{email.trim()}</span> has an account, we&apos;ve sent it a code.
             <span className="block">Enter it below to choose a new password.</span>
           </p>
 

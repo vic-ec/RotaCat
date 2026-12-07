@@ -10,7 +10,7 @@ import CapsLockNotice from '../components/CapsLockNotice'
 import PasswordRequirementsInfo from '../components/PasswordRequirementsInfo'
 import PasswordRevealToggle from '../components/PasswordRevealToggle'
 import { useCapsLockWarning } from '../lib/useCapsLockWarning'
-import { authFieldClass, authButtonClass, AUTH_LABEL_LG, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_ERROR, AUTH_HINT } from '../lib/authStyles'
+import { authFieldClass, authButtonClass, AUTH_LABEL_LG, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_ERROR, AUTH_HINT, AUTH_FIELD_ERROR } from '../lib/authStyles'
 
 
 export default function ResetPasswordPage() {
@@ -27,6 +27,10 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const capsLock = useCapsLockWarning()
+  // Checked as it is typed, as on the Create-account forms: a mismatch is
+  // flagged as soon as something is in Confirm, and a match is confirmed.
+  const mismatch = confirm.length > 0 && password !== confirm
+  const matches = confirm.length > 0 && password === confirm
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -56,7 +60,7 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <div className="auth-page flex min-h-dvh flex-col items-center justify-center px-4">
-        <div className={`w-full max-w-sm p-8 text-center ${AUTH_PANEL}`}>
+        <div className={`w-full max-w-[560px] p-8 text-center ${AUTH_PANEL}`}>
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success-bg">
             <svg className="h-6 w-6 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -92,7 +96,7 @@ export default function ResetPasswordPage() {
   if (!user) {
     return (
       <div className="auth-page flex min-h-dvh flex-col items-center justify-center px-4">
-        <div className={`w-full max-w-sm p-8 text-center ${AUTH_PANEL}`}>
+        <div className={`w-full max-w-[560px] p-8 text-center ${AUTH_PANEL}`}>
           <h2 className="font-display text-xl font-bold text-ink">Link expired</h2>
           <p className="mt-2 text-sm text-ink-muted">
             This password reset link is invalid or has expired. Request a new one to continue.
@@ -159,10 +163,14 @@ export default function ResetPasswordPage() {
                     onKeyDown={capsLock.onKeyDown}
                     onKeyUp={capsLock.onKeyUp}
                     placeholder="Re-enter new password"
+                    aria-invalid={mismatch || undefined}
+                    aria-describedby={mismatch || matches ? 'confirm-status' : undefined}
                     className={authFieldClass({ trailing: true, large: true })}
                   />
                   <PasswordRevealToggle revealed={showConfirm} onToggle={() => setShowConfirm(v => !v)} controls="confirm" />
                 </div>
+                {mismatch && <p id="confirm-status" role="alert" className={AUTH_FIELD_ERROR}>Passwords do not match.</p>}
+                {matches && <p id="confirm-status" className={AUTH_HINT}>Passwords match.</p>}
                 <CapsLockNotice show={capsLock.capsOn} />
               </div>
 

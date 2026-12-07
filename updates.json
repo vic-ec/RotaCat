@@ -1,5 +1,11 @@
 [
   {
+    "number": 549,
+    "version": "v1.549",
+    "mergedAt": "2026-12-07T15:32:36Z",
+    "summary": "Leave requests now show in the year they were made or decided, as well as the year they apply to"
+  },
+  {
     "number": 548,
     "version": "v1.548",
     "mergedAt": "2026-12-07T15:28:52Z",

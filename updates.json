@@ -1,5 +1,11 @@
 [
   {
+    "number": 540,
+    "version": "v1.540",
+    "mergedAt": "2026-12-07T09:34:30Z",
+    "summary": "Expired temporary passwords can be reset from sign-in; tidier password screens"
+  },
+  {
     "number": 539,
     "version": "v1.539",
     "mergedAt": "2026-12-07T09:05:04Z",

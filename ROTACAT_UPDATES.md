@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.540 | 7 Dec 2026 | 11:34 | Expired temporary passwords can be reset from sign-in; tidier password screens |
 | v1.539 | 7 Dec 2026 | 11:05 | Password reset now uses a 6-digit code from your email instead of a link |
 | v1.537 | 7 Dec 2026 | 10:52 | Sign-in: clearer messages, a way back to your confirmation code, and tidier dialogs |
 | v1.536 | 7 Dec 2026 | 08:48 | Confirmation codes now send, and a password reset from an admin lets you sign in |

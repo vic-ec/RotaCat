@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.543 | 7 Dec 2026 | 13:52 | Sign-up: fix a mistyped email from the code screen; Staff list filter for unconfirmed emails |
 | v1.544 | 7 Dec 2026 | 13:50 | Rotations page loads again when a doctor's next rotation has no end date |
 | v1.540 | 7 Dec 2026 | 11:34 | Expired temporary passwords can be reset from sign-in; tidier password screens |
 | v1.539 | 7 Dec 2026 | 11:05 | Password reset now uses a 6-digit code from your email instead of a link |

@@ -1,5 +1,11 @@
 [
   {
+    "number": 543,
+    "version": "v1.543",
+    "mergedAt": "2026-12-07T11:52:47Z",
+    "summary": "Sign-up: fix a mistyped email from the code screen; Staff list filter for unconfirmed emails"
+  },
+  {
     "number": 544,
     "version": "v1.544",
     "mergedAt": "2026-12-07T11:50:39Z",

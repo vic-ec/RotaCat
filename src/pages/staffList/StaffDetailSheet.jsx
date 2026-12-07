@@ -2,7 +2,7 @@ import { Eye, CircleCheck, ShieldAlert } from 'lucide-react'
 import { ContactFlyout } from '../../components/ContactQuickMenu'
 import PhoneIcon from '../../components/icons/PhoneIcon'
 import EmailIcon from '../../components/icons/EmailIcon'
-import { leaveTypeInk } from '../../lib/leaveMatrix'
+import { endDateLabel } from './staffListHelpers'
 import { formatPhoneDisplay } from '../../lib/phone'
 import { formatShortDateRange } from '../../lib/dateRange'
 import { isTempPasswordExpired, tempPasswordExpiresAt, formatExpiryDate } from '../../lib/tempPassword'
@@ -27,9 +27,9 @@ export default function StaffDetailSheet({
   const onLeave = leaveProfileIds.has(person.id)
   const statusLabel = !person.is_active
     ? (person.scheduled_active_date ? `Starts ${formatShortDateRange(person.scheduled_active_date, person.scheduled_active_date)}` : 'Inactive')
-    : onLeave ? 'On leave'
-    : activeUntilFor(person) ? `Active until ${formatShortDateRange(activeUntilFor(person), activeUntilFor(person))}`
+    : onLeave ? (leaveDatesById[person.id] ? `On leave ${formatShortDateRange(leaveDatesById[person.id][0], leaveDatesById[person.id][1])}` : 'On leave')
     : 'Active'
+  const endDate = person.is_active ? activeUntilFor(person) : null
   const statusColor = !person.is_active ? 'text-flagRed' : onLeave ? 'text-statusAway' : 'text-success'
   const firstNameForMissing = person.name || person.surname || 'this person'
 
@@ -53,8 +53,8 @@ export default function StaffDetailSheet({
           </div>
           <div className="flex flex-shrink-0 flex-col items-end gap-1">
             <span className={`text-sm font-medium ${statusColor}`}>{statusLabel}</span>
-            {person.is_active && onLeave && leaveDatesById[person.id] && (
-              <span className="whitespace-nowrap text-xs font-medium" style={{ color: leaveTypeInk(leaveDatesById[person.id][2]) }}>{formatShortDateRange(leaveDatesById[person.id][0], leaveDatesById[person.id][1])}</span>
+            {endDate && (
+              <span className="whitespace-nowrap text-xs font-medium text-ink-muted">{endDateLabel(person)} {formatShortDateRange(endDate, endDate)}</span>
             )}
             {isAdmin && person.must_change_password && (
               <span className={`flex items-center gap-1 text-right text-xs font-medium ${person.is_active && !neverSignedInIds.has(person.id) && !isTempPasswordExpired(person) ? 'whitespace-nowrap text-ink-muted' : 'text-rose'}`}>

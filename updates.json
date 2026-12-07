@@ -1,5 +1,11 @@
 [
   {
+    "number": 539,
+    "version": "v1.539",
+    "mergedAt": "2026-12-07T09:05:04Z",
+    "summary": "Password reset now uses a 6-digit code from your email instead of a link"
+  },
+  {
     "number": 537,
     "version": "v1.537",
     "mergedAt": "2026-12-07T08:52:07Z",

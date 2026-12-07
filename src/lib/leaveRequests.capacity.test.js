@@ -150,6 +150,14 @@ describe('checkAnnualLeaveCapacity', () => {
   })
 })
 
+describe('submitLeaveRequest — single day', () => {
+  it('refuses a single day that covers more than one day, before anything is written', async () => {
+    await expect(submitLeaveRequest({ ...SUBMIT, leaveType: 'single_day', dateFrom: '2027-01-18', dateTo: '2027-01-19' }))
+      .rejects.toThrow('A single day covers one day only')
+    expect(inserts).toHaveLength(0)
+  })
+})
+
 describe('submitLeaveRequest — capacity is flagged, not blocked', () => {
   // Bug 1 regression: doctor A's overlapping request is PENDING, which
   // doctor B's browser can never SELECT. The RPC counts it anyway, and B's

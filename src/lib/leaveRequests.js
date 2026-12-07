@@ -613,6 +613,9 @@ export async function submitLeaveRequest({
       : "You're marked inactive with no scheduled return date. Contact an admin to submit this request.")
   }
 
+  if (leaveType === 'single_day' && dateFrom !== dateTo) {
+    throw new Error('A single day covers one day only. Use another leave type for more than one day.')
+  }
   if (leaveType === 'weekend_exception' && !isValidWeekendExceptionRange(dateFrom, dateTo)) {
     throw new Error('A weekend off must cover exactly one Saturday and the following Sunday.')
   }

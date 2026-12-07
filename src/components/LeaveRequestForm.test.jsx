@@ -217,6 +217,24 @@ describe('LeaveRequestForm', () => {
     expect(await screen.findByText(/overlaps an existing leave request/i)).toBeInTheDocument()
   })
 
+  it('single day: one Date field, filed as the same day at both ends, with an explainer', async () => {
+    const user = userEvent.setup()
+    render(<LeaveRequestForm />)
+    await user.click(screen.getByText('Annual leave'))
+    await user.click(await screen.findByRole('option', { name: /Single day/ }))
+
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('To')).not.toBeInTheDocument()
+    expect(screen.getByText(/One day off, any day of the week; the hours are made up on another day/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Date'), '2027-01-18')
+    submitLeaveRequest.mockResolvedValue(undefined)
+    await user.click(screen.getByRole('button', { name: /submit request/i }))
+    await waitFor(() => expect(submitLeaveRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ leaveType: 'single_day', dateFrom: '2027-01-18', dateTo: '2027-01-18' })
+    ))
+  })
+
   it('auto-fills Sunday when a Saturday is picked for a weekend exception', async () => {
     const user = userEvent.setup()
     render(<LeaveRequestForm />)

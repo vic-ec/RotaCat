@@ -1,5 +1,11 @@
 [
   {
+    "number": 548,
+    "version": "v1.548",
+    "mergedAt": "2026-12-07T15:28:52Z",
+    "summary": "Single-day leave asks for one date; pending requests show whatever year they fall in"
+  },
+  {
     "number": 543,
     "version": "v1.543",
     "mergedAt": "2026-12-07T11:52:47Z",

@@ -105,7 +105,7 @@ describe('leave days', () => {
     ]
     expect(leaveTotals(requests, 2026, '2026-11-24', 22)).toEqual({
       allowance: 22, daysLeft: 12, daysBooked: 10, daysTaken: 5, daysUpcoming: 5,
-      pendingRequests: 1, sickDays: 3, sickRequests: 2,
+      pendingRequests: 1, pendingElsewhere: [], sickDays: 3, sickRequests: 2,
     })
   })
 })
@@ -341,5 +341,22 @@ describe('affectedShiftLines', () => {
       { entryId: 'v-2026-11-25', rosterMonthId: 'm', date: '2026-11-25', time: '12h–22h', note: 'Covered by Bo Adams' },
       { entryId: 'v-2026-11-26', rosterMonthId: 'm', date: '2026-11-26', time: '12h–22h', note: 'Locum · Dr Smith' },
     ])
+  })
+})
+
+describe('pending requests are a queue, not a year total', () => {
+  it('counts a pending request for next year in this year\'s view, and says where it falls', () => {
+    const next = leave('single_day', '2027-01-18', '2027-01-18', { status: 'pending' })
+    const t = leaveTotals([next], 2026, '2026-12-07', 22)
+    expect(t.pendingRequests).toBe(1)
+    expect(t.pendingElsewhere.map(r => r.id)).toEqual([next.id])
+    // In 2027 itself it is in the year, so nothing to point at.
+    const t27 = leaveTotals([next], 2027, '2026-12-07', 22)
+    expect(t27).toMatchObject({ pendingRequests: 1, pendingElsewhere: [] })
+  })
+
+  it('leaves out a pending request that ended before the year shown and before today', () => {
+    const old = leave('annual', '2025-03-02', '2025-03-06', { status: 'pending' })
+    expect(leaveTotals([old], 2026, '2026-12-07', 22).pendingRequests).toBe(0)
   })
 })

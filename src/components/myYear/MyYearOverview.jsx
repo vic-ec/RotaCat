@@ -18,11 +18,20 @@ const rangeWithYear = r => `${formatShortDateRange(r.from, r.to)} ${r.to.slice(0
 
 // Same shape as My leave's balance card, six figures instead of three:
 // six across on desktop, three across on a phone.
+// Under Pending requests, when some fall outside the year shown: the dates
+// of one ("18–19 Jan 2027"), or how many and which years.
+function pendingElsewhereLine(rows = []) {
+  if (!rows.length) return null
+  if (rows.length === 1) return `${formatShortDateRange(rows[0].date_from, rows[0].date_to)} ${rows[0].date_to.slice(0, 4)}`
+  const years = [...new Set(rows.map(r => r.date_from.slice(0, 4)))].join(', ')
+  return `${rows.length} in ${years}`
+}
+
 export function TotalsCard({ totals, holidaysWorked, lieuOwed }) {
   const stats = [
     { label: 'Days left', value: totals.daysLeft },
     { label: 'Days booked', value: totals.daysBooked, sub: `${totals.daysTaken} taken · ${totals.daysUpcoming} upcoming` },
-    { label: 'Pending requests', value: totals.pendingRequests },
+    { label: 'Pending requests', value: totals.pendingRequests, sub: pendingElsewhereLine(totals.pendingElsewhere) },
     { label: 'Sick days', value: totals.sickDays, sub: plural(totals.sickRequests, 'request') },
     { label: 'Public holidays worked', value: holidaysWorked },
     { label: 'Days in lieu owed', value: lieuOwed },

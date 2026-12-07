@@ -54,6 +54,8 @@ function RosterLinks({ shifts, profileId }) {
 }
 
 const WEEKEND_EXCEPTION_HINT = 'Pick the Saturday — the Sunday is added automatically. Must be a single weekend.'
+// The Leave Rules page's single-day rules, short (see LeaveRulesPage).
+const SINGLE_DAY_HINT = 'One day off, any day of the week; the hours are made up on another day. It can’t be added on to annual leave, but can go with a weekend off. For a Friday post-call day, add (PC) to the motivation.'
 
 // initialDateFrom/initialDateTo: optional prefill for a specific date (or
 // range) — used by the Annual planner's month workspace when someone opens
@@ -116,6 +118,8 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   const [columnOverride, setColumnOverride] = useState(null)
 
   const isWeekendException = leaveType === 'weekend_exception'
+  // Single day: one date, and To is always the same day.
+  const isSingleDay = leaveType === 'single_day'
   const isAnnual = leaveType === 'annual'
   const isSpecial = SPECIAL_LEAVE_TYPES.includes(leaveType)
   const isIntern = profile?.category === INTERN_ROTATION_CATEGORY
@@ -381,6 +385,17 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
             onChange={handleWeekendSaturdayChange}
           />
           <p className="mt-1 text-xs text-ink-muted">{WEEKEND_EXCEPTION_HINT}</p>
+        </div>
+      ) : isSingleDay ? (
+        <div>
+          <DateFieldButton
+            id="leave-date-single"
+            label="Date"
+            required
+            value={dateFrom}
+            onChange={v => { setDateFrom(v); setDateTo(v) }}
+          />
+          <p className="mt-1 text-xs text-ink-muted">{SINGLE_DAY_HINT}</p>
         </div>
       ) : (
         // Two equal columns that end flush with the fields above, rather

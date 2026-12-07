@@ -1,5 +1,11 @@
 [
   {
+    "number": 536,
+    "version": "v1.536",
+    "mergedAt": "2026-12-07T06:48:33Z",
+    "summary": "Confirmation codes now send, and a password reset from an admin lets you sign in"
+  },
+  {
     "number": 532,
     "version": "v1.532",
     "mergedAt": "2026-12-06T18:27:01Z",

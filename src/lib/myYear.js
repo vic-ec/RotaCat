@@ -365,20 +365,9 @@ export function onCallDates(entries, profileId, year) {
 // ── Leave record ───────────────────────────────────────────────────────
 
 // Every request touching the year (any status), newest first.
-// Which years a leave request belongs to in a year-by-year list of
-// requests (All Requests, My year's Leave tab): every year its dates touch,
-// and also the year it was made, decided (approved or rejected) or
-// cancelled in. A December decision about January leave then shows in both
-// years: the year it was dealt with, and the year it applies to.
-const yearOfTimestamp = ts => (ts ? new Date(ts).getFullYear() : null)
-export function requestInYear(request, year) {
-  if (touches(request, yearStart(year), yearEnd(year))) return true
-  return [request.created_at, request.reviewed_at, request.cancelled_at].some(ts => yearOfTimestamp(ts) === year)
-}
-
 export function leaveRecord(requests, year) {
   return (requests || [])
-    .filter(r => !NOT_LEAVE_TYPES.has(r.leave_type) && requestInYear(r, year))
+    .filter(r => !NOT_LEAVE_TYPES.has(r.leave_type) && touches(r, yearStart(year), yearEnd(year)))
     .sort((a, b) => b.date_from.localeCompare(a.date_from) || b.date_to.localeCompare(a.date_to))
 }
 

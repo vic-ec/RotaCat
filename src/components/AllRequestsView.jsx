@@ -8,7 +8,6 @@ import { LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS, LEAVE_DETAIL_SELECT } from '../l
 import { labelForLeaveCategory, columnForLeaveCategory, LEAVE_CAPACITY_COLUMNS, LEAVE_OTHER_COLUMN } from '../lib/leaveYearGrid'
 import { CONTRACT_TYPE_ORDER, CONTRACT_TYPE_LABEL } from '../lib/doctorSort'
 import { reviewStatusLabel } from '../lib/statusLabels'
-import { requestInYear } from '../lib/myYear'
 import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import DateStepper from './DateStepper'
 import { QuickSelectButton } from './Toolbar'
@@ -36,8 +35,7 @@ const STATUS_OPTIONS = STATUS_CHIPS.filter(s => s !== 'all').map(s => ({ value: 
 const LEAVE_TYPE_FILTER_OPTIONS = [...LEAVE_TYPE_OPTIONS, { value: 'weekend_exception', label: 'Weekend off' }]
 const CONTRACT_OPTIONS = CONTRACT_TYPE_ORDER.map(c => ({ value: c, label: CONTRACT_TYPE_LABEL[c] }))
 
-// Team Leave → All Requests: every leave request of the year (see
-// requestInYear: dated in it, or made or decided in it), of any type
+// Team Leave → All Requests: every leave request of the year, of any type
 // and any status, in one list — the record the other pages each show only
 // part of (Requests: pending and upcoming approved; All Leave: day counts;
 // My Year: one doctor). Grouped by the month the leave starts in, newest
@@ -75,20 +73,11 @@ export default function AllRequestsView() {
     const { data, error: err } = await supabase
       .from('leave_requests')
       .select(LEAVE_DETAIL_SELECT)
-      // A request belongs to every year its dates touch, and to the year it
-      // was made, decided or cancelled in (requestInYear) — so a December
-      // decision about January leave is in both years' lists.
-      .or([
-        `and(date_from.lte.${year}-12-31,date_to.gte.${year}-01-01)`,
-        `and(created_at.gte.${year - 1}-12-31,created_at.lt.${year + 1}-01-02)`,
-        `and(reviewed_at.gte.${year - 1}-12-31,reviewed_at.lt.${year + 1}-01-02)`,
-        `and(cancelled_at.gte.${year - 1}-12-31,cancelled_at.lt.${year + 1}-01-02)`,
-      ].join(','))
+      .lte('date_from', `${year}-12-31`)
+      .gte('date_to', `${year}-01-01`)
       .order('date_from', { ascending: false })
     if (err) setError(err.message)
-    // The read is by UTC date, a day wider each side; this keeps exactly
-    // the year's requests in local time (South Africa is UTC+2).
-    setRows((data || []).filter(r => requestInYear(r, year)))
+    setRows(data || [])
     setLoading(false)
   }
   useEffect(() => { load() }, [year]) // eslint-disable-line react-hooks/exhaustive-deps -- load is redefined every render
@@ -301,7 +290,7 @@ export default function AllRequestsView() {
                 )
               })}
               <p className="mt-2 text-xs text-ink-muted">
-                {shown.length} {shown.length === 1 ? 'request' : 'requests'} in {year}{isAdmin ? '' : ' · approved leave only'}
+                {shown.length} {shown.length === 1 ? 'request' : 'requests'} touching {year}{isAdmin ? '' : ' · approved leave only'}
               </p>
             </>
           )}

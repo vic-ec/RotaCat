@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   readMyYearSettings, leaveBucket, leaveDaysByMonth, buildMonthRow, leaveTotals, breakRanges, breakSummary,
-  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord, requestInYear,
+  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord,
   coverForRequest, coverSummary, shiftsAffected, coverNote, affectedShiftLines, buildYearDays, yearWeekColumns, daysByMonth,
 } from './myYear'
 
@@ -358,23 +358,5 @@ describe('pending requests are a queue, not a year total', () => {
   it('leaves out a pending request that ended before the year shown and before today', () => {
     const old = leave('annual', '2025-03-02', '2025-03-06', { status: 'pending' })
     expect(leaveTotals([old], 2026, '2026-12-07', 22).pendingRequests).toBe(0)
-  })
-})
-
-describe('requestInYear: a request belongs to the years it touches and the year it was dealt with', () => {
-  const r = { leave_type: 'single_day', status: 'rejected', date_from: '2027-01-18', date_to: '2027-01-19', created_at: '2026-12-03T09:12:08Z', reviewed_at: '2026-12-07T15:10:30Z' }
-  it('shows in the year it was made or decided, and the year it applies to', () => {
-    expect(requestInYear(r, 2026)).toBe(true)
-    expect(requestInYear(r, 2027)).toBe(true)
-    expect(requestInYear(r, 2025)).toBe(false)
-  })
-  it('counts a cancellation the same way', () => {
-    const c = { ...r, created_at: '2025-11-01T08:00:00Z', reviewed_at: '2025-11-02T08:00:00Z', cancelled_at: '2026-12-01T08:00:00Z' }
-    expect(requestInYear(c, 2026)).toBe(true)
-    expect(requestInYear(c, 2025)).toBe(true)
-  })
-  it('puts it on My year\'s Leave tab in both years', () => {
-    expect(leaveRecord([r], 2026)).toHaveLength(1)
-    expect(leaveRecord([r], 2027)).toHaveLength(1)
   })
 })

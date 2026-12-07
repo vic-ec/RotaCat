@@ -8,11 +8,10 @@ let mockAuth = { isAdmin: true }
 vi.mock('../context/AuthContext', () => ({ useAuth: () => mockAuth }))
 
 let mockRows = []
-const mockOr = []
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: () => ({
-      select: () => ({ or: filter => { mockOr.push(filter); return { order: () => Promise.resolve({ data: mockRows, error: null }) } } }),
+      select: () => ({ lte: () => ({ gte: () => ({ order: () => Promise.resolve({ data: mockRows, error: null }) }) }) }),
     }),
   },
 }))
@@ -40,8 +39,6 @@ function renderView() {
 
 describe('AllRequestsView', () => {
   beforeEach(() => {
-    vi.setSystemTime(new Date(2026, 11, 7, 12, 0))
-    mockOr.length = 0
     mockAuth = { isAdmin: true }
     mockWide = false
     mockRows = [
@@ -160,21 +157,5 @@ describe('AllRequestsView', () => {
     await user.click(screen.getByRole('button', { name: /Ann Mokoena.*Open/ }))
     expect(panel).toHaveTextContent('Select a request to see its details.')
   })
-
-  it('lists a request for next January in this year too, when it was made or decided this year', async () => {
-    mockRows = [
-      ...mockRows,
-      { ...row('r9', 'Tayla', 'Baron-Urry', 'single_day', '2027-01-18', '2027-01-19', 'rejected'), created_at: '2026-12-03T09:12:08Z', reviewed_at: '2026-12-07T15:10:30Z' },
-      // Dated next year and dealt with next year: not this year's.
-      { ...row('r10', 'Bo', 'Adams', 'annual', '2027-02-01', '2027-02-05', 'pending'), created_at: '2027-01-04T08:00:00Z' },
-    ]
-    renderView()
-    const january = await screen.findByTestId('requests-month-2027-01')
-    expect(within(january).getAllByText('Tayla Baron-Urry').length).toBeGreaterThan(0)
-    expect(screen.queryByTestId('requests-month-2027-02')).not.toBeInTheDocument()
-    expect(screen.getByText(/4 requests in 2026/)).toBeInTheDocument()
-    // The read asks for dates in the year, and for made / decided / cancelled in it.
-    expect(mockOr[0]).toMatch(/and\(date_from\.lte\.2026-12-31,date_to\.gte\.2026-01-01\)/)
-    expect(mockOr[0]).toMatch(/reviewed_at\.gte\.2025-12-31,reviewed_at\.lt\.2027-01-02/)
-  })
 })
+

@@ -16,7 +16,7 @@ import { formatShortDateRange } from '../../lib/dateRange'
 import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
 import { totalLeaveDays } from '../../lib/leaveMatrix'
 import { reviewStatusLabel } from '../../lib/statusLabels'
-import { coverForRequest, coverSummary, coverNote, shiftsAffected, affectedShiftLines, isCountedLeave, leaveDaysInRange } from '../../lib/myYear'
+import { coverForRequest, coverSummary, coverNote, shiftsAffected, affectedShiftLines, isCountedLeave } from '../../lib/myYear'
 import { rosterLinkForDate } from '../../lib/myYearData'
 import { leaveDestination, requestLink, teamLeaveLink } from '../../lib/myYearLinks'
 import { plural } from '../../lib/text'
@@ -134,7 +134,7 @@ function monthsOf(r) {
 // action, search, Filter, then the year controls at the right; on a phone
 // action and year controls (search and Filter are the FAB's). The four
 // quick type buttons are gone: Filter narrows by leave type.
-export default function MyYearLeave({ rows, year = null, data, profileId, today, isAdmin = false, own = false, leading = null, controls = null }) {
+export default function MyYearLeave({ rows, data, profileId, today, isAdmin = false, own = false, leading = null, controls = null }) {
   const [searchParams] = useSearchParams()
   const focusId = searchParams.get('request')
   const wide = useIsDesktop(1024)
@@ -159,12 +159,7 @@ export default function MyYearLeave({ rows, year = null, data, profileId, today,
   const active = Boolean(q) || facets.month.size > 0 || facets.leaveType.size > 0 || facets.status.size > 0
   const clearAll = () => { setQ(''); setFacets(EMPTY) }
 
-  // Days in the year shown only: a request listed because it was made or
-  // decided this year, for leave next year, adds no days here.
-  const approvedDays = useMemo(() => {
-    const y = year ?? Number(today.slice(0, 4))
-    return rows.filter(isCountedLeave).reduce((s, r) => s + leaveDaysInRange(r, `${y}-01-01`, `${y}-12-31`), 0)
-  }, [rows, year, today])
+  const approvedDays = useMemo(() => rows.filter(isCountedLeave).reduce((s, r) => s + Number(totalLeaveDays(r)), 0), [rows])
   const items = useMemo(() => rows
     .filter(r => !facets.leaveType.size || facets.leaveType.has(r.leave_type))
     .filter(r => !facets.status.size || facets.status.has(r.status))

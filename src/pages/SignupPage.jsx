@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PASSWORD_HINT_SHORT, passwordProblem } from '../lib/passwordPolicy'
@@ -10,7 +10,6 @@ import CapsLockNotice from '../components/CapsLockNotice'
 import PasswordRevealToggle from '../components/PasswordRevealToggle'
 // Left-anchored: the icon sits close to the sign-up sheet's left edge, so a
 // centred tooltip would spill past it and get clipped.
-import PasswordRequirementsInfo from '../components/PasswordRequirementsInfo'
 import { useCapsLockWarning } from '../lib/useCapsLockWarning'
 import { formatPhoneProgressive } from '../lib/phone'
 import DateFieldButton from '../components/DateFieldButton'
@@ -116,6 +115,15 @@ function RoleModal({ role, onClose }) {
   // and a match is confirmed so nobody has to squint at two rows of dots.
   const mismatch = confirm.length > 0 && password !== confirm
   const matches = confirm.length > 0 && password === confirm
+
+  // A submit error about the passwords is out of date as soon as either
+  // field is edited — the live match check under Confirm takes over — so
+  // it is withdrawn then rather than left contradicting it.
+  // Only the password errors: one about another field stays until that
+  // field is dealt with.
+  useEffect(() => {
+    setError(prev => (/^Password/.test(prev) ? '' : prev))
+  }, [password, confirm])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -364,7 +372,6 @@ function RoleModal({ role, onClose }) {
             <AuthField
               id="password"
               label="Password"
-              labelExtra={<PasswordRequirementsInfo />}
               icon="lock"
               span="full"
               name="new-password"

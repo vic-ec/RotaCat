@@ -207,6 +207,21 @@ describe('LoginPage — desktop (lg and up)', () => {
     expect(inlineForm().closest('[inert]')).toBeNull()
   })
 
+  it('on an expired temporary password: offers "Reset it", which opens Forgot password', async () => {
+    const user = userEvent.setup()
+    signIn.mockResolvedValue({ error: { code: 'temp_password_expired', message: 'expired' } })
+    renderPage()
+
+    await user.type(document.getElementById('email'), 'lucy@example.com')
+    await user.type(document.getElementById('password'), 'secret-pass-1!')
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Sign in' }))
+
+    const alert = document.querySelector('[role="alert"]')
+    await waitFor(() => expect(alert).toHaveTextContent('Your temporary password has expired.'))
+    await user.click(within(alert).getByRole('button', { name: 'Reset it' }))
+    expect(forgotDialog().parentElement).not.toHaveAttribute('inert')
+  })
+
   it('resets a password by emailed code: wrong code explained, right code goes on to choose a new password', async () => {
     const user = userEvent.setup()
     supabase.auth.resetPasswordForEmail.mockResolvedValue({ error: null })

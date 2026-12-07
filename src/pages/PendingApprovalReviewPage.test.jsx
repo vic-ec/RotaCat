@@ -241,6 +241,19 @@ describe('PendingApprovalReviewPage', () => {
     expect(screen.getByText('jordan.reyes@rotacat-test.local')).toBeInTheDocument()
   })
 
+  it('Cancel puts the submitted details back as they were', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit submitted details' }))
+    await user.clear(screen.getByLabelText('First name'))
+    await user.type(screen.getByLabelText('First name'), 'Jord')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Jordan Reyes').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Jord Reyes')).not.toBeInTheDocument()
+  })
+
   it('disables Approve with a stated reason until role and category are both set', async () => {
     renderPage()
 

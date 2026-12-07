@@ -265,6 +265,65 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
   )
 }
 
+// "Have a confirmation code?": for someone who registered, closed the page
+// before entering the emailed code, and has come back with it. Asks for
+// the email only, then shows the usual code form without sending a new
+// code (a new one would cancel the one in their hand).
+function HaveCodeModal({ onClose, onConfirmed }) {
+  const [email, setEmail] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [confirmedEmail, setConfirmedEmail] = useState('')
+  const emailRef = useRef(null)
+  const invalid = touched && !isValidEmail(email.trim())
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    setTouched(true)
+    if (!isValidEmail(email.trim())) return
+    setConfirmedEmail(email.trim())
+  }
+
+  return (
+    <AuthModal
+      size="medium"
+      title={confirmedEmail ? 'Confirm your email' : 'Enter your confirmation code'}
+      titleId="have-code-title"
+      onClose={onClose}
+      initialFocusRef={emailRef}
+    >
+      {confirmedEmail ? (
+        <ConfirmEmailForm email={confirmedEmail} haveCode showBackLink={false} onConfirmed={onConfirmed} />
+      ) : (
+        <form onSubmit={handleSubmit} noValidate>
+          <p className="text-sm text-ink-muted">
+            Enter the email you registered with. We won&apos;t send a new code.
+          </p>
+          <AuthField
+            ref={emailRef}
+            id="have-code-email"
+            label="Email"
+            icon="mail"
+            className="mt-4"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setTouched(true)}
+            placeholder="Your email"
+            error={invalid ? 'Enter a valid email address.' : undefined}
+          />
+          <button type="submit" className={authButtonClass({ large: false, extra: 'mt-4' })}>
+            Continue
+          </button>
+        </form>
+      )}
+    </AuthModal>
+  )
+}
+
 export default function LoginPage() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
@@ -283,6 +342,7 @@ export default function LoginPage() {
   // unless one went out in the last few minutes — see ConfirmEmailForm).
   const [unconfirmedEmail, setUnconfirmedEmail] = useState('')
   const [showConfirmEmail, setShowConfirmEmail] = useState(false)
+  const [showHaveCode, setShowHaveCode] = useState(false)
   const signInTriggerRef = useRef(null)
   const forgotTriggerRef = useRef(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -375,7 +435,7 @@ export default function LoginPage() {
     if (!isDesktop) setShowSignInModal(true)
   }
 
-  const modalOpen = showSignInModal || showForgotPasswordModal || showConfirmEmail
+  const modalOpen = showSignInModal || showForgotPasswordModal || showConfirmEmail || showHaveCode
 
   const formProps = {
     onSubmit: handleSignIn,
@@ -383,6 +443,7 @@ export default function LoginPage() {
     submitting,
     verifying,
     onForgotPassword: openForgotPasswordModal,
+    onHaveCode: () => setShowHaveCode(true),
     onDismissError: () => { setError(null); setUnconfirmedEmail('') },
     errorAction: unconfirmedEmail
       ? { label: 'Enter code', onClick: () => { setShowSignInModal(false); setShowConfirmEmail(true) } }
@@ -433,6 +494,12 @@ export default function LoginPage() {
               <Link to="/signup" className={SHEET_LINK_CLASS}>
                 Create an account
               </Link>
+            </p>
+            <p className="mt-2 text-center text-xs text-auth-sheet-ink-light">
+              Have a confirmation code?{' '}
+              <button type="button" onClick={() => setShowHaveCode(true)} className={SHEET_LINK_CLASS}>
+                Enter it
+              </button>
             </p>
           </div>
 
@@ -503,6 +570,12 @@ export default function LoginPage() {
             onConfirmed={() => { setShowConfirmEmail(false); navigate('/') }}
           />
         </AuthModal>
+      )}
+      {showHaveCode && (
+        <HaveCodeModal
+          onClose={() => setShowHaveCode(false)}
+          onConfirmed={() => { setShowHaveCode(false); navigate('/') }}
+        />
       )}
       <ForgotPasswordModal
         isOpen={showForgotPasswordModal}

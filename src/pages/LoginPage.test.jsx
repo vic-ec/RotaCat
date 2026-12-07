@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import LoginPage from './LoginPage'
+import { supabase } from '../lib/supabase'
 
 const { signIn, desktop } = vi.hoisted(() => ({
   signIn: vi.fn(),
@@ -12,7 +13,7 @@ const { signIn, desktop } = vi.hoisted(() => ({
 const resendSignupOtp = vi.fn().mockResolvedValue({ error: null })
 const verifySignupOtp = vi.fn().mockResolvedValue({ error: null })
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ signIn, resendSignupOtp, verifySignupOtp }) }))
-vi.mock('../lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: vi.fn() } } }))
+vi.mock('../lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: vi.fn(), verifyOtp: vi.fn() } } }))
 vi.mock('../lib/useIsDesktop', () => ({ useIsDesktop: () => desktop.current }))
 vi.mock('../lib/useAuthMascot', () => ({ useAuthMascot: () => 'mascot.png' }))
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
@@ -23,6 +24,7 @@ function renderPage(entry = '/login') {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<p>Dashboard</p>} />
+        <Route path="/reset-password" element={<p>Choose a new password</p>} />
       </Routes>
     </MemoryRouter>
   )
@@ -203,6 +205,35 @@ describe('LoginPage — desktop (lg and up)', () => {
     await user.keyboard('{Escape}')
     expect(forgotWrapper).toHaveAttribute('inert')
     expect(inlineForm().closest('[inert]')).toBeNull()
+  })
+
+  it('resets a password by emailed code: wrong code explained, right code goes on to choose a new password', async () => {
+    const user = userEvent.setup()
+    supabase.auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+    supabase.auth.verifyOtp
+      .mockResolvedValueOnce({ error: { code: 'otp_expired', message: 'Token has expired or is invalid' } })
+      .mockResolvedValueOnce({ error: null })
+    renderPage()
+
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Forgot password?' }))
+    const dialog = forgotDialog()
+    await user.type(within(dialog).getByLabelText('Email'), ' lucy@example.com')
+    await user.click(within(dialog).getByRole('button', { name: 'Send code' }))
+
+    expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('lucy@example.com', expect.any(Object))
+    const code = await within(dialog).findByLabelText('Reset code')
+    // One email a minute: the resend link counts it down.
+    expect(within(dialog).getByRole('button', { name: /Send another in \d+s/ })).toBeDisabled()
+
+    await user.type(code, '111111')
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent(/newest email/))
+    expect(supabase.auth.verifyOtp).toHaveBeenLastCalledWith({ email: 'lucy@example.com', token: '111111', type: 'recovery' })
+
+    await user.clear(code)
+    await user.type(code, '482913')
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    await screen.findByText('Choose a new password')
   })
 })
 

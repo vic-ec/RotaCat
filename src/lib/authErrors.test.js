@@ -5,7 +5,7 @@ describe('authErrorMessage', () => {
   it('explains a wrong or expired code', () => {
     expect(authErrorMessage({ code: 'otp_expired', message: 'Token has expired or is invalid' }, 'code'))
       .toMatch(/newest email/)
-    expect(authErrorMessage({ code: 'otp_expired' }, 'reset')).toMatch(/link has expired/)
+    expect(authErrorMessage({ code: 'otp_expired' }, 'reset')).toMatch(/Request a new code/)
   })
 
   it('says how long to wait when Auth gives the seconds, and stays general when it does not', () => {

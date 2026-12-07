@@ -110,12 +110,23 @@ function SignInModal({ isOpen, onClose, triggerRef, formProps }) {
 // need its own submitted/not-submitted branch anyway. Stays mounted always
 // (isOpen just toggles visibility) for the same reason SignInModal does, so
 // the fade-free open/close stays instant and consistent between the two.
-function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
+//
+// Two steps, like sign-up: the email, then the 6-digit code that was sent
+// to it. A code rather than a link because mail scanners (the kind a
+// government mailbox sits behind) open every link in an email before the
+// person does, which spends a single-use reset link and left people on
+// "Link expired" at their first click. A correct code signs the person in
+// and `onVerified` takes them to /reset-password to choose the new
+// password. Links from emails sent before this change still land there too.
+function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, triggerRef }) {
   const [email, setEmail] = useState('')
   const [emailTouched, setEmailTouched] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [code, setCode] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [resent, setResent] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const turnstileRef = useRef(null)
   const emailRef = useRef(null)
@@ -143,6 +154,8 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
   useEffect(() => {
     if (!isOpen) {
       setSubmitted(false)
+      setCode('')
+      setResent(false)
       setEmail('')
       setEmailTouched(false)
       setError('')
@@ -150,17 +163,13 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
     }
   }, [isOpen])
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setError('')
-
-    if (TURNSTILE_ENABLED && !captchaToken) {
-      setError('Please complete the verification check.')
-      return
-    }
-
+  // Asks Auth to email a code. Used by the first step and by "Send a new
+  // one" on the second; either way the Turnstile token is spent.
+  async function sendCode() {
     setSubmitting(true)
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      // Only used by a link, which the current email no longer carries;
+      // kept so a project still on the older template keeps working.
       redirectTo: `${window.location.origin}/reset-password`,
       captchaToken,
     })
@@ -175,17 +184,52 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
       // "Wait N seconds": count it down and hold the button until then.
       const seconds = secondsToWait(error.message)
       if (seconds !== null) setWaitUntil(Date.now() + seconds * 1000)
-      else setError(authErrorMessage(error, 'reset'))
+      else setError(authErrorMessage(error, 'code'))
+      return false
+    }
+    // Auth allows one email a minute per address.
+    setWaitUntil(Date.now() + 60 * 1000)
+    return true
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+
+    if (TURNSTILE_ENABLED && !captchaToken) {
+      setError('Please complete the verification check.')
       return
     }
-    setSubmitted(true)
+    if (await sendCode()) setSubmitted(true)
+  }
+
+  async function handleResend() {
+    setError('')
+    setResent(false)
+    if (await sendCode()) {
+      setResent(true)
+      setCode('')
+    }
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault()
+    setError('')
+    setChecking(true)
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'recovery' })
+    setChecking(false)
+    if (error) {
+      setError(authErrorMessage(error, 'code'))
+      return
+    }
+    onVerified?.()
   }
 
   return (
     <AuthModal
       open={isOpen}
       size="medium"
-      title={submitted ? 'Check your email' : 'Reset your password'}
+      title={submitted ? 'Enter your code' : 'Reset your password'}
       titleId="forgot-title"
       onClose={onClose}
       initialFocusRef={emailRef}
@@ -198,7 +242,7 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
             disabled={submitting || wait > 0 || (TURNSTILE_ENABLED && !captchaToken)}
             className={authButtonClass({ large: false })}
           >
-            {submitting ? 'Sending…' : wait > 0 ? `Send reset link in ${wait}s` : 'Send reset link'}
+            {submitting ? 'Sending…' : wait > 0 ? `Send code in ${wait}s` : 'Send code'}
           </button>
           <p className="mt-3 text-center text-sm text-ink-light">
             Remembered it after all?{' '}
@@ -211,14 +255,57 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
     >
       {submitted ? (
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success-bg">
-            <svg className="h-6 w-6 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
           <p className="text-sm text-ink-muted">
-            If an account exists for {email}, we&apos;ve sent a link to reset your password.
-            It&apos;ll expire after a while, so use it soon.
+            If an account exists for <span className="font-medium text-ink">{email.trim()}</span>, we&apos;ve
+            emailed it a 6-digit code.
+            <span className="block">Enter it below to choose a new password.</span>
+          </p>
+
+          <form onSubmit={handleVerify} className="mt-4 text-left">
+            <AuthField
+              id="reset-code"
+              label="Reset code"
+              name="reset-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              placeholder="123456"
+              controlClassName="text-center text-lg tracking-[0.3em] placeholder:tracking-normal"
+            />
+
+            {error && (
+              <div role="alert" className={`mt-4 ${AUTH_ERROR}`}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={checking || code.length !== 6}
+              className={authButtonClass({ large: false, extra: 'mt-4' })}
+            >
+              {checking ? 'Checking…' : 'Continue'}
+            </button>
+          </form>
+
+          <TurnstileSlot ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
+
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={submitting || wait > 0 || (TURNSTILE_ENABLED && !captchaToken)}
+            className={`mt-3 text-sm ${LINK_CLASS} disabled:no-underline disabled:opacity-60`}
+          >
+            {submitting ? 'Sending…'
+              : wait > 0 ? `${resent ? 'New code sent. ' : ''}Send another in ${wait}s`
+              : "Didn't get a code? Send a new one"}
+          </button>
+          <p className="mt-2 text-xs text-ink-light">
+            Check your junk folder too. Only the newest code works, and it lasts one hour.
           </p>
           <button
             type="button"
@@ -231,7 +318,7 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
       ) : (
         <form id="forgot-password-form" onSubmit={handleSubmit}>
           <p className="text-sm text-ink-muted">
-            Enter your account email and we&apos;ll send a password-reset link.
+            Enter your account email and we&apos;ll send you a 6-digit code to reset your password.
           </p>
 
           <AuthField
@@ -596,6 +683,7 @@ export default function LoginPage() {
       <ForgotPasswordModal
         isOpen={showForgotPasswordModal}
         onClose={() => setShowForgotPasswordModal(false)}
+        onVerified={() => { setShowForgotPasswordModal(false); navigate('/reset-password') }}
         onBackToSignIn={backToSignInFromForgot}
         triggerRef={forgotTriggerRef}
       />

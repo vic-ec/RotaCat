@@ -1,5 +1,11 @@
 [
   {
+    "number": 537,
+    "version": "v1.537",
+    "mergedAt": "2026-12-07T08:52:07Z",
+    "summary": "Sign-in: clearer messages, a way back to your confirmation code, and tidier dialogs"
+  },
+  {
     "number": 536,
     "version": "v1.536",
     "mergedAt": "2026-12-07T06:48:33Z",

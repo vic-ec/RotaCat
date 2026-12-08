@@ -115,8 +115,8 @@ describe('MyYearPage', () => {
   it('names every day in the year grid and shows the breaks card', async () => {
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    expect(screen.getByRole('button', { name: '18 Nov: Sick leave' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '25 Dec: Christmas Day' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '18 Nov: Sick leave' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '25 Dec: Christmas Day' })).toBeInTheDocument()
 
     const breaks = screen.getByTestId('my-year-breaks').textContent
     expect(breaks).toMatch(/2–8 Mar 2026 · 261 days ago/)
@@ -129,7 +129,7 @@ describe('MyYearPage', () => {
     await screen.findByTestId('my-year-totals')
     // It opens on today, in the row above the grid.
     expect(screen.getByTestId('selected-day-card').textContent).toMatch(new RegExp(formatWeekdayDate(todayStr())))
-    await userEvent.click(screen.getByRole('button', { name: '2 Nov' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '2 Nov' }))
     const card = screen.getByTestId('selected-day-card')
     expect(card.textContent).toMatch(/Monday, 2 Nov 2026/)
     // A rostered day shows its shift only: no "Not on leave" line.
@@ -146,7 +146,7 @@ describe('MyYearPage', () => {
   it('opens a day\'s leave in Team Leave for an admin, in the planner for the doctor', async () => {
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    await userEvent.click(screen.getByRole('button', { name: '18 Nov: Sick leave' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '18 Nov: Sick leave' }))
     let card = screen.getByTestId('selected-day-card')
     expect(within(card).queryByRole('link', { name: /Team Leave/ })).not.toBeInTheDocument()
     // Sick leave isn't on any planner: the doctor's link opens the request itself.
@@ -179,7 +179,7 @@ describe('MyYearPage', () => {
     mockAuth = { profile: doctor(ME, 'Maurice'), isAdmin: true, canSubmitLeave: true }
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    await userEvent.click(screen.getByRole('button', { name: '18 Nov: Sick leave' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '18 Nov: Sick leave' }))
     const card = screen.getByTestId('selected-day-card')
     expect(within(card).getByRole('link', { name: /Open in All Leave/ }))
       .toHaveAttribute('href', '/leave?tab=team&sub=all&lyear=2026&lrequest=k1')
@@ -200,6 +200,22 @@ describe('MyYearPage', () => {
     expect(screen.getByTestId('leave-record-summary')).toHaveTextContent('3 requests · 7 days approved')
     // Not on someone else's page, so no Capture leave; and Request leave is Overview only.
     expect(screen.queryByRole('button', { name: /leave$/ })).not.toBeInTheDocument()
+  })
+
+  it('desktop: the month calendar sits beside the year grid and follows a click on a day or a month', async () => {
+    renderAt('/my-year')
+    const panel = await screen.findByTestId('year-month-panel')
+    // Opens on this month (the tests run in November 2026).
+    expect(within(panel).getByText('November 2026')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: '2 Nov, 08h shift' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: /^25 Dec/ }))
+    expect(within(panel).getByText('December 2026')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show March in the calendar' }))
+    expect(within(panel).getByText('March 2026')).toBeInTheDocument()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Previous month' }))
+    expect(within(panel).getByText('February 2026')).toBeInTheDocument()
+    // The selected day's details sit under the grid, in the same card.
+    expect(screen.getByTestId('selected-day-card').closest('.card')).toBe(screen.getByTestId('year-glance-weeks').closest('.card'))
   })
 
   it('the Leave tab: no quick type buttons; search narrows the rows', async () => {

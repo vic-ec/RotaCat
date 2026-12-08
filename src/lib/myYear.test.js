@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   readMyYearSettings, leaveBucket, leaveDaysByMonth, buildMonthRow, leaveTotals, breakRanges, breakSummary,
-  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord, requestInYear,
+  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord, requestInYear, dayPill,
   coverForRequest, coverSummary, shiftsAffected, coverNote, affectedShiftLines, buildYearDays, yearWeekColumns, daysByMonth,
 } from './myYear'
 
@@ -376,5 +376,17 @@ describe('requestInYear: a request belongs to the years it touches and the year 
   it('puts it on My year\'s Leave tab in both years', () => {
     expect(leaveRecord([r], 2026)).toHaveLength(1)
     expect(leaveRecord([r], 2027)).toHaveLength(1)
+  })
+})
+
+describe('dayPill', () => {
+  const st = { code: 'WE_13', start_time: '13:00:00' }
+  it('leave wins over a shift; a held shift shows its start; on call shows OC; off is null', () => {
+    expect(dayPill({ leave: { leave_type: 'sick' }, shift: { profile_id: 'me', shift_types: st } }, 'me', () => 'SK')).toEqual({ kind: 'leave', text: 'SK', leaveType: 'sick' })
+    expect(dayPill({ shift: { profile_id: 'me', shift_types: st } }, 'me')).toEqual({ kind: 'shift', text: '13h', code: 'WE_13', adjusted: false })
+    expect(dayPill({ shift: { profile_id: 'me', start_time_override: '14:00:00', shift_types: st } }, 'me')).toMatchObject({ text: '14h*', adjusted: true })
+    expect(dayPill({ shift: { profile_id: 'other', vacated_profile_id: 'me', shift_types: st } }, 'me')).toBeNull()
+    expect(dayPill({ onCall: true }, 'me')).toEqual({ kind: 'oncall', text: 'OC' })
+    expect(dayPill({}, 'me')).toBeNull()
   })
 })

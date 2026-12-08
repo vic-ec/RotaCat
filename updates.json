@@ -1,5 +1,11 @@
 [
   {
+    "number": 562,
+    "version": "v1.562",
+    "mergedAt": "2026-12-08T19:02:49Z",
+    "summary": "Pop-up panels now sit at the same height, and the bottom bar stays put"
+  },
+  {
     "number": 560,
     "version": "v1.560",
     "mergedAt": "2026-12-08T17:18:26Z",

@@ -1,5 +1,11 @@
 [
   {
+    "number": 556,
+    "version": "v1.556",
+    "mergedAt": "2026-12-08T08:05:09Z",
+    "summary": "Confirmation code: the keyboard stays open when the dialog opens on iPhone"
+  },
+  {
     "number": 555,
     "version": "v1.555",
     "mergedAt": "2026-12-08T07:17:17Z",

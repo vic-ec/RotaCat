@@ -9,10 +9,11 @@ import { useSwatch } from '../lib/useSwatch'
 // statusAway yellow, not the flag* palette, so it doesn't read as a
 // roster-state flag or as another shade of the green "active" dot).
 // Inactive takes priority over on-leave since it's the more permanent state.
-export function StatusBadge({ active, onLeave, size = 16, className = '' }) {
+// `starting`: not here yet (see staffListHelpers) — indigo, ahead of the rest.
+export function StatusBadge({ active, onLeave, starting = false, size = 16, className = '' }) {
   // Active is the theme's mint (SPEC app-theme), not the roster-state green.
-  const colorClass = !active ? 'bg-flagRed' : onLeave ? 'bg-statusAway' : 'bg-mint'
-  const label = !active ? 'Inactive' : onLeave ? 'On leave' : 'Active'
+  const colorClass = starting ? 'bg-starting' : !active ? 'bg-flagRed' : onLeave ? 'bg-statusAway' : 'bg-mint'
+  const label = starting ? 'Starting' : !active ? 'Inactive' : onLeave ? 'On leave' : 'Active'
   return (
     <span
       className={`inline-flex flex-shrink-0 rounded-full ${colorClass} ${className}`}
@@ -31,7 +32,7 @@ export function StatusBadge({ active, onLeave, size = 16, className = '' }) {
 // from actual approved leave records for the current date, not a simple
 // flag, so it isn't offered as a pickable option — it's shown as an
 // informational line instead, and only while that leave period is current.
-export function StatusPicker({ active, onLeave, size = 16, interactive = false, onSetActive }) {
+export function StatusPicker({ active, onLeave, starting = false, size = 16, interactive = false, onSetActive }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -45,7 +46,7 @@ export function StatusPicker({ active, onLeave, size = 16, interactive = false, 
   }, [open])
 
   const offset = -Math.round(size * 0.15)
-  const badge = <StatusBadge active={active} onLeave={onLeave} size={size} className="border-[1.5px] border-[rgb(var(--color-badge-ring))]" />
+  const badge = <StatusBadge active={active} onLeave={onLeave} starting={starting} size={size} className="border-[1.5px] border-[rgb(var(--color-badge-ring))]" />
 
   // `flex` (not the default inline/block) on every wrapper here: a plain
   // span/button around an inline-flex child sizes to its *line box*, not the

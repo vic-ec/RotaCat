@@ -71,7 +71,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     const user = userEvent.setup()
     render(<RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={vi.fn()} />)
 
-    await formFor('Alice Anderson', 'Mon 10 Aug · WD 08h-18h')
+    await formFor('Alice Anderson', 'Mon 10 Aug · 08h-18h')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await pick(user, 'Reason', 'No-show')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -85,7 +85,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     render(
       <RosterVacancyManager vacancy={VACANCY} entries={freshEntries()} shiftTypes={SHIFT_TYPES} profiles={PROFILES} onDone={onDone} />
     )
-    await formFor('Alice Anderson', 'Mon 10 Aug · WD 08h-18h')
+    await formFor('Alice Anderson', 'Mon 10 Aug · 08h-18h')
     // (A plain move is the shift menu's Move now; the chain still runs for an absence.)
     await pick(user, 'Reason', 'No-show')
 
@@ -99,7 +99,7 @@ describe('RosterVacancyManager — replace or open a published shift', () => {
     // Bob already has WD_15 that day: that shift now needs its own decision,
     // and the reason is carried over as a swap.
     expect(onDone).not.toHaveBeenCalled()
-    await formFor('Bob Brown', 'Mon 10 Aug · WD 15h-01h')
+    await formFor('Bob Brown', 'Mon 10 Aug · 15h-01h')
     expect(screen.getByLabelText('Reason')).toHaveTextContent('Swap')
     await user.click(screen.getByRole('radio', { name: /Open slot, don't advertise/ }))
     await save(user)

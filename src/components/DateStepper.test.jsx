@@ -97,7 +97,7 @@ describe('DateStepper', () => {
       await user.click(screen.getByRole('button', { name: /^March 2026/ }))
 
       const dialog = screen.getByRole('dialog', { name: 'Jump to month' })
-      expect(dialog.className).toContain('max-h-[80vh]')
+      expect(dialog.className).toContain('max-h-[80dvh]')
       const body = screen.getByRole('button', { name: 'December' }).closest('.overflow-y-auto')
       expect(body).not.toBeNull()
     })

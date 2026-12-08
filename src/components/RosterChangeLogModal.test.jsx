@@ -49,7 +49,7 @@ describe('RosterChangeLogModal', () => {
     expect(within(day).getByText('Replaced')).toBeInTheDocument()
     const replaced = within(day).getByText('with').parentElement
     expect(replaced).toHaveTextContent('Jenna Smith with Musa Omar')
-    expect(within(day).getAllByText('Sun 1 Nov · WE 08h-20h')).toHaveLength(2)
+    expect(within(day).getAllByText('Sun 1 Nov · 08h-20h')).toHaveLength(2)
     expect(screen.getByRole('region', { name: 'Tue 17 Nov 2026' })).toHaveTextContent('Assigned')
   })
 

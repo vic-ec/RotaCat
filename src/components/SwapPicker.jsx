@@ -38,7 +38,7 @@ export default function SwapPicker({ entry, shiftCode, entries, shiftCodeOf, nam
       <DayStrip days={days} value={date} scrollTo={entry.date} onChange={d => { setDate(d); setChosenId('') }} />
       <p className="pt-1 text-xs font-semibold text-ink-muted">Swap with, on {shortDate(date)}</p>
       {/* Lines only, edge to edge, like the assign and replace lists. */}
-      <div className="-mx-3 max-h-[40vh] overflow-y-auto border-y border-slate-line" role="radiogroup" aria-label="Shift to swap with">
+      <div className="-mx-3 max-h-[32dvh] overflow-y-auto border-y border-slate-line" role="radiogroup" aria-label="Shift to swap with">
         {options.length === 0 && <p className="p-3 text-sm text-ink-muted">No other doctors on {shortDate(date)}.</p>}
         {options.map(({ e, code, problem }) => (
           <label
@@ -61,13 +61,19 @@ export default function SwapPicker({ entry, shiftCode, entries, shiftCodeOf, nam
           </label>
         ))}
       </div>
-      {chosen && (
-        <p className="text-xs text-ink-light" data-testid="swap-summary">
-          {nameOf(chosen.e.profile_id)} works {shortDate(entry.date)} {labelForShiftCode(shiftCode)}; {holder} works {shortDate(chosen.e.date)} {labelForShiftCode(chosen.code)}.
-        </p>
-      )}
+      {/* The room for the summary is always there, so choosing a doctor
+          doesn't push the buttons down. */}
+      <div className="min-h-[2rem]">
+        {chosen && (
+          <p className="text-xs text-ink-light" data-testid="swap-summary">
+            {nameOf(chosen.e.profile_id)} works {shortDate(entry.date)} {labelForShiftCode(shiftCode)}; {holder} works {shortDate(chosen.e.date)} {labelForShiftCode(chosen.code)}.
+          </p>
+        )}
+      </div>
     </div>
+      <div className="sticky bottom-0 bg-card">
       <SheetFooter actionLabel="Swap" actionDisabled={!chosen} onAction={() => onConfirm(chosen.e, chosen.code)} onBack={onBack} />
+      </div>
     </div>
   )
 }

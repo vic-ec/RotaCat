@@ -40,11 +40,16 @@ const SHIFT_PARTS = {
   PH_20: ['PH', '20h-10h'],
 }
 
+// What a person reads: weekday and weekend shifts are just their hours
+// (the date already says which it is), and both kinds of public holiday
+// read "PH". The stored codes keep WD/WE/PHW/PH.
+const DISPLAY_PREFIX = { PHW: 'PH', PH: 'PH' }
+
 export const SHIFT_LABEL = Object.fromEntries(
-  Object.entries(SHIFT_PARTS).map(([code, [prefix, range]]) => [code, `${prefix} ${range}`])
+  Object.entries(SHIFT_PARTS).map(([code, [prefix, range]]) => [code, DISPLAY_PREFIX[prefix] ? `${DISPLAY_PREFIX[prefix]} ${range}` : range])
 )
 
-// The full label for a code ("WD 08h-18h"), falling back to the code
+// The full label for a code ("08h-18h", or "PH 08h-18h" on a holiday), falling back to the code
 // itself. A shift type added to the database that the frontend hasn't been
 // taught still has to render as *something* — the raw code is ugly but
 // it's true, where a blank or an "Unknown" would lose which shift a

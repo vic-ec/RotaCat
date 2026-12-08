@@ -53,7 +53,7 @@ describe('removeEntry', () => {
     expect(log.entry_before).toMatchObject({ id: 'e1', profile_id: 'doc-a' })
     expect(log.entry_before.updated_at).toBeUndefined()
     expect(log.entry_after).toBeNull()
-    expect(result.description).toBe('Alice Anderson removed from Mon 10 Aug · WD 08h-18h')
+    expect(result.description).toBe('Alice Anderson removed from Mon 10 Aug · 08h-18h')
   })
 
   it('never deletes a row with a vacated doctor on it', async () => {
@@ -99,7 +99,7 @@ describe('removeSlot — the locum slot beside a vacated doctor', () => {
     expect(log).toMatchObject({ action: 'slot_remove', profile_id_before: 'doc-a', roster_entry_id: 'e1' })
     expect(log.entry_after).toMatchObject({ vacated_profile_id: 'doc-a', is_locum: false, profile_id: null })
     expect(log.side_effects.adverts_cancelled).toEqual(['ad-2'])
-    expect(result.description).toBe('Locum slot removed from Mon 10 Aug · WD 08h-18h; Alice Anderson stays struck through')
+    expect(result.description).toBe('Locum slot removed from Mon 10 Aug · 08h-18h; Alice Anderson stays struck through')
   })
 
   it('refuses a filled slot and a slot with nobody vacated', async () => {
@@ -142,12 +142,12 @@ describe('assignCover', () => {
     expect(log).toMatchObject({ action: 'assign', roster_entry_id: 'new-1', profile_id_after: 'doc-b' })
     expect(log.entry_before).toBeNull()
     expect(log.entry_after).toMatchObject({ id: 'new-1', profile_id: 'doc-b' })
-    expect(result.description).toBe('Bob Brown put on Mon 10 Aug · WD 08h-18h')
+    expect(result.description).toBe('Bob Brown put on Mon 10 Aug · 08h-18h')
   })
 
   it('replacing a doctor on the same row says so', async () => {
     const result = await assignCover({ ...base, cover: { kind: 'locum', id: 'loc-1', name: 'Jo Marsh', surname: 'Marsh' }, date: '2026-08-10', shiftCode: 'WD_08', shiftTypeId: 'st1', entryBefore: doctorRow })
-    expect(result.description).toBe('Alice Anderson replaced with Jo Marsh (locum) on Mon 10 Aug · WD 08h-18h')
+    expect(result.description).toBe('Alice Anderson replaced with Jo Marsh (locum) on Mon 10 Aug · 08h-18h')
     expect(logRows()[0]).toMatchObject({ profile_id_before: 'doc-a', profile_id_after: 'loc-1' })
   })
 })
@@ -212,7 +212,7 @@ describe('Put back', () => {
     const [log] = logRows()
     expect(log).toMatchObject({ action: 'reinstate', profile_id_after: 'doc-a', note: 'Leave kept' })
     expect(log.side_effects).toMatchObject({ adverts_cancelled: ['ad-1'], leave_request_cancelled: null })
-    expect(result.description).toBe('Alice Anderson restored to Mon 10 Aug · WD 08h-18h')
+    expect(result.description).toBe('Alice Anderson restored to Mon 10 Aug · 08h-18h')
   })
 
   it('cancels the linked leave when asked, and records it for undo', async () => {
@@ -251,7 +251,7 @@ describe('swapEntries — two doctors exchange shifts', () => {
     expect(logs.every(l => l.batch_id === result.batchId && l.reason === 'swap' && l.action === 'assign')).toBe(true)
     expect(logs[0]).toMatchObject({ profile_id_before: 'doc-a', profile_id_after: 'doc-b' })
     expect(logs[0].entry_after).toMatchObject({ id: 'a', profile_id: 'doc-b' })
-    expect(result.description).toMatch(/^Alice Anderson and Bob Brown swapped: Bob Brown on Mon 10 Aug · WD 12h-22h, Alice Anderson on Mon 10 Aug · WD 22h-10h/)
+    expect(result.description).toMatch(/^Alice Anderson and Bob Brown swapped: Bob Brown on Mon 10 Aug · 12h-22h, Alice Anderson on Mon 10 Aug · 22h-10h/)
   })
 
   it('swaps across two days', async () => {
@@ -317,7 +317,7 @@ describe('the cover on a shift a doctor came off', () => {
     const r = await moveCover({ ...base, entry: covered, shiftCode: 'WD_12', targetDate: '2026-08-12', targetShiftCode: 'WD_22', targetShiftTypeId: 'st4', entries: [covered] })
     expect(coverOf(covered, nameOf)).toMatchObject({ kind: 'locum', id: 'loc-1' })
     expect(logRows().map(l => l.batch_id).every(b => b === r.batchId)).toBe(true)
-    expect(r.description).toMatch(/moved to Wed 12 Aug · WD 22h-10h; Mon 10 Aug · WD 12h-22h is open again/)
+    expect(r.description).toMatch(/moved to Wed 12 Aug · 22h-10h; Mon 10 Aug · 12h-22h is open again/)
   })
 
   it('Change why … is off: leave → swap, cancelling the leave when asked', async () => {
@@ -346,7 +346,7 @@ describe('moveDoctor — rearranging, not an absence', () => {
     expect(logs[0]).toMatchObject({ date_before: '2026-08-10', shift_code_before: 'WD_08', batch_id: result.batchId })
     // The filler's row says whom it replaced (its hint: "Bob Brown replaced Alice Anderson").
     expect(logs[1]).toMatchObject({ profile_id_before: 'doc-a', profile_id_after: 'doc-b', batch_id: result.batchId })
-    expect(result.description).toMatch(/Alice Anderson moved to Wed 12 Aug · WD 12h-22h; Mon 10 Aug · WD 08h-18h: Bob Brown takes the slot/)
+    expect(result.description).toMatch(/Alice Anderson moved to Wed 12 Aug · 12h-22h; Mon 10 Aug · 08h-18h: Bob Brown takes the slot/)
   })
 
   it('closing the slot left behind adds nothing; the same shift is refused', async () => {

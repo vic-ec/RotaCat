@@ -9,7 +9,7 @@ describe('LeaveShiftsChoice', () => {
     const onChange = vi.fn()
     render(<LeaveShiftsChoice doctorName="Cara Landes" shifts={[shift]} value="" onChange={onChange} />)
     expect(screen.getByText(/This leave took Cara Landes off a shift/)).toBeInTheDocument()
-    expect(screen.getByText(/Mon 23 Nov · WD 12h-22h — Alli \(locum\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Mon 23 Nov · 12h-22h — Alli \(locum\)/)).toBeInTheDocument()
     expect(screen.getAllByRole('radio').every(r => !r.checked)).toBe(true)
     fireEvent.click(screen.getByRole('radio', { name: /Leave them as they are/ }))
     expect(onChange).toHaveBeenCalledWith('keep')

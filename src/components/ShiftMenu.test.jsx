@@ -130,17 +130,17 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const h = open(row, {
       monthStart: '2026-08-01', monthEnd: '2026-08-31',
-      shiftsForDate: () => [{ code: 'WD_08', label: 'WD 08h-18h' }, { code: 'WD_12', label: 'WD 12h-22h' }],
+      shiftsForDate: () => [{ code: 'WD_08', label: '08h-18h' }, { code: 'WD_12', label: '12h-22h' }],
       occupants: (d, c) => (c === 'WD_12' ? 'Brown' : ''),
       moveWarnings: () => ['On approved leave that day.'],
     })
     await choose(user, /Move to another shift/)
     const form = screen.getByTestId('move-form')
     // The current shift isn't offered on its own day.
-    expect(within(form).queryByRole('radio', { name: /WD 08h-18h/ })).not.toBeInTheDocument()
+    expect(within(form).queryByRole('radio', { name: /08h-18h/ })).not.toBeInTheDocument()
     await user.click(within(form).getByRole('radio', { name: 'Wed 12 Aug' }))
     expect(within(form).getByText('Brown')).toBeInTheDocument
-    await user.click(within(form).getAllByRole('radio').find(r => r.closest('label')?.textContent.includes('WD 12h-22h')))
+    await user.click(within(form).getAllByRole('radio').find(r => r.closest('label')?.textContent.includes('12h-22h')))
     expect(within(form).getByText('On approved leave that day.')).toBeInTheDocument()
     await user.click(within(form).getByRole('button', { name: 'Move' }))
     await yes(user)
@@ -151,11 +151,11 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const h = open(row, {
       monthStart: '2026-08-01', monthEnd: '2026-08-31',
-      shiftsForDate: () => [{ code: 'WD_08', label: 'WD 08h-18h' }, { code: 'WD_12', label: 'WD 12h-22h' }],
+      shiftsForDate: () => [{ code: 'WD_08', label: '08h-18h' }, { code: 'WD_12', label: '12h-22h' }],
     })
     await choose(user, /Move to another shift/)
     const form = screen.getByTestId('move-form')
-    await user.click(within(form).getAllByRole('radio').find(r => r.closest('label')?.textContent.includes('WD 12h-22h')))
+    await user.click(within(form).getAllByRole('radio').find(r => r.closest('label')?.textContent.includes('12h-22h')))
     await user.click(within(form).getByRole('radio', { name: /Fill it with someone/ }))
     await user.click(within(form).getByRole('button', { name: 'Next' }))
     await user.click(screen.getByText(/Brown/))
@@ -205,7 +205,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
   it('a doctor on a draft roster: the same Rearrange menu, no absence', async () => {
     const user = userEvent.setup()
     const h = open(row, { rosterStatus: 'draft' })
-    expect(dialog()).toHaveAccessibleName(/Alice Anderson · Mon 10 Aug · WD 08h-18h/)
+    expect(dialog()).toHaveAccessibleName(/Alice Anderson · Mon 10 Aug · 08h-18h/)
     option(/Replace with someone else/)
     option(/Adjust start and\/or end times/)
     expect(within(dialog()).queryByRole('radio', { name: /Mark absent/ })).not.toBeInTheDocument()
@@ -218,7 +218,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
   it('an open [ ] slot with a vacated doctor: the slot menu, with Put back in its own section', async () => {
     const user = userEvent.setup()
     const h = open(slotVacated)
-    expect(dialog()).toHaveAccessibleName(/Open locum slot · Mon 10 Aug · WD 08h-18h · covering Alice Anderson \(leave\)/)
+    expect(dialog()).toHaveAccessibleName(/Open locum slot · Mon 10 Aug · 08h-18h · covering Alice Anderson \(leave\)/)
     expect(within(dialog()).getByText('The locum slot')).toBeInTheDocument()
     expect(within(dialog()).getByText('The absent doctor (Alice Anderson)')).toBeInTheDocument()
     option(/Fill with a doctor or locum/)
@@ -259,7 +259,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
     const user = userEvent.setup()
     const onRemoveCover = vi.fn()
     open(locumVacated, { onRemoveCover, onMoveCover: vi.fn(), onChangeReason: vi.fn() })
-    expect(dialog()).toHaveAccessibleName(/Marsh \(locum\) · Mon 10 Aug · WD 08h-18h · covering Alice Anderson \(no-show\)/)
+    expect(dialog()).toHaveAccessibleName(/Marsh \(locum\) · Mon 10 Aug · 08h-18h · covering Alice Anderson \(no-show\)/)
     expect(within(dialog()).getByText('The cover (Marsh (locum))')).toBeInTheDocument()
     expect(within(dialog()).getByText('The absent doctor (Alice Anderson)')).toBeInTheDocument()
     option(/Replace Marsh \(locum\)/)
@@ -310,7 +310,7 @@ describe('ShiftMenu — which menu opens (the spec table)', () => {
   it('a struck-through name with no cover: Add cover (three ways) and Put back', async () => {
     const user = userEvent.setup()
     const h = open(noCover)
-    expect(dialog()).toHaveAccessibleName(/Alice Anderson — no cover · Mon 10 Aug · WD 08h-18h/)
+    expect(dialog()).toHaveAccessibleName(/Alice Anderson — no cover · Mon 10 Aug · 08h-18h/)
     expect(within(dialog()).getByText('Add cover')).toBeInTheDocument()
     await choose(user, /Open slot, don't advertise/)
     await yes(user)
@@ -362,7 +362,7 @@ describe('ShiftMenu — the action in the header and the confirm step', () => {
     // Nothing is written until Yes.
     expect(h.onRemoveFromShift).not.toHaveBeenCalled()
     const confirm = screen.getByTestId('shift-menu-confirm')
-    expect(confirm).toHaveTextContent('Remove Alice Anderson from Mon 10 Aug WD 08h-18h?')
+    expect(confirm).toHaveTextContent('Remove Alice Anderson from Mon 10 Aug 08h-18h?')
     const buttons = within(confirm).getAllByRole('button')
     expect(buttons.map(b => b.textContent)).toEqual(['Yes, remove', 'Back'])
     await user.click(buttons[1])
@@ -509,7 +509,7 @@ describe('ShiftMenu — cancel leave and swap', () => {
     })
     await choose(user, /Swap with another doctor/)
     await user.click(screen.getByRole('radio', { name: /Bob Brown/ }))
-    expect(screen.getByTestId('swap-summary')).toHaveTextContent('Bob Brown works Mon 10 Aug WD 08h-18h; Alice Anderson works Mon 10 Aug WD 22h-10h.')
+    expect(screen.getByTestId('swap-summary')).toHaveTextContent('Bob Brown works Mon 10 Aug 08h-18h; Alice Anderson works Mon 10 Aug 22h-10h.')
     await user.click(screen.getByRole('button', { name: 'Swap' }))
     await yes(user)
     expect(onSwap).toHaveBeenCalledWith(row, other, 'WD_22')

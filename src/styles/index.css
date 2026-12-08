@@ -88,6 +88,9 @@
   /* onCall — the consultant-on-call switch: orange on, grey off */
   --color-onCall: 217 119 11;                 /* #D9770B */
   --color-onCall-off: 138 151 148;            /* #8A9794 */
+  /* starting — a doctor whose first day in the EC is still ahead */
+  --color-starting: 91 91 214;                /* #5B5BD6 */
+  --color-starting-bg: 231 231 251;           /* #E7E7FB */
   --color-danger-dark: 185 28 28;             /* #B91C1C */
   --color-danger-bg: 254 226 226;             /* #FEE2E2 */
   /* dateWeekend */
@@ -456,6 +459,8 @@
   /* onCall */
   --color-onCall: 224 138 30;                   /* #E08A1E */
   --color-onCall-off: 85 99 95;                 /* #55635F */
+  --color-starting: 157 157 242;                /* #9D9DF2 */
+  --color-starting-bg: 30 30 64;                /* #1E1E40 */
   --color-danger-dark: 240 158 158;             /* #F09E9E */
   --color-danger-bg: 51 19 19;                  /* #331313 */
   /* dateWeekend */

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ChevronRight, CircleCheck, CircleOff, ExternalLink, RefreshCcwDot } from 'lucide-react'
+import { ChevronRight, CircleArrowDown, CircleCheck, CircleOff, ExternalLink } from 'lucide-react'
 import SpinnerRing from '../../components/icons/SpinnerRing'
 import { versionLabel } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
@@ -12,9 +12,9 @@ const title = 'font-medium text-ink'
 
 // "About RotaCat": which version this device is running and whether a
 // newer one is out, in one row: the version, then a tick when it is the
-// latest, or the update icon when a newer one is out — pressing that
-// switches to it. The teal ring turns slowly while the check is running
-// and fast while the app is switching version; a crossed-out circle when
+// latest, or an arrow in a circle when a newer one is out — pressing that
+// switches to it. The teal ring turns in slow steps while the check is
+// running and spins fast while the app is switching version; a crossed-out circle when
 // the check could not get through. Each icon says what it means on hover.
 //
 // The check runs by itself when the page opens (and on the updater's own
@@ -53,11 +53,11 @@ export default function AboutSection() {
         aria-label="Update now"
         className="-mr-3 flex h-11 w-11 items-center justify-center rounded text-accent transition-colors hover:bg-canvas-sunken hover:text-accent-dark active:bg-canvas-sunken"
       >
-        <RefreshCcwDot className="h-5 w-5" aria-hidden="true" />
+        <CircleArrowDown className="h-5 w-5" aria-hidden="true" />
       </button>
     )
   } else if (checking || !checkedAt) {
-    status = <span title="Checking" className="flex"><SpinnerRing className="h-5 w-5 animate-[spin_2.5s_linear_infinite] text-accent" role="img" aria-label="Checking" /></span>
+    status = <span title="Checking" className="flex"><SpinnerRing className="h-5 w-5 animate-[spin_3s_steps(8)_infinite] text-accent" role="img" aria-label="Checking" /></span>
   } else if (!latest) {
     status = <span title="Offline" className="flex"><CircleOff className="h-5 w-5 text-ink-muted" role="img" aria-label="Offline" /></span>
   } else {

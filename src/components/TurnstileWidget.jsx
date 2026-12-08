@@ -34,16 +34,48 @@ export const TURNSTILE_ENABLED = Boolean(SITE_KEY)
 // (its own load error, or no widget after LOAD_TIMEOUT_MS), 'error' when
 // the widget loaded and then failed. A token arriving clears it. By default
 // the notice is drawn right under the widget; TurnstileSlot, whose widget
-// sits in a collapsed box, passes `onProblem` and draws it itself.
+// sits in a collapsed box, passes `externalNotice` and draws it itself.
+//
+// A widget can also load and then never answer (a connection that drops
+// mid-check), which left "Checking your connection is secure…" up for good.
+// So once loaded it gets STUCK_TIMEOUT_MS to produce a token before the
+// problem becomes 'stuck' — unless Cloudflare is waiting on the person to
+// tick its box, which is their time to take, not a fault.
 const LOAD_TIMEOUT_MS = 15000
+const STUCK_TIMEOUT_MS = 20000
+
+// Whether the device itself says it has no connection, kept current. Only
+// used to word the notice: a phone that reports "online" can still have no
+// working connection, so this never decides whether there is a problem.
+function useOffline() {
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
+  useEffect(() => {
+    const update = () => setOffline(navigator.onLine === false)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
+  return offline
+}
+
+const PROBLEM_TEXT = {
+  blocked: 'The security check could not load.',
+  error: 'The security check could not finish.',
+  stuck: 'The security check is taking too long.',
+}
 
 export function TurnstileProblem({ problem, onRetry, className = '' }) {
+  const offline = useOffline()
   if (!problem) return null
   return (
     <div role="alert" className={`${AUTH_ERROR} flex-col !items-start text-left ${className}`}>
       <span>
-        The security check could not {problem === 'blocked' ? 'load' : 'finish'}. Check your connection,
-        or switch between Wi-Fi and mobile data, then try again.
+        {offline
+          ? 'You appear to be offline. Reconnect, then try again.'
+          : `${PROBLEM_TEXT[problem] || PROBLEM_TEXT.error} Check your connection, or switch between Wi-Fi and mobile data, then try again.`}
       </span>
       <button type="button" onClick={onRetry} className={AUTH_LINK}>Try again</button>
     </div>
@@ -52,11 +84,34 @@ export function TurnstileProblem({ problem, onRetry, className = '' }) {
 
 const TurnstileWidget = forwardRef(function TurnstileWidget({
   onVerify, onExpire, appearance, size = 'flexible', onBeforeInteractive, onAfterInteractive, onProblem,
+  externalNotice = false,
 }, ref) {
   const { theme } = useTheme()
   const innerRef = useRef(null)
   const loaded = useRef(false)
+  const interactive = useRef(false)
+  const hasToken = useRef(false)
+  const stuckTimer = useRef(null)
   const [problem, setProblem] = useState(null)
+
+  function stopWaiting() {
+    clearTimeout(stuckTimer.current)
+    stuckTimer.current = null
+  }
+  // Called whenever the widget starts working towards a token: when it
+  // loads, after a reset, and when a token expires and it fetches another.
+  function startWaiting() {
+    stopWaiting()
+    if (hasToken.current) return
+    stuckTimer.current = setTimeout(() => {
+      if (!interactive.current) report('stuck')
+    }, STUCK_TIMEOUT_MS)
+  }
+  function reset() {
+    innerRef.current?.reset()
+    hasToken.current = false
+    startWaiting()
+  }
 
   // `retry` is what the notice's button does: a widget that loaded can be
   // reset in place; one whose script never arrived can only be fetched
@@ -67,9 +122,9 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({
       return
     }
     report(null)
-    innerRef.current?.reset()
+    reset()
   }
-  useImperativeHandle(ref, () => ({ reset: () => innerRef.current?.reset(), retry }))
+  useImperativeHandle(ref, () => ({ reset, retry }))
 
   function report(next) {
     setProblem(next)
@@ -79,7 +134,7 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({
   useEffect(() => {
     if (!SITE_KEY) return undefined
     const timer = setTimeout(() => { if (!loaded.current) report('blocked') }, LOAD_TIMEOUT_MS)
-    return () => clearTimeout(timer)
+    return () => { clearTimeout(timer); stopWaiting() }
     // report only forwards to the latest onProblem; the timer is one-shot
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -96,14 +151,14 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({
         key={`${widgetTheme}-${size}`}
         ref={innerRef}
         siteKey={SITE_KEY}
-        onSuccess={(token) => { report(null); onVerify?.(token) }}
-        onExpire={onExpire}
-        onWidgetLoad={() => { loaded.current = true; if (problem === 'blocked') report(null) }}
-        onError={() => report('error')}
-        onUnsupported={() => report('error')}
+        onSuccess={(token) => { hasToken.current = true; stopWaiting(); report(null); onVerify?.(token) }}
+        onExpire={() => { hasToken.current = false; startWaiting(); onExpire?.() }}
+        onWidgetLoad={() => { loaded.current = true; startWaiting(); if (problem === 'blocked') report(null) }}
+        onError={() => { stopWaiting(); report('error') }}
+        onUnsupported={() => { stopWaiting(); report('error') }}
         scriptOptions={{ onError: () => report('blocked') }}
-        onBeforeInteractive={onBeforeInteractive}
-        onAfterInteractive={onAfterInteractive}
+        onBeforeInteractive={() => { interactive.current = true; stopWaiting(); onBeforeInteractive?.() }}
+        onAfterInteractive={() => { interactive.current = false; startWaiting(); onAfterInteractive?.() }}
         // Follows the app's own theme rather than Turnstile's "auto", which
         // keys off the OS and so showed a dark box on the light forms (and
         // would show a white one on the dark theme for anyone whose device
@@ -111,7 +166,7 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({
         // around it instead of sitting as a fixed 300px block.
         options={{ theme: widgetTheme, size, ...(appearance ? { appearance } : {}) }}
       />
-      {!onProblem && <TurnstileProblem problem={problem} onRetry={retry} className="mt-3" />}
+      {!externalNotice && <TurnstileProblem problem={problem} onRetry={retry} className="mt-3" />}
     </>
   )
 })

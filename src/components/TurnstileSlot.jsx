@@ -86,6 +86,7 @@ const TurnstileSlot = forwardRef(function TurnstileSlot({ onVerify, onExpire, ga
           onBeforeInteractive={handleBeforeInteractive}
           onAfterInteractive={handleAfterInteractive}
           onProblem={setProblem}
+          externalNotice
         />
       </div>
     </div>

@@ -1,5 +1,11 @@
 [
   {
+    "number": 558,
+    "version": "v1.558",
+    "mergedAt": "2026-12-08T12:23:00Z",
+    "summary": "Capturing leave for a rostered doctor now asks what happens to their shifts"
+  },
+  {
     "number": 557,
     "version": "v1.557",
     "mergedAt": "2026-12-08T11:29:42Z",

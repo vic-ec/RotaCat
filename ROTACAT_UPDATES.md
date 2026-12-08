@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.558 | 8 Dec 2026 | 14:23 | Capturing leave for a rostered doctor now asks what happens to their shifts |
 | v1.557 | 8 Dec 2026 | 13:29 | Sign-in security check: clearer messages when it stalls or you're offline |
 | v1.556 | 8 Dec 2026 | 10:05 | Confirmation code: the keyboard stays open when the dialog opens on iPhone |
 | v1.555 | 8 Dec 2026 | 09:17 | Confirmation code: the email box no longer shows an error before you type |

@@ -165,7 +165,7 @@ export default function StaffListPage() {
           padding rather than going altogether because the bar is sticky:
           once stuck to the top of the screen, those 8px are what keep the
           tab labels off the very edge. */}
-      <div ref={stickyHeaderRef} className="sticky top-0 z-20 -mt-2 bg-canvas pb-3 pt-2 md:mt-0 md:pb-4 md:pt-0">
+      <div ref={stickyHeaderRef} className="sticky top-[env(safe-area-inset-top)] z-20 -mt-2 bg-canvas pb-3 pt-2 md:mt-0 md:pb-4 md:pt-0">
         <StaffListHeader
           isAdmin={isAdmin} tab={tab} setTab={setTab} sub={sub} setSub={setSub} isListTab={isListTab}
           pending={pending} locumContactCount={locumContactCount} history={history} historyNames={historyNames}

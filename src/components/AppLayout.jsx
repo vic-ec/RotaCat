@@ -281,7 +281,17 @@ export default function AppLayout() {
           lib/swipeNavigation). overflow-x-clip (not hidden — clip makes no
           scroll container, so the sticky header keeps working) contains the
           few pixels the incoming screen slides in from. */}
-      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
+      {/* Installed on an iPhone, the page is drawn under the status bar
+          (clock, signal, battery), which hid the top of every page. The
+          content starts below it (pt = the status bar's height, which is 0
+          in a browser and on desktop, so nothing moves there), and a strip
+          in the page colour is kept over that band so scrolled content
+          never shows through behind the clock. The Dashboard needs no
+          strip: its sheen header runs up under the status bar instead. */}
+      {!isDashboard && (
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[env(safe-area-inset-top)] bg-canvas md:hidden" />
+      )}
+      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pt-[env(safe-area-inset-top)] pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
         {/* Top bar — mobile only, and Dashboard-only: every other mobile
             page starts straight into its own content/nav instead, the same
             way a native app only brands its home tab. Sign-out lives on the
@@ -296,7 +306,7 @@ export default function AppLayout() {
             within the normal scroll flow instead, which tracks the visual
             viewport correctly through that. */}
         {isDashboard && (
-          <header className="sheen sheen-pinned sticky top-0 z-10 flex items-center justify-between gap-2 px-4 py-2 md:hidden">
+          <header className="sheen sheen-pinned sticky top-0 z-10 -mt-[env(safe-area-inset-top)] flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:hidden">
             {/* Chrome role (docs/app-theme/SPEC.md): sheen, wordmark left,
                 avatar with its status dot right, no page title. Same
                 height as before. */}

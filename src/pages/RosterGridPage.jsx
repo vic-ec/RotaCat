@@ -299,7 +299,7 @@ export default function RosterGridPage() {
           aria-label="Exit fullscreen"
           title="Exit fullscreen"
           data-testid="exit-fullscreen"
-          className="btn-utility fixed right-2 top-[max(0.5rem,env(safe-area-inset-top))] z-[45] h-[34px] w-[34px] p-0 opacity-80 shadow-raised hover:opacity-100 print:hidden"
+          className="btn-utility fixed right-2 top-[max(0.5rem,var(--status-safe))] z-[45] h-[34px] w-[34px] p-0 opacity-80 shadow-raised hover:opacity-100 print:hidden"
         >
           <Minimize2 className="h-4 w-4" />
         </button>

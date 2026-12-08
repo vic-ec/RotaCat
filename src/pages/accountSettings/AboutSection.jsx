@@ -1,8 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { CircleCheck, ExternalLink, LoaderCircle, RefreshCcwDot, RefreshCw } from 'lucide-react'
+import { ChevronRight, CircleCheck, ExternalLink, LoaderCircle, RefreshCcwDot, RefreshCw } from 'lucide-react'
 import { versionLabel } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
 import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
+import { canOfferInstall } from '../../lib/installPrompt'
+import { InstallAppSheet } from '../../components/InstallApp'
 
 const row = 'flex min-h-[48px] items-center justify-between gap-3 px-5 py-2 text-sm'
 const title = 'font-medium text-ink'
@@ -23,6 +25,10 @@ export default function AboutSection() {
   const updater = appUpdater()
   const { checking, available, applying, checkedAt, latest } = useSyncExternalStore(updater.subscribe, updater.getState)
   const [hasUpdatesList, setHasUpdatesList] = useState(false)
+  // Phone browser only: always here, for anyone who closed the Dashboard's
+  // card and wants it after all.
+  const [installOpen, setInstallOpen] = useState(false)
+  const offerInstall = canOfferInstall()
 
   useEffect(() => {
     updater.check()
@@ -57,6 +63,8 @@ export default function AboutSection() {
   }
 
   return (
+    <>
+    {installOpen && <InstallAppSheet onClose={() => setInstallOpen(false)} />}
     <div className="card overflow-hidden divide-y divide-slate-line">
       <div className={row}>
         <span className={title}>Version</span>
@@ -65,6 +73,12 @@ export default function AboutSection() {
           {status}
         </span>
       </div>
+      {offerInstall && (
+        <button type="button" onClick={() => setInstallOpen(true)} className={`${row} w-full text-left transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken`}>
+          <span className={title}>Install the app</span>
+          <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+        </button>
+      )}
       {hasUpdatesList && (
         <a
           href={UPDATES_PAGE_URL}
@@ -77,5 +91,6 @@ export default function AboutSection() {
         </a>
       )}
     </div>
+    </>
   )
 }

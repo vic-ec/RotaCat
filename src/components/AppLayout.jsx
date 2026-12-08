@@ -289,9 +289,9 @@ export default function AppLayout() {
           never shows through behind the clock. The Dashboard needs no
           strip: its sheen header runs up under the status bar instead. */}
       {!isDashboard && (
-        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[env(safe-area-inset-top)] bg-canvas md:hidden" />
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[var(--status-safe)] bg-canvas md:hidden" />
       )}
-      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pt-[env(safe-area-inset-top)] pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
+      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pt-[var(--status-safe)] pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
         {/* Top bar — mobile only, and Dashboard-only: every other mobile
             page starts straight into its own content/nav instead, the same
             way a native app only brands its home tab. Sign-out lives on the
@@ -306,7 +306,7 @@ export default function AppLayout() {
             within the normal scroll flow instead, which tracks the visual
             viewport correctly through that. */}
         {isDashboard && (
-          <header className="sheen sheen-pinned sticky top-0 z-10 mt-[calc(env(safe-area-inset-top)*-1)] flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:hidden">
+          <header className="sheen sheen-pinned sticky top-0 z-10 mt-[calc(var(--status-safe)*-1)] flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(0.5rem+var(--status-safe))] md:hidden">
             {/* Chrome role (docs/app-theme/SPEC.md): sheen, wordmark left,
                 avatar with its status dot right, no page title. Same
                 height as before. */}

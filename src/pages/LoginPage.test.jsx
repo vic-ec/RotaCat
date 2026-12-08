@@ -81,6 +81,26 @@ describe('LoginPage — desktop (lg and up)', () => {
     expect(await screen.findByText('Dashboard')).toBeInTheDocument()
   })
 
+  it('the confirmation-code email box is not marked wrong until an address is wrong', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Enter it' }))
+    const box = document.querySelector('#have-code-email')
+    // Empty and left: no error.
+    await user.click(box)
+    await user.tab()
+    expect(box).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText('Enter a valid email address.')).not.toBeInTheDocument()
+    // A wrong address, once left: error.
+    await user.type(box, 'nope')
+    await user.tab()
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+    // Continue with nothing typed: error.
+    await user.clear(box)
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
+  })
+
   it('gives the eye toggle its pressed state and the field it controls', async () => {
     const user = userEvent.setup()
     renderPage()

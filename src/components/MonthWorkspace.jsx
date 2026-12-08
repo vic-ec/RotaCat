@@ -11,7 +11,7 @@ import {
 } from '../lib/monthWorkspace'
 import { daysBySlotsUsed } from '../lib/plannerCalendar'
 import { resolveLeaveCapacityColumn } from '../lib/internRotations'
-import PlannerRequestPanel, { PanelReading, PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PanelReading, PANEL_RAIL, PHONE_PANEL_BOX, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerToolbar from './PlannerToolbar'
 import PlannerCalendarGrid from './PlannerCalendarGrid'
 import PlannerDetailsCard from './PlannerDetailsCard'
@@ -211,7 +211,11 @@ export default function MonthWorkspace({
           and a doctor shouldn't have to scroll past a whole panel to find
           the way back — it also puts the back link in the same place on a
           phone as on a desktop. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      {/* Phone: the request button leads, above the box, so a month with
+          more weeks cannot move it; the box below holds the panel's
+          controls and the month grid together. */}
+      <PlannerRequestButton label="Request annual leave" onClick={() => openRequestLeave()} className="mb-3 flex lg:hidden" />
+      <div className={`flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start ${PHONE_PANEL_BOX}`}>
         {/* Desktop only: on a phone the way back is the arrow in the
             panel's top row (PlannerRequestPanel's onBack), and this
             toolbar had nothing else to show there. */}
@@ -332,6 +336,7 @@ function YourLeaveCard({ legend = null, onBack, profile, year, month, onMonthCha
 
   return (
     <PlannerRequestPanel
+      phoneMerged
       onBack={onBack}
       eyebrow="Annual leave · Month"
       // The legend on the panel's own label row (every planner view).

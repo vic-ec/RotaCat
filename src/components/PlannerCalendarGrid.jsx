@@ -14,8 +14,9 @@ import { weeksForMonthMondayFirst, isWeekendDate, WEEKDAY_NAMES_MONDAY_FIRST, WE
 // abbreviation). A date with no entry in the map is a free day.
 //
 // Desktop (lg+): full weekday names, the taller 104px row, names in the
-// cell. Below lg: two-letter weekday names and a 44px-minimum tap target
-// holding just the number and the pips — names are read in the details
+// cell. Below lg: two-letter weekday names and rounded square cells (as My
+// year's month calendar, about 44px on a phone) holding just the number and
+// the pips, centred — names are read in the details
 // sheet a tap opens. Every cell is a real <button>, reachable from the
 // keyboard with a visible focus ring.
 export default function PlannerCalendarGrid({
@@ -108,10 +109,10 @@ export default function PlannerCalendarGrid({
                 onClick={() => onSelect(date)}
                 aria-pressed={date === selectedDate}
                 aria-label={`${date}${cell?.phName ? `, ${cell.phName}` : ''}`}
-                className={cellClass(date, 'flex min-h-[44px] flex-col items-start gap-1 rounded-md border border-slate-line p-1')}
+                className={cellClass(date, 'flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-slate-line')}
               >
                 {dayNumber(date)}
-                <SlotPips used={cell?.used ?? 0} max={max} label={pipLabel?.(cell?.used ?? 0)} className={date === today ? 'rounded bg-canvas-raised px-1 py-0.5' : 'pl-0.5'} />
+                <SlotPips used={cell?.used ?? 0} max={max} label={pipLabel?.(cell?.used ?? 0)} className={date === today ? 'rounded bg-canvas-raised px-1 py-0.5' : ''} />
               </button>
             )
           })}

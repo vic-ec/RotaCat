@@ -369,12 +369,18 @@ function HaveCodeModal({ onClose, onConfirmed, initialEmail = '' }) {
   const [email, setEmail] = useState(initialEmail)
   const [touched, setTouched] = useState(false)
   const [confirmedEmail, setConfirmedEmail] = useState(() => (isValidEmail(initialEmail) ? initialEmail : ''))
+  const [submitted, setSubmitted] = useState(false)
   const emailRef = useRef(null)
-  const invalid = touched && !isValidEmail(email.trim())
+  // An empty box is never an error on its own: the dialog opens with the box
+  // focused, and focus leaving it (a tap elsewhere, the keyboard closing)
+  // must not turn it red. Only a typed address that is wrong, or pressing
+  // Continue with nothing valid, shows the error.
+  const valid = isValidEmail(email.trim())
+  const invalid = !valid && (submitted || (touched && email.trim().length > 0))
 
   function handleSubmit(e) {
     e.preventDefault()
-    setTouched(true)
+    setSubmitted(true)
     if (!isValidEmail(email.trim())) return
     setConfirmedEmail(email.trim())
   }
@@ -407,7 +413,7 @@ function HaveCodeModal({ onClose, onConfirmed, initialEmail = '' }) {
             autoComplete="email"
             inputMode="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setEmail(e.target.value); setSubmitted(false) }}
             onBlur={() => setTouched(true)}
             placeholder="Your email"
             error={invalid ? 'Enter a valid email address.' : undefined}

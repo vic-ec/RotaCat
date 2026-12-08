@@ -365,7 +365,11 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, trig
 // code (a new one would cancel the one in their hand).
 // `initialEmail` is the address from the confirmation email's own button
 // (/login?code=1&email=…): with it the email step is skipped.
-function HaveCodeModal({ onClose, onConfirmed, initialEmail = '' }) {
+// Stays mounted while closed (`open` toggles it), like the sign-in and
+// reset dialogs: on an iPhone, a box created in the same tap that focuses it
+// lost focus again as the keyboard rose, so the dialog opened with the
+// keyboard closing. A box that already exists keeps its focus.
+function HaveCodeModal({ open, onClose, onConfirmed, initialEmail = '' }) {
   const [email, setEmail] = useState(initialEmail)
   const [touched, setTouched] = useState(false)
   const [confirmedEmail, setConfirmedEmail] = useState(() => (isValidEmail(initialEmail) ? initialEmail : ''))
@@ -387,6 +391,7 @@ function HaveCodeModal({ onClose, onConfirmed, initialEmail = '' }) {
 
   return (
     <AuthModal
+      open={open}
       size="medium"
       title={confirmedEmail ? 'Confirm your email' : 'Enter your confirmation code'}
       titleId="have-code-title"
@@ -451,6 +456,7 @@ export default function LoginPage() {
   const [tempExpired, setTempExpired] = useState(false)
   const [showHaveCode, setShowHaveCode] = useState(false)
   const [haveCodeEmail, setHaveCodeEmail] = useState('')
+  const [haveCodeRound, setHaveCodeRound] = useState(0)
   const signInTriggerRef = useRef(null)
   const forgotTriggerRef = useRef(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -694,13 +700,15 @@ export default function LoginPage() {
           />
         </AuthModal>
       )}
-      {showHaveCode && (
-        <HaveCodeModal
-          initialEmail={haveCodeEmail}
-          onClose={() => { setShowHaveCode(false); setHaveCodeEmail('') }}
-          onConfirmed={() => { setShowHaveCode(false); navigate('/') }}
-        />
-      )}
+      {/* The key starts the dialog afresh after each close, and when the
+          confirmation email's link supplies the address. */}
+      <HaveCodeModal
+        key={`${haveCodeRound}:${haveCodeEmail}`}
+        open={showHaveCode}
+        initialEmail={haveCodeEmail}
+        onClose={() => { setShowHaveCode(false); setHaveCodeEmail(''); setHaveCodeRound(n => n + 1) }}
+        onConfirmed={() => { setShowHaveCode(false); navigate('/') }}
+      />
       <ForgotPasswordModal
         isOpen={showForgotPasswordModal}
         onClose={() => setShowForgotPasswordModal(false)}

@@ -155,8 +155,8 @@ describe('RosterLanesView', () => {
 
   it('names a cell with the shift, not the database code, on hover', () => {
     renderLanes()
-    expect(within(laneFor('Landers')).getByTitle('2026-08-07 — WD 08h-18h')).toBeInTheDocument()
-    expect(within(laneFor('Venter')).getByTitle('2026-08-10 — PHW 22h-10h')).toBeInTheDocument()
+    expect(within(laneFor('Landers')).getByTitle('2026-08-07 — 08h-18h')).toBeInTheDocument()
+    expect(within(laneFor('Venter')).getByTitle('2026-08-10 — PH 22h-10h')).toBeInTheDocument()
   })
 
   it('marks a public holiday by wrapping the date, not by adding a line under it', () => {

@@ -36,7 +36,7 @@ export function ActionSheet({ title, header = null, onBack, onClose, children })
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="card flex max-h-[80vh] w-full max-w-sm flex-col rounded-b-none border-edge p-2 sm:rounded-b-lg"
+        className="card flex max-h-[80dvh] w-full max-w-sm flex-col rounded-b-none border-edge p-2 sm:rounded-b-lg"
         onClick={e => e.stopPropagation()}
       >
         {header}

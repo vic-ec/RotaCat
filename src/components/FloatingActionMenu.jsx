@@ -119,7 +119,7 @@ export default function FloatingActionMenu({ search, sort, filter, legend, moreM
   return (
     <div
       className={`fixed z-30 ${HIDE_FROM[hideFrom] ?? HIDE_FROM.md}`}
-      style={{ bottom: `calc(${70 + raiseBy}px + env(safe-area-inset-bottom))`, right: 'max(1rem, env(safe-area-inset-right))' }}
+      style={{ bottom: `calc(${70 + raiseBy}px + var(--tabbar-safe))`, right: 'max(1rem, env(safe-area-inset-right))' }}
     >
       {searchOpen && hasSearch ? (
         <div className="flex w-[calc(100vw-2rem)] max-w-sm items-center gap-1 rounded-full border border-edge bg-canvas-raised py-1 pl-3 pr-1 shadow-raised">

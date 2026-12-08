@@ -7,7 +7,7 @@
 // page asks.
 export default function UndoToast({
   label, onUndo, onDismiss, undoing = false,
-  bottomClassName = 'bottom-[calc(70px+env(safe-area-inset-bottom))] md:bottom-4',
+  bottomClassName = 'bottom-[calc(70px+var(--tabbar-safe))] md:bottom-4',
   align = 'center',
 }) {
   const place = align === 'left'

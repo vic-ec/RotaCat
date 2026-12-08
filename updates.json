@@ -1,5 +1,11 @@
 [
   {
+    "number": 563,
+    "version": "v1.563",
+    "mergedAt": "2026-12-08T19:07:48Z",
+    "summary": "Doctors who haven't started yet now show as Starting, not Active"
+  },
+  {
     "number": 562,
     "version": "v1.562",
     "mergedAt": "2026-12-08T19:02:49Z",

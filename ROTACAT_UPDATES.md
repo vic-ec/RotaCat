@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.563 | 8 Dec 2026 | 21:07 | Doctors who haven't started yet now show as Starting, not Active |
 | v1.562 | 8 Dec 2026 | 21:02 | Pop-up panels now sit at the same height, and the bottom bar stays put |
 | v1.560 | 8 Dec 2026 | 19:18 | RotaCat can be installed on your phone for a full-screen view, with more room on every page |
 | v1.558 | 8 Dec 2026 | 14:23 | Capturing leave for a rostered doctor now asks what happens to their shifts |

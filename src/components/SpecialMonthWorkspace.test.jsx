@@ -80,7 +80,7 @@ describe('SpecialMonthWorkspace', () => {
       const phone10 = mobileGrid().querySelector('[aria-label^="2026-08-10"]')
       expect(within(phone10).getByRole('img', { name: '2 of 3 on special leave' })).toBeInTheDocument()
       expect(within(phone10).queryByText('Ellis')).not.toBeInTheDocument()
-      expect(phone10.className).toContain('min-h-[44px]')
+      expect(phone10.className).toContain('aspect-square')
     })
 
     it('marks a public holiday on the grid', () => {
@@ -142,7 +142,10 @@ describe('SpecialMonthWorkspace', () => {
       expect(within(panel).getByText('1/3 slots used · 0 days').closest('li')).toHaveClass('text-ink-muted/60')
       expect(within(panel).getByText('2/3 slots used · 1 day')).toBeInTheDocument()
       expect(within(panel).getByText('3/3 slots used · 0 days').closest('li')).toHaveClass('text-ink-muted/60')
-      expect(document.querySelectorAll('.btn-primary')).toHaveLength(1)
+      // One filled button per viewport: the phone's above the box, the
+      // desktop's in the panel.
+      expect(document.querySelectorAll('.btn-primary')).toHaveLength(2)
+      expect(document.querySelectorAll('.btn-primary')[0]).toHaveClass('lg:hidden')
       // Second in the phone stack, under the toolbar: "Overview" is the
       // way out of this view and belongs above the panel, not below it.
       expect(panel.parentElement).toHaveClass('order-2', 'lg:order-none', 'lg:sticky', 'lg:top-4', 'lg:w-80')
@@ -179,7 +182,7 @@ describe('SpecialMonthWorkspace', () => {
     it('Request special leave opens the form on a sensible date with the type leading on Special leave', async () => {
       const user = userEvent.setup()
       renderWorkspace()
-      await user.click(screen.getByRole('button', { name: 'Request special leave' }))
+      await user.click(screen.getAllByRole('button', { name: 'Request special leave' })[0])
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByRole('button', { name: 'Special leave' })).toBeInTheDocument()
       expect(within(dialog).getByLabelText('From')).toHaveValue('2026-08-01')

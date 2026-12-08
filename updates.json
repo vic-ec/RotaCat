@@ -1,5 +1,11 @@
 [
   {
+    "number": 557,
+    "version": "v1.557",
+    "mergedAt": "2026-12-08T11:29:42Z",
+    "summary": "Sign-in security check: clearer messages when it stalls or you're offline"
+  },
+  {
     "number": 556,
     "version": "v1.556",
     "mergedAt": "2026-12-08T08:05:09Z",

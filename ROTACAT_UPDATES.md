@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.557 | 8 Dec 2026 | 13:29 | Sign-in security check: clearer messages when it stalls or you're offline |
 | v1.556 | 8 Dec 2026 | 10:05 | Confirmation code: the keyboard stays open when the dialog opens on iPhone |
 | v1.555 | 8 Dec 2026 | 09:17 | Confirmation code: the email box no longer shows an error before you type |
 | v1.554 | 7 Dec 2026 | 22:15 | Staff list: leave end date and rotation end date shown separately, with a yellow switch for anyone on leave |

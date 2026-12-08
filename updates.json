@@ -1,5 +1,11 @@
 [
   {
+    "number": 567,
+    "version": "v1.567",
+    "mergedAt": "2026-12-08T21:07:16Z",
+    "summary": "Planner month views on a phone: square day cells in one panel, with Request leave at the top"
+  },
+  {
     "number": 566,
     "version": "v1.566",
     "mergedAt": "2026-12-08T20:53:03Z",

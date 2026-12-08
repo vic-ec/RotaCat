@@ -1,5 +1,11 @@
 [
   {
+    "number": 555,
+    "version": "v1.555",
+    "mergedAt": "2026-12-08T07:17:17Z",
+    "summary": "Confirmation code: the email box no longer shows an error before you type"
+  },
+  {
     "number": 554,
     "version": "v1.554",
     "mergedAt": "2026-12-07T20:15:24Z",

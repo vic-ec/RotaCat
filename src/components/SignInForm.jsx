@@ -126,6 +126,7 @@ export default function SignInForm({
   errorAction = null,
   submitting = false,
   verifying = false,
+  captchaProblem = false,
   captcha = null,
   onForgotPassword,
   onHaveCode,
@@ -341,11 +342,11 @@ export default function SignInForm({
           Turnstile token is pending, the status line. Fixed height, so
           neither coming or going moves the link below. */}
       <div className={`relative flex flex-col items-center justify-center ${
-        inline || error || (verifying && !submitting) ? 'min-h-[28px]' : '-mt-[22px] h-0'
+        inline || error || (verifying && !submitting && !captchaProblem) ? 'min-h-[28px]' : '-mt-[22px] h-0'
       }`}>
         <CredentialErrorMessage error={error} errorAction={errorAction} onDismiss={handleDismissError} />
         <p id="verify-status" role="status" className="text-center text-sm text-ink-light empty:hidden">
-          {verifying && !submitting && !error ? 'Checking your connection is secure…' : ''}
+          {verifying && !submitting && !error && !captchaProblem ? 'Checking your connection is secure…' : ''}
         </p>
       </div>
 

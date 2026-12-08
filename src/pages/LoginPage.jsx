@@ -469,6 +469,9 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const turnstileRef = useRef(null)
+  // Set while the security check has failed or stalled; its own notice says
+  // so, and "Checking your connection is secure…" steps aside for it.
+  const [captchaProblem, setCaptchaProblem] = useState(null)
   const verifying = TURNSTILE_ENABLED && !captchaToken
 
   // Deep link from ResetPasswordPage's "Request a new link" (an expired
@@ -569,6 +572,7 @@ export default function LoginPage() {
     error,
     submitting,
     verifying,
+    captchaProblem: Boolean(captchaProblem),
     onForgotPassword: openForgotPasswordModal,
     onHaveCode: () => setShowHaveCode(true),
     onDismissError: () => { setError(null); setUnconfirmedEmail(''); setTempExpired(false) },
@@ -578,7 +582,7 @@ export default function LoginPage() {
         ? { label: 'Reset it', onClick: openForgotPasswordModal }
         : null,
     captcha: TURNSTILE_ENABLED
-      ? <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
+      ? <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} onProblem={setCaptchaProblem} />
       : null,
   }
 

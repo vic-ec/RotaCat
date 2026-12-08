@@ -306,7 +306,7 @@ export default function AppLayout() {
             within the normal scroll flow instead, which tracks the visual
             viewport correctly through that. */}
         {isDashboard && (
-          <header className="sheen sheen-pinned sticky top-0 z-10 -mt-[env(safe-area-inset-top)] flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:hidden">
+          <header className="sheen sheen-pinned sticky top-0 z-10 mt-[calc(env(safe-area-inset-top)*-1)] flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:hidden">
             {/* Chrome role (docs/app-theme/SPEC.md): sheen, wordmark left,
                 avatar with its status dot right, no page title. Same
                 height as before. */}

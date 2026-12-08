@@ -45,7 +45,7 @@ export default function RequestReviewDrawer({ title, statusTag, meta, onClose, c
       style={desktop ? undefined : swipe.style}
       className={desktop
         ? 'fixed inset-y-0 right-0 z-50 flex w-[520px] flex-col border-l border-slate-line bg-canvas-raised shadow-[-3px_0_10px_0_rgba(15,23,42,0.18)]'
-        : 'fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-xl border border-b-0 border-edge bg-canvas-raised shadow-raised'}
+        : 'fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col pb-[env(safe-area-inset-bottom)] overflow-hidden rounded-t-xl border border-b-0 border-edge bg-canvas-raised shadow-raised'}
     >
       <div
         {...(desktop ? {} : swipe.handleProps)}
@@ -69,7 +69,7 @@ export default function RequestReviewDrawer({ title, statusTag, meta, onClose, c
       </div>
       <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
       {footer && (
-        <div className="flex-shrink-0 border-t border-slate-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex-shrink-0 border-t border-slate-line px-5 py-3">
           {footer}
         </div>
       )}

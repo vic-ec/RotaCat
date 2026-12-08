@@ -141,7 +141,7 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
             <DetailLine label="Rejected on">{formatDateTime(request.reviewed_at) || '—'}</DetailLine>
             {request.admin_notes && (
               <div className="mt-2 rounded border border-slate-line bg-canvas-cool px-2 py-1.5">
-                <SectionLabel>Reason</SectionLabel>
+                <SectionLabel>Reason for rejection</SectionLabel>
                 <p className="mt-0.5 text-xs text-ink">{request.admin_notes}</p>
               </div>
             )}

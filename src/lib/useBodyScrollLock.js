@@ -10,10 +10,13 @@ import { useEffect } from 'react'
 // pulling" half of that; this handles the "this element never scrolls at
 // all, so the gesture goes to the document" half.
 //
-// position:fixed rather than just overflow:hidden because iOS Safari
-// ignores overflow:hidden on <body> for touch scrolling. That does reset
-// the scroll position, so the offset is stashed and restored on unlock —
-// otherwise closing a modal would jump the staff list back to the top.
+// overflow:hidden on both <html> and <body>, which iOS has honoured since
+// 16. The page used to be pinned with position:fixed on <body> instead, but
+// in the installed app on an iPhone that shrank the screen by the home
+// indicator's strip: sheets with this lock stopped short of the bottom
+// (those without it didn't, so sheets sat at two heights) and the tab bar
+// came back higher than it left. Nothing is moved now, so there is no
+// scroll offset to put back either.
 //
 // Ref-counted: two overlapping overlays (a modal opened from a slide-over)
 // would otherwise have the inner one's unlock re-enable scrolling while
@@ -23,38 +26,18 @@ let restore = null
 
 function lock() {
   if (lockCount++ > 0) return
-  const { body } = document
-  const scrollY = window.scrollY
-  restore = {
-    scrollY,
-    position: body.style.position,
-    top: body.style.top,
-    left: body.style.left,
-    right: body.style.right,
-    overflow: body.style.overflow,
-  }
-  body.style.position = 'fixed'
-  body.style.top = `-${scrollY}px`
-  body.style.left = '0'
-  body.style.right = '0'
+  const { body, documentElement: html } = document
+  restore = { body: body.style.overflow, html: html.style.overflow }
   body.style.overflow = 'hidden'
+  html.style.overflow = 'hidden'
 }
 
 function unlock() {
   if (--lockCount > 0) return
   lockCount = 0
   if (!restore) return
-  const { body } = document
-  body.style.position = restore.position
-  body.style.top = restore.top
-  body.style.left = restore.left
-  body.style.right = restore.right
-  body.style.overflow = restore.overflow
-  // Synchronous, before paint — the browser has already forgotten the
-  // offset that position:fixed discarded. Skipped at the top of the page,
-  // where there is nothing to restore (and where jsdom would otherwise log
-  // "Not implemented: Window's scrollTo()" for every modal under test).
-  if (restore.scrollY) window.scrollTo(0, restore.scrollY)
+  document.body.style.overflow = restore.body
+  document.documentElement.style.overflow = restore.html
   restore = null
 }
 

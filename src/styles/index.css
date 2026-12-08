@@ -241,6 +241,11 @@
   --chip-amber-bg: #FDF3D8;      --chip-amber-ink: #92600F;   /* pending / limited capacity */
   --chip-evening-bg: #E8F1EF;    --chip-evening-ink: #4B5563; /* evening-shift time chip */
   --shadow-tabbar: 0 -14px 30px -18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  /* The space kept clear under the phone tab bar. An installed iPhone app
+     reports 34px for the home indicator, which only needs about 22px; the
+     bar and everything stacked on it (edit bar, toasts, the + button) use
+     this instead of the raw inset, so they all move together. */
+  --tabbar-safe: max(0px, calc(env(safe-area-inset-bottom) - 12px));
 
   /* ── Action buttons: "calm, precise, softly tactile" ─────────────────
      The generic primary (deep teal) and secondary (quiet white) recipes

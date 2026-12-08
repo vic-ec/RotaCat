@@ -281,7 +281,7 @@ export default function AppLayout() {
           lib/swipeNavigation). overflow-x-clip (not hidden — clip makes no
           scroll container, so the sticky header keeps working) contains the
           few pixels the incoming screen slides in from. */}
-      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pb-[calc(54px+env(safe-area-inset-bottom))] md:pb-0">
+      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
         {/* Top bar — mobile only, and Dashboard-only: every other mobile
             page starts straight into its own content/nav instead, the same
             way a native app only brands its home tab. Sign-out lives on the
@@ -346,7 +346,10 @@ export default function AppLayout() {
           tab is a state, not a button, so it takes no bevel (a deliberate
           departure from the spec's "mint filled square with the bevel").
           Icons unchanged. */}
-      <nav data-app-chrome className="sheen sheen-pinned fixed inset-x-0 bottom-0 z-10 flex rounded-t-[22px] pb-[env(safe-area-inset-bottom)] shadow-tabbar md:hidden">
+      {/* Exactly 54px of bar (plus --tabbar-safe under it): the edit bar,
+          toasts and the + button above it are all positioned against that
+          number, and a taller bar sat under the roster's edit bar. */}
+      <nav data-app-chrome className="sheen sheen-pinned fixed inset-x-0 bottom-0 z-10 flex rounded-t-[22px] pb-[var(--tabbar-safe)] shadow-tabbar md:hidden">
         {navItems.map((item) => (
           <NavLink
             state={{ navTab: true }}
@@ -354,7 +357,7 @@ export default function AppLayout() {
             to={item.to}
             end={item.end ?? false}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-1 py-1.5 text-[11px] transition-colors ${
+              `flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors ${
                 isActive ? 'font-semibold text-on-sheen' : 'font-medium text-on-sheen-2'
               }`
             }
@@ -362,7 +365,7 @@ export default function AppLayout() {
             {({ isActive }) => (
               <>
                 <span
-                  className={`relative inline-flex h-7 w-9 items-center justify-center rounded-lg transition-colors ${
+                  className={`relative inline-flex h-6 w-9 items-center justify-center rounded-lg transition-colors ${
                     isActive ? 'bg-on-sheen-accent/20 text-on-sheen-accent' : ''
                   }`}
                 >

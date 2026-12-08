@@ -28,7 +28,7 @@ export default function RosterEditBar({ canUndo, undoing = false, onUndo, onHist
       role="region"
       aria-label="Editing"
       data-testid="roster-edit-bar"
-      className="fixed inset-x-0 bottom-[calc(54px+env(safe-area-inset-bottom))] z-[34] border-t border-slate-line bg-canvas-raised/95 px-3 py-2 backdrop-blur md:sticky md:inset-x-auto md:top-[56px] md:-mt-2 md:mb-3 md:rounded-xl md:border md:px-3 md:py-1.5 md:shadow-raised"
+      className="fixed inset-x-0 bottom-[calc(54px+var(--tabbar-safe))] z-[34] border-t border-slate-line bg-canvas-raised/95 px-3 py-2 backdrop-blur md:sticky md:inset-x-auto md:top-[56px] md:-mt-2 md:mb-3 md:rounded-xl md:border md:px-3 md:py-1.5 md:shadow-raised"
     >
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">

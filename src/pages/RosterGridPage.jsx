@@ -369,7 +369,7 @@ export default function RosterGridPage() {
           onDismiss={() => setToastVisible(false)}
           undoing={undoing}
           align="left"
-          bottomClassName="bottom-[calc(116px+env(safe-area-inset-bottom))] md:bottom-4"
+          bottomClassName="bottom-[calc(116px+var(--tabbar-safe))] md:bottom-4"
         />
       )}
 

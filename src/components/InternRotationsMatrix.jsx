@@ -931,7 +931,7 @@ export default function InternRotationsMatrix({
           From `md` to `lg` (this branch runs to useIsDesktop's 1024px) they
           share one row with it: find on the left, year + Legend + kebab on
           the right — the desktop toolbar's shape, nothing wrapping. */}
-      <div className="sticky top-0 z-20 -mx-4 border-b border-slate-line bg-canvas px-4 py-2">
+      <div className="sticky top-[env(safe-area-inset-top)] z-20 -mx-4 border-b border-slate-line bg-canvas px-4 py-2">
         <div className="flex items-center gap-2 pb-2">
           <div className="hidden min-w-0 flex-1 md:block">
             <Toolbar
@@ -1078,7 +1078,7 @@ export default function InternRotationsMatrix({
 
       {addDoctorPicker}
       {addDoctorError && (
-        <div className="fixed inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-4">
+        <div className="fixed inset-x-0 bottom-[calc(70px+var(--tabbar-safe))] z-50 flex justify-center px-4 md:bottom-4">
           <p className="rounded-lg bg-flagRed-bg px-3 py-2 text-xs text-flagRed shadow-raised">{addDoctorError}</p>
         </div>
       )}

@@ -522,6 +522,26 @@ export function buildYearDays(year, { requests = [], holidays = new Map(), entri
   })
 }
 
+// What a day's cell in the month calendar shows, as one pill (or null for
+// a day off): leave wins over a shift ({ kind: 'leave', text: 'AL',
+// leaveType }); else the start of the shift this person holds on a
+// published roster ({ kind: 'shift', text: '08h', code, adjusted }), the
+// actual start with a * when its times were changed; else the consultant's
+// on-call day ({ kind: 'oncall', text: 'OC' }).
+export function dayPill(day, profileId, leaveCodeOf = t => t) {
+  if (day.leave) return { kind: 'leave', text: leaveCodeOf(day.leave.leave_type), leaveType: day.leave.leave_type }
+  const e = day.shift
+  if (e && e.profile_id === profileId && e.shift_types) {
+    const start = String(e.start_time_override || e.shift_types.start_time || '').slice(0, 2)
+    if (start) {
+      const adjusted = Boolean(e.start_time_override) && String(e.start_time_override).slice(0, 5) !== String(e.shift_types.start_time || '').slice(0, 5)
+      return { kind: 'shift', text: `${start}h${adjusted ? '*' : ''}`, code: e.shift_types.code, adjusted }
+    }
+  }
+  if (day.onCall) return { kind: 'oncall', text: 'OC' }
+  return null
+}
+
 // The same days as week columns, rows Monday to Sunday; null pads the
 // first and last week. Each column carries the month it starts, for the
 // labels along the top.

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import YearGlance from './YearGlance'
+import YearGlance, { MonthCalendar } from './YearGlance'
 
 function days2026(year = 2026) {
   const out = []
@@ -66,3 +66,35 @@ describe('YearGlance on a phone, this year', () => {
   })
 })
 
+describe('MonthCalendar: plain cells with one pill each', () => {
+  const ST = c => ({ code: c, start_time: { WD_08: '08:00:00', WD_22: '22:00:00', WE_13: '13:00:00', WD_15: '15:00:00' }[c] })
+  const dec = () => days2026(2026).filter(d => d.date.startsWith('2026-12'))
+  it('shows Mo–Su, the shift start, a changed start with *, the leave code, OC, and nothing on a day off', () => {
+    vi.setSystemTime(new Date(2026, 11, 8, 12, 0))
+    const days = dec().map(d => {
+      if (d.date === '2026-12-01') return { ...d, shift: { profile_id: 'me', shift_types: ST('WD_08') } }
+      if (d.date === '2026-12-08') return { ...d, shift: { profile_id: 'me', shift_types: ST('WD_22') } }
+      if (d.date === '2026-12-22') return { ...d, shift: { profile_id: 'me', start_time_override: '10:00:00', shift_types: ST('WD_15') } }
+      // A shift they came off (held by someone else) shows nothing for them.
+      if (d.date === '2026-12-02') return { ...d, shift: { profile_id: 'other', vacated_profile_id: 'me', shift_types: ST('WD_08') } }
+      if (d.date === '2026-12-11') return { ...d, leave: { leave_type: 'annual' }, leaveGroup: 'annual', shift: { profile_id: 'me', shift_types: ST('WD_08') } }
+      if (d.date === '2026-12-05') return { ...d, onCall: true }
+      return d
+    })
+    render(<MemoryRouter><MonthCalendar year={2026} monthIndex={11} monthDays={days} onSelect={() => {}} profileId="me" /></MemoryRouter>)
+    const cal = screen.getByTestId('month-calendar')
+    expect(cal.textContent).toMatch(/MoTuWeThFrSaSu/)
+    const cell = date => cal.querySelector(`[data-date="${date}"]`)
+    expect(cell('2026-12-01').textContent).toBe('108h')
+    expect(cell('2026-12-22').textContent).toBe('2210h*')
+    expect(cell('2026-12-02').textContent).toBe('2')
+    expect(cell('2026-12-11').textContent).toBe('11AL')
+    expect(cell('2026-12-05').textContent).toBe('5OC')
+    expect(cell('2026-12-03').textContent).toBe('3')
+    // Today: the whole cell filled; other days plain.
+    expect(cell('2026-12-08').className).toMatch(/bg-accent/)
+    expect(cell('2026-12-08')).toHaveAttribute('aria-label', '8 Dec, 22h shift (today)')
+    expect(cell('2026-12-09').className).toMatch(/bg-canvas-raised/)
+    vi.useRealTimers()
+  })
+})

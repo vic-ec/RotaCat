@@ -193,7 +193,10 @@ describe('MonthWorkspace', () => {
       const holiday = desktopGrid().getByRole('button', { name: '2026-08-10, Some Holiday' })
       expect(holiday).toHaveClass('ring-ink')
       expect(within(holiday).getByText('Some Holiday')).toBeInTheDocument()
-      expect(within(desktopGrid().getByRole('button', { name: /^2026-08-06/ })).getByText('6')).toHaveClass('bg-accent') // today
+      // Today: the whole cell filled in the accent, not a dot on its number.
+      const todayCell = desktopGrid().getByRole('button', { name: /^2026-08-06/ })
+      expect(todayCell).toHaveClass('bg-accent', 'text-on-fill')
+      expect(within(todayCell).getByText('6')).not.toHaveClass('bg-accent')
       await selectDay(user)
       const selected = desktopGrid().getByRole('button', { name: /^2026-08-12/ })
       expect(selected).toHaveAttribute('aria-pressed', 'true')

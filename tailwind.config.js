@@ -253,6 +253,12 @@ export default {
           DEFAULT: 'rgb(var(--color-onCall) / <alpha-value>)',  // #D9770B
           off: 'rgb(var(--color-onCall-off) / <alpha-value>)'  // #8A9794
         },
+        // The staff status "Starting": an account whose first day in the EC
+        // is still ahead. Indigo, which no other status or roster state uses.
+        starting: {
+          DEFAULT: 'rgb(var(--color-starting) / <alpha-value>)',  // #5B5BD6
+          bg: 'rgb(var(--color-starting-bg) / <alpha-value>)'  // #E7E7FB
+        },
         danger: {
           DEFAULT: 'rgb(var(--color-danger) / <alpha-value>)',  // #DC2626
           dark: 'rgb(var(--color-danger-dark) / <alpha-value>)',  // #B91C1C

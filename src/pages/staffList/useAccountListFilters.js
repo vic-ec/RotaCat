@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { CATEGORY_LABELS } from '../../lib/categoryLabels'
 import { ROLE_LABELS } from '../../lib/usePendingApprovalReview'
 import { allSectionsCollapsed } from '../../lib/collapsibleSections'
-import { SORT_MODE_KEY, AZ_DIRECTION_KEY } from './staffListHelpers'
+import { SORT_MODE_KEY, AZ_DIRECTION_KEY, staffStatusKey } from './staffListHelpers'
+import { todayStr } from '../../lib/dateRange'
 import { buildGroups } from './staffGroups'
 
 // Active Staff / All Staff: search, filters, sort (kept between visits),
@@ -101,7 +102,7 @@ export function useAccountListFilters({ isAdmin, location, tab, activeAccounts, 
     },
     {
       key: 'status', label: 'Status',
-      options: [{ value: 'active', label: 'Active' }, { value: 'on_leave', label: 'On leave' }, { value: 'inactive', label: 'Inactive' }],
+      options: [{ value: 'active', label: 'Active' }, { value: 'starting', label: 'Starting' }, { value: 'on_leave', label: 'On leave' }, { value: 'inactive', label: 'Inactive' }],
       selected: accountFilters.status,
       onChange: next => setAccountFilterDimension('status', next),
     },
@@ -135,7 +136,7 @@ export function useAccountListFilters({ isAdmin, location, tab, activeAccounts, 
     if (accountFilters.role.size > 0 && !accountFilters.role.has(person.role)) return false
     if (accountFilters.category.size > 0 && !accountFilters.category.has(person.category)) return false
     if (accountFilters.status.size > 0) {
-      const statusKey = !person.is_active ? 'inactive' : leaveProfileIds.has(person.id) ? 'on_leave' : 'active'
+      const statusKey = staffStatusKey(person, { today: todayStr(), onLeave: leaveProfileIds.has(person.id) })
       if (!accountFilters.status.has(statusKey)) return false
     }
     if (accountFilters.isAdmin.size > 0) {

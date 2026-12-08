@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ChevronRight, CircleCheck, ExternalLink, LoaderCircle, RefreshCcwDot, RefreshCw } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleOff, ExternalLink, RefreshCcwDot } from 'lucide-react'
+import SpinnerRing from '../../components/icons/SpinnerRing'
 import { versionLabel } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
 import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
@@ -12,8 +13,9 @@ const title = 'font-medium text-ink'
 // "About RotaCat": which version this device is running and whether a
 // newer one is out, in one row: the version, then a tick when it is the
 // latest, or the update icon when a newer one is out — pressing that
-// switches to it. A circle, spinning while the check is running and still when it
-// could not get through. Each icon says what it means on hover.
+// switches to it. The teal ring turns slowly while the check is running
+// and fast while the app is switching version; a crossed-out circle when
+// the check could not get through. Each icon says what it means on hover.
 //
 // The check runs by itself when the page opens (and on the updater's own
 // schedule, lib/appUpdate.js).
@@ -41,7 +43,7 @@ export default function AboutSection() {
 
   let status = null
   if (applying) {
-    status = <span title="Updating" className="flex"><RefreshCw className="h-5 w-5 animate-spin text-ink-muted" role="img" aria-label="Updating" /></span>
+    status = <span title="Updating" className="flex"><SpinnerRing className="h-5 w-5 animate-spin text-accent" role="img" aria-label="Updating" /></span>
   } else if (available) {
     status = (
       <button
@@ -55,9 +57,9 @@ export default function AboutSection() {
       </button>
     )
   } else if (checking || !checkedAt) {
-    status = <span title="Checking" className="flex"><LoaderCircle className="h-5 w-5 animate-spin text-ink-muted" role="img" aria-label="Checking" /></span>
+    status = <span title="Checking" className="flex"><SpinnerRing className="h-5 w-5 animate-[spin_2.5s_linear_infinite] text-accent" role="img" aria-label="Checking" /></span>
   } else if (!latest) {
-    status = <span title="Offline" className="flex"><LoaderCircle className="h-5 w-5 text-ink-muted" role="img" aria-label="Offline" /></span>
+    status = <span title="Offline" className="flex"><CircleOff className="h-5 w-5 text-ink-muted" role="img" aria-label="Offline" /></span>
   } else {
     status = <span title="Up to date" className="flex"><CircleCheck className="h-5 w-5 text-accent" role="img" aria-label="Up to date" /></span>
   }

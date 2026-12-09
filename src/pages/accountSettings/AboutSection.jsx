@@ -52,7 +52,9 @@ export default function AboutSection() {
         onClick={() => updater.applyNow()}
         title="Update now"
         aria-label="Update now"
-        className="-mr-3 flex h-11 w-11 items-center justify-center rounded text-accent transition-colors hover:bg-canvas-sunken hover:text-accent-dark active:bg-canvas-sunken"
+        // -my-2: a 44px press area that does not make this row taller than the
+        // others (it cancels the row's own padding).
+        className="-my-2 -mr-3 flex h-11 w-11 items-center justify-center rounded text-accent transition-colors hover:bg-canvas-sunken hover:text-accent-dark active:bg-canvas-sunken"
       >
         <CircleArrowDown className="h-5 w-5" aria-hidden="true" />
       </button>

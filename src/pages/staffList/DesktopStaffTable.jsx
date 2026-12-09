@@ -53,15 +53,14 @@ export default function DesktopStaffTable({
           {(!group.label || !collapsedGroups[group.key]) && (
           <div className="card overflow-x-auto" data-testid="staff-section-panel">
             <table className="w-full min-w-[680px] table-fixed border-collapse text-xs">
+              {/* Every column gets an equal share of the width
+                  (table-fixed with no widths set splits it evenly). */}
               <colgroup>
-                {/* Contact takes a share of the width (it grows and
-                    shrinks with the window); a long email truncates
-                    inside it rather than running into Status. */}
                 <col />
-                <col className="w-[30%]" />
-                <col className="w-52" />
-                {isAdmin && <col className="w-24" />}
-                {canContact && <col className="w-32" />}
+                <col />
+                <col />
+                {isAdmin && <col />}
+                {canContact && <col />}
               </colgroup>
                 <thead>
                   <tr className="border-b border-slate-line bg-canvas-cool text-left text-[11px] font-semibold uppercase tracking-wide text-ink-muted">

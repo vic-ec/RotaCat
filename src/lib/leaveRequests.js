@@ -371,8 +371,8 @@ export function capacityReadingFor(capacity, { dateFrom, dateTo, columnKeyOverri
 // breach — the row is still inserted, flagged (see submitLeaveRequest).
 // Only an RPC failure throws. A doctor whose category has no capacity
 // column (Consultant) gets a clean, unflagged result.
-export async function checkAnnualLeaveCapacity({ profileId, dateFrom, dateTo }) {
-  const capacity = await fetchAnnualCapacity({ profileId, dateFrom, dateTo })
+export async function checkAnnualLeaveCapacity({ profileId, dateFrom, dateTo, excludeRequestId = null }) {
+  const capacity = await fetchAnnualCapacity({ profileId, dateFrom, dateTo, excludeRequestId })
   const reading = capacityReadingFor(capacity, { dateFrom, dateTo })
   if (!reading) return { overCapacity: false, capacityBreach: null, reading: null }
   return {
@@ -616,11 +616,19 @@ export function leaveYearStart(today = todayStr()) {
 // submitter; the doctor's active/inactive state doesn't gate it; a shift
 // already on the roster doesn't block it (the roster is left as it is); and
 // the doctor is notified that it was logged for them.
+//
+// `editRequestId`: the requester changing their own request while it is
+// still PENDING (type, dates, days, motivation). Every check runs again as
+// for a new request, with this request left out of the overlap and capacity
+// counts, and the row is updated in place, still pending. A request that
+// has been approved, rejected or cancelled in the meantime is refused; the
+// leave_update_own_pending policy refuses it in the database too.
 export async function submitLeaveRequest({
   profileId, isAdmin, leaveType, dateFrom, dateTo, annualLeaveDays, notes, isActive, scheduledActiveDate,
-  capturedBy = null,
+  capturedBy = null, editRequestId = null,
 }) {
   const isCapture = Boolean(capturedBy)
+  if (isCapture && editRequestId) throw new Error('A captured leave record cannot be edited here.')
   if (!dateFrom || !dateTo || dateFrom > dateTo) {
     throw new Error('Please choose a valid date range.')
   }
@@ -659,7 +667,7 @@ export async function submitLeaveRequest({
   // recorded as such for the approval queue (over_capacity/capacity_breach).
   let capacity = { overCapacity: false, capacityBreach: null, reading: null }
   if (leaveType === 'annual') {
-    capacity = await checkAnnualLeaveCapacity({ profileId, dateFrom, dateTo })
+    capacity = await checkAnnualLeaveCapacity({ profileId, dateFrom, dateTo, excludeRequestId: editRequestId })
     if (capacity.overCapacity && !(notes || '').trim()) {
       throw new Error(isCapture
         ? `No slot is free on ${formatShortDateRange(capacity.reading.breachDate, capacity.reading.breachDate)}. Add a note explaining why this overbooked leave is being captured.`
@@ -670,7 +678,7 @@ export async function submitLeaveRequest({
   // A weekend's Sunday can fall on dateFrom without its Saturday doing so,
   // so widen the lower bound by a day to still catch that planner entry.
   const [leaveRes, entriesRes, phRes, plannerRes] = await Promise.all([
-    supabase.from('leave_requests').select('date_from, date_to, status').eq('profile_id', profileId),
+    supabase.from('leave_requests').select('id, date_from, date_to, status').eq('profile_id', profileId),
     supabase.from('roster_entries').select('date').eq('profile_id', profileId).gte('date', dateFrom).lte('date', dateTo),
     supabase.from('public_holidays').select('date').gte('date', dateFrom).lte('date', dateTo),
     supabase.from('weekend_planner_entries').select('weekend_saturday').eq('profile_id', profileId)
@@ -680,7 +688,7 @@ export async function submitLeaveRequest({
   const { leaveConflicts, rosterConflicts } = findDoubleBookingConflicts({
     dateFrom,
     dateTo,
-    existingLeaveRequests: leaveRes.data || [],
+    existingLeaveRequests: (leaveRes.data || []).filter(lr => !editRequestId || lr.id !== editRequestId),
     rosterEntryDates: (entriesRes.data || []).map(e => e.date?.slice(0, 10)),
   })
   // A captured row only blocks on the doctor's own existing leave; a roster
@@ -696,6 +704,25 @@ export async function submitLeaveRequest({
 
   const includesPublicHoliday = computeIncludesPublicHoliday(dateFrom, dateTo, (phRes.data || []).map(p => p.date?.slice(0, 10)))
   const overlapsWeekend = overlapsPlannedWeekend(plannerRes.data || [], dateFrom, dateTo)
+
+  if (editRequestId) {
+    const { data: updated, error: updateError } = await supabase.from('leave_requests').update({
+      leave_type: leaveType,
+      date_from: dateFrom,
+      date_to: dateTo,
+      annual_leave_days: leaveType === 'annual' ? annualLeaveDays : null,
+      notes: notes || null,
+      includes_public_holiday: includesPublicHoliday,
+      overlaps_rostered_weekend: overlapsWeekend,
+      over_capacity: capacity.overCapacity,
+      capacity_breach: capacity.capacityBreach,
+    }).eq('id', editRequestId).eq('profile_id', profileId).eq('status', 'pending').select('id')
+    if (updateError) throw new Error(updateError.message)
+    if (!updated || updated.length === 0) {
+      throw new Error('This request can no longer be edited: it has already been approved, rejected or cancelled.')
+    }
+    return { overCapacity: capacity.overCapacity, edited: true }
+  }
 
   const insert = supabase.from('leave_requests').insert({
     profile_id: profileId,

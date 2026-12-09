@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   ActionError, acceptRequest, approveRequest, cancelRequest, createRequest, declineRequest,
-  rejectRequest, systemEmail, updateTargets,
+  listCandidates, rejectRequest, reviewRequest, systemEmail, updateTargets,
 } from './actions.js'
 
 // ── An in-memory stand-in for store.ts ───────────────────────────────────
@@ -77,11 +77,15 @@ function makeStore() {
     db,
     log: () => {},
     async getRequest(id) { return withTargets(db.requests[id]) || null },
-    async loadContext({ entryIds, profileIds, excludeRequestId }) {
+    async listSwapPool(group) {
+      return Object.values(db.profiles).filter(p => p.role === 'doctor' && p.swap_group === group && p.is_active && p.is_approved && p.category !== 'Consultant').map(p => p.id)
+    },
+    async lastPublishedDate() { return '2026-12-31' },
+    async loadContext({ entryIds, profileIds, excludeRequestId, indexAll = false }) {
       const open = Object.values(db.requests).filter(r => r.id !== excludeRequestId && ['pending', 'awaiting_admin'].includes(r.status))
       return {
-        entriesById: Object.fromEntries(entryIds.filter(id => db.entries[id]).map(id => [id, { ...db.entries[id] }])),
-        entries: Object.values(db.entries).filter(e => profileIds.includes(e.profile_id)).map(e => ({ ...e })),
+        entriesById: Object.fromEntries((indexAll ? Object.keys(db.entries).filter(id => entryIds.includes(id) || (profileIds.includes(db.entries[id].profile_id) && db.months[db.entries[id].roster_month_id]?.status === 'published')) : entryIds.filter(id => db.entries[id])).map(id => [id, { ...db.entries[id] }])),
+        entries: Object.values(db.entries).filter(e => profileIds.includes(e.profile_id) && db.months[e.roster_month_id]?.status === 'published').map(e => ({ ...e })),
         shiftTypes, rosterMonths: db.months, leave: db.leave, profiles: db.profiles, constraints,
         publicHolidays: [], rotations: [],
         lockedEntryIds: open.flatMap(r => [r.requester_entry_id, r.status === 'awaiting_admin' ? r.target_entry_id : null]).filter(Boolean),
@@ -513,5 +517,65 @@ describe('a failing notification never undoes the action', () => {
     store.notify = async () => { throw new Error('down') }
     store.email = async () => { throw new Error('down') }
     expect((await acceptRequest(store, as(store, 'Jacobs'), { request_id: id }, NOW)).status).toBe('completed')
+  })
+})
+
+describe('candidates', () => {
+  it('lists only shifts that could be swapped, with a tier and no reasons', async () => {
+    store.db.leave.push({ profile_id: 'Naidoo', date_from: '2026-12-15', date_to: '2026-12-15' })
+    store.db.entries.k14 = { ...store.db.entries.k21, id: 'k14', date: '2026-12-14', shift_type_id: 'WD_15' }
+    const res = await listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'swap' }, NOW)
+    expect(res.entry).toMatchObject({ date: '2026-12-15', start: '08:00', end: '18:00', hours: 10 })
+    const rows = res.candidates.map(c => `${c.target_id}:${c.target_entry_id}:${c.tier}`)
+    // Jacobs is clean; Khumalo's late shift the day before makes both of theirs "needs admin" or clean by date.
+    expect(rows).toContain('Jacobs:j17:clean')
+    expect(rows).toContain('Khumalo:k21:admin')
+    // Never a junior, a consultant, a locum, a draft month, a started shift or a paid locum shift.
+    expect(res.candidates.some(c => ['Intern', 'Cons', 'Locum'].includes(c.target_id))).toBe(false)
+    expect(res.candidates.some(c => ['draft', 'past', 'paid'].includes(c.target_entry_id))).toBe(false)
+    // Naidoo is on leave that day: not listed, only counted, and no finding text anywhere.
+    expect(res.candidates.some(c => c.target_id === 'Naidoo')).toBe(false)
+    expect(res.unavailable).toBe(2)
+    expect(JSON.stringify(res)).not.toMatch(/leave/)
+    // Sorted by date.
+    expect(res.candidates.map(c => c.date)).toEqual([...res.candidates.map(c => c.date)].sort())
+  })
+  it('cover: every available colleague, always needs admin, with their hours', async () => {
+    const res = await listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'cover' }, NOW)
+    expect(res.candidates.map(c => c.target_id).sort()).toEqual(['Admin', 'Jacobs', 'Khumalo', 'Naidoo'])
+    expect(res.candidates.every(c => c.tier === 'admin' && c.target_entry_id === null)).toBe(true)
+    expect(res.candidates.find(c => c.target_id === 'Jacobs')).toMatchObject({ hours_before: 10, hours_after: 20 })
+  })
+  it('refuses someone else\'s shift, a clerk, and says when the problem is the requester\'s own shift', async () => {
+    expect((await refusal(listCandidates(store, as(store, 'Jacobs'), { entry_id: 'd15' }, NOW))).status).toBe(403)
+    expect((await refusal(listCandidates(store, as(store, 'Clerk'), { entry_id: 'd15' }, NOW))).status).toBe(422)
+    const err = await refusal(listCandidates(store, as(store, 'Jacobs'), { entry_id: 'past' }, NOW))
+    expect(err.message).toMatch(/already started/)
+  })
+})
+
+describe('review', () => {
+  it('a colleague sees a clean check and only their own hours', async () => {
+    const { id } = await open()
+    const res = await reviewRequest(store, as(store, 'Jacobs'), { request_id: id }, NOW)
+    expect(res).toMatchObject({ live: true, tier: 'clean', findings: [], within_48_hours: false })
+    expect(Object.keys(res.hours)).toEqual(['Jacobs'])
+  })
+  it('a colleague is not shown the wording of a finding about the other doctor', async () => {
+    const { id } = await open(swapWith(['Jacobs', 'j17']))
+    // Dlamini (the requester) now has a late shift the day before the one they would take.
+    store.db.entries.d16 = { ...store.db.entries.d15, id: 'd16', date: '2026-12-16', shift_type_id: 'WD_15' }
+    const res = await reviewRequest(store, as(store, 'Jacobs'), { request_id: id }, NOW)
+    expect(res.tier).toBe('admin')
+    expect(res.findings).toEqual([{ code: 'other', tier: 'admin', doctorId: null, message: 'Something on the other doctor\'s side needs an administrator to look at it.' }])
+    const admin = await reviewRequest(store, as(store, 'Admin'), { request_id: id }, NOW)
+    expect(admin.findings[0].message).toMatch(/Dlamini would go from a later shift/)
+    expect(Object.keys(admin.hours).sort()).toEqual(['Dlamini', 'Jacobs'])
+  })
+  it('refuses a stranger, and returns the stored findings for a closed request', async () => {
+    const { id } = await open()
+    expect((await refusal(reviewRequest(store, as(store, 'Naidoo'), { request_id: id }, NOW))).status).toBe(403)
+    await acceptRequest(store, as(store, 'Jacobs'), { request_id: id }, NOW)
+    expect(await reviewRequest(store, as(store, 'Admin'), { request_id: id }, NOW)).toMatchObject({ live: false, status: 'completed' })
   })
 })

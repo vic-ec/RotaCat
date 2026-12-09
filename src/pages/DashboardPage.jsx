@@ -22,7 +22,8 @@ import { upcomingRequests, annualDaysUsedInYear, pendingRequestCount } from '../
 import { leaveDestination } from '../lib/myYearLinks'
 import { shortLeaveTypeLabel, ANNUAL_LEAVE_ALLOWANCE } from '../lib/leaveRequests'
 import UpcomingBirthdays from '../components/UpcomingBirthdays'
-import DateCard, { LeaveDateRange } from '../components/DateCard'
+import { LeaveDateRange } from '../components/DateCard'
+import { countNeedingMyReply } from '../lib/swapRequests'
 import LeaveCard from '../components/LeaveCard'
 import ProfileAvatar from '../components/ProfileAvatar'
 import { useLiveRefresh } from '../lib/useLiveRefresh'
@@ -132,8 +133,7 @@ export default function DashboardPage() {
   const closeContact = useCallback(() => { setContact(null); contactTriggerRef.current = null }, [])
   const [annualBalance, setAnnualBalance] = useState({ booked: 0, pending: 0 })
   const [phByDate, setPhByDate] = useState({})
-  const [incomingSwaps, setIncomingSwaps] = useState([])
-  const [swapError, setSwapError] = useState('')
+  const [incomingSwaps, setIncomingSwaps] = useState(0)
   const [onLeaveNow, setOnLeaveNow] = useState([])
   const [onLeaveNext, setOnLeaveNext] = useState([])
   // Sick leave gets a panel of its own: it is unplanned, so who is off sick
@@ -282,38 +282,10 @@ export default function DashboardPage() {
     return map
   }
 
-  // Only swaps *waiting on this person* — someone else asked, and nothing
-  // happens until they answer. Swaps they themselves requested (and swaps
-  // already accepted, waiting on an admin) are status information, not a
-  // task, and the old "either side, pending or accepted" list couldn't tell
-  // the two apart: an empty-looking card and a card needing a decision
-  // looked identical. Everything else about a swap lives on the Swaps page.
+  // How many swap requests are waiting on this person's reply. The
+  // requests themselves, and replying, live on the Swaps page.
   async function loadIncomingSwaps() {
-    const { data } = await supabase
-      .from('swap_requests')
-      .select(`
-        id, status, requester_id, target_id,
-        requester:profiles!swap_requests_requester_id_fkey(name, surname),
-        requester_entry:roster_entries!swap_requests_requester_entry_id_fkey(date, shift_type:shift_types(label, start_time, end_time, is_night_shift)),
-        target_entry:roster_entries!swap_requests_target_entry_id_fkey(date, shift_type:shift_types(label, start_time, end_time, is_night_shift))
-      `)
-      .eq('target_id', profile.id)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-    return data || []
-  }
-
-  // Accepting hands the swap to an admin for final sign-off ('accepted' is
-  // "awaiting admin", not "done"); declining ends it. Either way the row
-  // leaves this list, since it's no longer waiting on this person.
-  async function respondToSwap(swapId, status) {
-    setSwapError('')
-    const { error } = await supabase.from('swap_requests').update({ status }).eq('id', swapId)
-    if (error) {
-      setSwapError('Couldn\'t update that swap request. Please try again.')
-      return
-    }
-    setIncomingSwaps(prev => prev.filter(sw => sw.id !== swapId))
+    return countNeedingMyReply(profile.id)
   }
 
   // Doctor sees own leave only — an intentional narrower scope than the
@@ -610,32 +582,16 @@ export default function DashboardPage() {
 
 
           {/* 3. Shift swaps — only when one is actually waiting on an answer */}
-          {incomingSwaps.length > 0 && (
+          {incomingSwaps > 0 && (
             <section>
               <SectionHeading>Swap requests for you</SectionHeading>
-              <div className="space-y-3">
-                {incomingSwaps.map(sw => (
-                  <div key={sw.id} className="card p-4">
-                    <p className="text-sm font-semibold text-ink">
-                      {fullName(sw.requester) || 'A colleague'} wants to swap with you
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <SwapShift label="Their shift" entry={sw.requester_entry} />
-                      <ArrowLeftRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
-                      <SwapShift label="Your shift" entry={sw.target_entry} />
-                    </div>
-                    <div className="mt-4 flex gap-2">
-                      <button type="button" className="btn-success text-sm" onClick={() => respondToSwap(sw.id, 'accepted')}>
-                        Accept
-                      </button>
-                      <button type="button" className="btn-danger-outline text-sm" onClick={() => respondToSwap(sw.id, 'rejected')}>
-                        Decline
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {swapError && <p className="mt-2 text-sm text-flagRed">{swapError}</p>}
+              <Link to={SWAPS_PATH} className="card flex min-h-[44px] items-center justify-between gap-3 p-4 text-sm font-semibold text-ink hover:bg-canvas-sunken">
+                <span className="flex items-center gap-2">
+                  <ArrowLeftRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+                  {incomingSwaps === 1 ? '1 swap request needs your reply' : `${incomingSwaps} swap requests need your reply`}
+                </span>
+                <span className="text-accent-dark">Open Swaps</span>
+              </Link>
             </section>
           )}
 
@@ -815,21 +771,3 @@ function TeamLeaveRow({ request }) {
   )
 }
 
-// One side of a swap — the shift chip plus whose it is. Uses the same
-// DateCard as the shifts section above (times on a coloured footer, night
-// shifts read off is_night_shift), so a shift looks like a shift wherever
-// it appears on this page.
-function SwapShift({ label, entry }) {
-  if (!entry) return <p className="text-sm text-ink-muted">{label}: unavailable</p>
-  return (
-    <div>
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{label}</p>
-      <DateCard
-        date={entry.date}
-        startTime={entry.shift_type?.start_time}
-        endTime={entry.shift_type?.end_time}
-        night={entry.shift_type?.is_night_shift === true}
-      />
-    </div>
-  )
-}

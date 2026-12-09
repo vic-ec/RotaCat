@@ -48,7 +48,26 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
       return { ...request, targets }
     },
 
-    async loadContext({ entryIds, profileIds, excludeRequestId }: { entryIds: string[]; profileIds: string[]; excludeRequestId: string | null }) {
+    // Everyone a doctor in this group could swap with: active, approved
+    // doctors of the same group. Consultants are out of scope for now.
+    async listSwapPool(group: string) {
+      return must<Row[]>(await db.from('profiles').select('id')
+        .eq('role', 'doctor').eq('swap_group', group).eq('is_active', true).eq('is_approved', true)
+        .neq('category', 'Consultant').neq('category', 'Locum')).map(p => p.id as string)
+    },
+
+    // The last day of the last published roster: nothing later is offered.
+    async lastPublishedDate() {
+      const rows = must<Row[]>(await db.from('roster_months').select('year, month')
+        .eq('status', 'published').is('deleted_at', null).order('year', { ascending: false }).order('month', { ascending: false }).limit(1))
+      if (rows.length === 0) return null
+      const { year, month } = rows[0] as { year: number; month: number }
+      return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
+    },
+
+    // `dates` widens the window beyond the picked shifts; `indexAll` puts
+    // every loaded shift in entriesById (the candidate list checks them all).
+    async loadContext({ entryIds, profileIds, excludeRequestId, dates = [], indexAll = false }: { entryIds: string[]; profileIds: string[]; excludeRequestId: string | null; dates?: string[]; indexAll?: boolean }) {
       const picked = entryIds.length > 0
         ? must<Row[]>(await db.from('roster_entries').select(ENTRY_COLUMNS).in('id', entryIds))
         : []
@@ -68,7 +87,7 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
       let leave: Row[] = []
       let publicHolidays: string[] = []
       if (picked.length > 0) {
-        const { from, to } = swapEntriesWindow(picked.map(e => e.date as string))
+        const { from, to } = swapEntriesWindow([...picked.map(e => e.date as string), ...dates])
         // Only rosters staff can see count toward a doctor's schedule: a
         // draft or binned month is not their roster yet.
         const live = new Set(monthRows.filter(m => !m.deleted_at && (m.status === 'published' || m.status === 'archived')).map(m => m.id))
@@ -77,6 +96,7 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
           .filter(e => live.has(e.roster_month_id))
         leave = await fetchAll(() => db.from('leave_requests').select('profile_id, date_from, date_to')
           .in('profile_id', profileIds).eq('status', 'approved').lte('date_from', to).gte('date_to', from).order('date_from').order('id'))
+        if (indexAll) for (const e of entries) if (!entriesById[e.id as string]) entriesById[e.id as string] = e
         publicHolidays = must<Row[]>(await db.from('public_holidays').select('date').gte('date', from).lte('date', to)).map(h => h.date as string)
       }
 

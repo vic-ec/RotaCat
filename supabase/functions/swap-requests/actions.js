@@ -14,7 +14,9 @@
 // private). They see the finding only when it is about themselves or their
 // own shift. Administrators see every finding.
 
-import { checkSwap, shiftLabel, surnameOf, swapExpiresAt } from '../_shared/swapRules.js'
+import {
+  checkSwap, endTimeOf, shiftLabel, shiftStartMs, startTimeOf, surnameOf, swapExpiresAt, swapParticipantProblem,
+} from '../_shared/swapRules.js'
 
 export const MAX_TARGETS = 20
 const OPEN = ['pending', 'awaiting_admin']
@@ -43,7 +45,7 @@ async function requestOr404(store, id) {
 async function contextFor(store, { requesterId, requesterEntryId, targets, excludeRequestId = null }) {
   return store.loadContext({
     entryIds: [requesterEntryId, ...targets.map(t => t.target_entry_id)].filter(Boolean),
-    profileIds: [...new Set([requesterId, ...targets.map(t => t.target_id)])],
+    profileIds: [...new Set([requesterId, ...targets.map(t => t.target_id)])].filter(Boolean),
     excludeRequestId,
   })
 }
@@ -120,6 +122,111 @@ function askMessage(ctx, request, target) {
     body: request.kind === 'cover'
       ? `${d.requester} asks you to cover their shift on ${d.mine}. Nothing is given back.`
       : `${d.requester} asks to swap their shift on ${d.mine} for yours on ${d.theirs}.`,
+  }
+}
+
+// ── candidates: who could take this shift ────────────────────────────────
+// The browser cannot see colleagues' leave or unpublished rosters, so the
+// list of shifts a doctor could swap into is built here, with the same
+// check that runs at acceptance. Nobody who is blocked is listed, and the
+// answer never says why: only how many colleagues are not available.
+const SAST_MS = 2 * 3600 * 1000
+const todayIn = now => new Date(now + SAST_MS).toISOString().slice(0, 10)
+
+export async function listCandidates(store, actor, body, now = Date.now()) {
+  const kind = body?.kind === 'cover' ? 'cover' : 'swap'
+  const entryId = body?.entry_id
+  if (!isId(entryId)) fail(400, 'Which of your shifts?')
+  const mine = swapParticipantProblem(actor.profile)
+  if (mine) fail(422, 'Swaps are for rostered doctors.')
+
+  const pool = (await store.listSwapPool(actor.profile.swap_group)).filter(id => id !== actor.id)
+  const through = await store.lastPublishedDate()
+  const ctx = await store.loadContext({
+    entryIds: [entryId], profileIds: [actor.id, ...pool], excludeRequestId: body?.request_id || null,
+    dates: [todayIn(now), through].filter(Boolean), indexAll: true,
+  })
+  const entry = ctx.entriesById[entryId]
+  if (!entry) fail(404, 'That shift is no longer on the roster.')
+  if (entry.profile_id !== actor.id) fail(403, 'You can only ask to swap your own shift.')
+  const type = ctx.shiftTypes[entry.shift_type_id]
+  const out = {
+    kind, group: actor.profile.swap_group,
+    entry: { id: entry.id, date: entry.date, start: startTimeOf(entry, ctx.shiftTypes), end: endTimeOf(entry, ctx.shiftTypes), hours: Number(type?.duration_hours || 0) },
+    candidates: [], unavailable: 0,
+  }
+  if (pool.length === 0) return out
+
+  // A problem with the requester's own shift stops the whole list.
+  const probe = check(ctx, { kind: 'cover', requesterId: actor.id, requesterEntryId: entryId, target: { target_id: pool[0], target_entry_id: null }, now })
+  const own = probe.findings.find(f => f.tier === 'blocked' && (f.doctorId === actor.id || (f.doctorId == null && f.code !== 'inside_48_hours')))
+  if (own) fail(422, own.message)
+
+  const offered = new Set()
+  if (kind === 'cover') {
+    for (const id of pool) {
+      const result = check(ctx, { kind, requesterId: actor.id, requesterEntryId: entryId, target: { target_id: id, target_entry_id: null }, now })
+      if (result.tier === 'blocked') continue
+      offered.add(id)
+      const h = result.hours[id]?.[0]
+      out.candidates.push({ target_id: id, target_entry_id: null, tier: 'admin', hours_before: h?.before ?? null, hours_after: h?.after ?? null })
+    }
+  } else {
+    const poolSet = new Set(pool)
+    for (const theirs of ctx.entries) {
+      if (!poolSet.has(theirs.profile_id) || shiftStartMs(theirs, ctx.shiftTypes) <= now) continue
+      if (through && theirs.date > through) continue
+      const result = check(ctx, { kind, requesterId: actor.id, requesterEntryId: entryId, target: { target_id: theirs.profile_id, target_entry_id: theirs.id }, now })
+      if (result.tier === 'blocked') continue
+      offered.add(theirs.profile_id)
+      out.candidates.push({
+        target_id: theirs.profile_id, target_entry_id: theirs.id, tier: result.tier,
+        date: theirs.date, roster_month_id: theirs.roster_month_id,
+        start: startTimeOf(theirs, ctx.shiftTypes), end: endTimeOf(theirs, ctx.shiftTypes),
+        hours: Number(ctx.shiftTypes[theirs.shift_type_id]?.duration_hours || 0),
+      })
+    }
+  }
+  const byName = (a, b) => surnameOf(ctx.profiles, a.target_id).localeCompare(surnameOf(ctx.profiles, b.target_id))
+  out.candidates.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.start || '').localeCompare(b.start || '') || byName(a, b))
+  out.unavailable = pool.length - offered.size
+  return out
+}
+
+// ── review: the check as it stands now, for the reply and approval screens ─
+// An administrator sees every finding and both doctors' hours. A doctor
+// sees their own hours, and the wording of a finding only when it is about
+// them; anything about the other doctor is reduced to "needs admin".
+export async function reviewRequest(store, actor, body, now = Date.now()) {
+  const request = await requestOr404(store, body?.request_id)
+  const isAdmin = actor.profile?.is_admin === true
+  const myRows = request.targets.filter(t => t.target_id === actor.id)
+  if (!isAdmin && request.requester_id !== actor.id && myRows.length === 0) fail(403, 'This request was not sent to you.')
+
+  const row = request.target_id
+    ? { target_id: request.target_id, target_entry_id: request.target_entry_id }
+    : (myRows.find(t => t.id === body?.target_row_id) || myRows.find(t => t.status === 'pending') || myRows[0]
+      // The requester or an administrator looking at one colleague's offer.
+      || (myRows.length === 0 ? request.targets.find(t => t.id === body?.target_row_id) || request.targets.find(t => t.status === 'pending') : null)
+      || null)
+  const open = OPEN.includes(request.status)
+  if (!row || !open) {
+    return { request_id: request.id, status: request.status, live: false, tier: null, findings: isAdmin ? request.admin_reasons || [] : [], hours: {}, within_48_hours: false }
+  }
+  const ctx = await contextFor(store, {
+    requesterId: request.requester_id, requesterEntryId: request.requester_entry_id,
+    targets: [row], excludeRequestId: request.id,
+  })
+  const result = check(ctx, { kind: request.kind, requesterId: request.requester_id, requesterEntryId: request.requester_entry_id, target: row, now })
+  const visible = f => isAdmin || f.doctorId === actor.id || f.doctorId == null
+  const findings = result.findings.map(f => (visible(f)
+    ? { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
+    : { code: 'other', tier: f.tier, doctorId: null, message: f.tier === 'blocked' ? 'This swap is no longer possible.' : 'Something on the other doctor\'s side needs an administrator to look at it.' }))
+  const hours = Object.fromEntries(Object.entries(result.hours).filter(([id]) => isAdmin || id === actor.id))
+  return {
+    request_id: request.id, status: request.status, live: true, tier: result.tier,
+    findings: [...new Map(findings.map(f => [`${f.code}:${f.doctorId}:${f.message}`, f])).values()],
+    hours, within_48_hours: result.findings.some(f => f.code === 'inside_48_hours'),
   }
 }
 
@@ -424,6 +531,8 @@ export async function systemEmail(store, body) {
 }
 
 export const USER_ACTIONS = {
+  candidates: listCandidates,
+  review: reviewRequest,
   create: createRequest,
   update_targets: updateTargets,
   cancel: cancelRequest,

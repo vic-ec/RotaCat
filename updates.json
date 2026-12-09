@@ -1,5 +1,11 @@
 [
   {
+    "number": 574,
+    "version": "v1.574",
+    "mergedAt": "2026-12-09T12:17:35Z",
+    "summary": "Leave: more types can be requested on a rostered day, and the Weekend planner shows who is on leave"
+  },
+  {
     "number": 572,
     "version": "v1.572",
     "mergedAt": "2026-12-09T12:15:24Z",

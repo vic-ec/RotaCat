@@ -53,15 +53,21 @@ export default function DesktopStaffTable({
           {(!group.label || !collapsedGroups[group.key]) && (
           <div className="card overflow-x-auto" data-testid="staff-section-panel">
             <table className="w-full min-w-[680px] table-fixed border-collapse text-xs">
-              {/* Every column gets an equal share of the width
-                  (table-fixed with no widths set splits it evenly). */}
-              <colgroup>
-                <col />
-                <col />
-                <col />
-                {isAdmin && <col />}
-                {canContact && <col />}
-              </colgroup>
+              {/* Column widths as shares of the table: Person 2,
+                  Contact 2, Status 1.5, Is Admin 1, Actions 1. */}
+              {(() => {
+                const total = 5.5 + (isAdmin ? 1 : 0) + (canContact ? 1 : 0)
+                const share = units => ({ width: `${(units / total) * 100}%` })
+                return (
+                  <colgroup>
+                    <col style={share(2)} />
+                    <col style={share(2)} />
+                    <col style={share(1.5)} />
+                    {isAdmin && <col style={share(1)} />}
+                    {canContact && <col style={share(1)} />}
+                  </colgroup>
+                )
+              })()}
                 <thead>
                   <tr className="border-b border-slate-line bg-canvas-cool text-left text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                     <th className="px-2.5 py-2">Person</th>

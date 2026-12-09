@@ -111,7 +111,8 @@ describe('SpecialPlannerOverview', () => {
     expect(card.getByRole('link', { name: 'Requests' })).toHaveAttribute('href', '/leave?tab=requests&from=special')
     // Exactly one filled button on the page: the panel's own action, which
     // an admin always gets (it opens the form they capture leave with).
-    expect(document.querySelectorAll('.btn-primary')).toHaveLength(1)
+    // (Not counting the phone's copy above the panel, lg:hidden.)
+    expect([...document.querySelectorAll('.btn-primary')].filter(b => !b.className.includes('lg:hidden'))).toHaveLength(1)
   })
 
   it('a doctor sees "My requests", and the one filled button is Request special leave', () => {
@@ -119,8 +120,9 @@ describe('SpecialPlannerOverview', () => {
     renderOverview()
     expect(inspector().getByRole('link', { name: 'My requests' })).toBeInTheDocument()
     const desktop = document.querySelector('.hidden.lg\\:block')
-    expect(desktop.querySelectorAll('.btn-primary')).toHaveLength(1)
-    expect(desktop.querySelector('.btn-primary')).toHaveTextContent('Request special leave')
+    const filled = [...desktop.querySelectorAll('.btn-primary')].filter(b => !b.className.includes('lg:hidden'))
+    expect(filled).toHaveLength(1)
+    expect(filled[0]).toHaveTextContent('Request special leave')
   })
 
   it('a second click on the already-selected month opens it, the first click just selects', async () => {

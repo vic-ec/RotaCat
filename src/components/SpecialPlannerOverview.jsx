@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from './Modal'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import LeaveRequestForm from './LeaveRequestForm'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -105,8 +105,13 @@ export default function SpecialPlannerOverview({
   // viewport: both copies are in the document at once in jsdom and at a
   // breakpoint boundary, and two controls can't share one id.
   function renderRequestPanel(id) {
+    // Phone (doctors and admins alike): the request button leads, above the
+    // panel and its year stepper, as on the month views.
     return (
+      <>
+      <PlannerRequestButton label="Request special leave" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
       <PlannerRequestPanel
+        actionAboveOnPhone
         eyebrow="Special leave · Overview"
         // The legend on the panel's own label row (every planner view).
         aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} showMonths={!isAdmin} />}
@@ -119,6 +124,7 @@ export default function SpecialPlannerOverview({
           <SelectMenu id={id} value={categoryKey} onChange={setCategoryKey} options={CATEGORY_FILTER_OPTIONS} />
         </div>
       </PlannerRequestPanel>
+      </>
     )
   }
 

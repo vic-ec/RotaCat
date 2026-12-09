@@ -42,8 +42,10 @@ function renderOverview(overrides = {}) {
 // in the DOM at once (same reasoning as LeaveYearGrid.test.jsx's
 // mobileDayGrid helper) — scope into the mobile block via its `lg:hidden`
 // wrapper rather than relying on visibility.
+// The doctors' phone finder: the first phone-only block that is not the
+// phone's Request button (which every viewer gets above the panel).
 function mobileBlock(container) {
-  return container.querySelector('.lg\\:hidden')
+  return [...container.querySelectorAll('.lg\\:hidden')].find(el => el.tagName !== 'BUTTON') ?? null
 }
 
 describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
@@ -186,7 +188,9 @@ describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
     // The one filled button on the page is the panel's own action (jsdom
     // holds both viewports' copies, so count within the desktop dashboard).
     const dashboard = scope.closest('.hidden.lg\\:block')
-    expect(within(dashboard).getAllByRole('button').filter(b => b.className.includes('btn-primary'))).toHaveLength(1)
+    // The phone's copy of the button (lg:hidden) is in the DOM too; count
+    // what a desktop shows.
+    expect(within(dashboard).getAllByRole('button').filter(b => b.className.includes('btn-primary') && !b.className.includes('lg:hidden'))).toHaveLength(1)
     await user.click(within(panel).getByRole('button', { name: 'Request annual leave' }))
     expect(await screen.findByRole('dialog', { name: 'Request annual leave' })).toBeInTheDocument()
     mockAuth = { isAdmin: false, isClerk: false }
@@ -285,5 +289,20 @@ describe('AnnualPlannerOverview — non-admin mobile category finder', () => {
     const row = screen.getByText('CodeSpace').closest('li')
     expect(within(row).getByText('OT')).toBeInTheDocument()
     expect(within(row).queryByText('EC')).not.toBeInTheDocument()
+  })
+
+  it('on a phone, Request annual leave leads, above the panel and its year stepper, for a doctor and an admin', () => {
+    for (const auth of [{ isAdmin: false, canSubmitLeave: true }, { isAdmin: true, isClerk: false }]) {
+      mockAuth = auth
+      const { container, unmount } = renderOverview({ myCategory: 'MO' })
+      const phoneButton = [...container.querySelectorAll('button.lg\\:hidden')].find(b => b.textContent.includes('Request annual leave'))
+      expect(phoneButton).toBeTruthy()
+      const panel = phoneButton.nextElementSibling
+      expect(panel).toHaveAttribute('data-testid', 'planner-request-panel')
+      // The panel's own button is desktop-only now.
+      expect(within(panel).getByRole('button', { name: 'Request annual leave' })).toHaveClass('hidden', 'lg:flex')
+      unmount()
+    }
+    mockAuth = { isAdmin: false, isClerk: false }
   })
 })

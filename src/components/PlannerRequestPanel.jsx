@@ -44,7 +44,10 @@ import { useAuth } from '../context/AuthContext'
 // Placement is the same on every planner page, overview and month view
 // alike: on a desktop (lg+) it leads the sticky right-hand rail beside the
 // grid (see PANEL_RAIL); below that it sits above the grid, full width.
-export default function PlannerRequestPanel({ eyebrow, aside, stepper, children, headline, capacityBar, actionLabel, onAction, className = '', onBack, backLabel = 'Back to overview', belowStepper, phoneMerged = false }) {
+// `actionAboveOnPhone` (the year overviews): below lg the caller puts a
+// PlannerRequestButton above the panel, over the year stepper, as the
+// month views do, so the panel keeps its own button for lg+ only.
+export default function PlannerRequestPanel({ eyebrow, aside, stepper, children, headline, capacityBar, actionLabel, onAction, className = '', onBack, backLabel = 'Back to overview', belowStepper, phoneMerged = false, actionAboveOnPhone = false }) {
 
   return (
     <div data-testid="planner-request-panel" className={`${phoneMerged ? 'lg:rounded-xl lg:border lg:border-slate-line lg:bg-gradient-to-br lg:from-accent-tint lg:to-canvas lg:p-3' : PANEL_BOX} ${className}`}>
@@ -73,7 +76,7 @@ export default function PlannerRequestPanel({ eyebrow, aside, stepper, children,
       {children}
       {headline}
       {capacityBar && <div className="mt-3">{capacityBar}</div>}
-      <PlannerRequestButton label={actionLabel} onClick={onAction} className={phoneMerged ? 'mt-2 hidden lg:flex' : 'mt-2 flex'} />
+      <PlannerRequestButton label={actionLabel} onClick={onAction} className={phoneMerged || actionAboveOnPhone ? 'mt-2 hidden lg:flex' : 'mt-2 flex'} />
     </div>
   )
 }

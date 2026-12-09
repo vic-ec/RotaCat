@@ -22,6 +22,7 @@
 import { supabase } from './supabase'
 import { logRosterEntryChange } from './changeLog'
 import { coverPatch, coverProfileId, isOpenLocumSlot, locumDisplayName, OPEN_SLOT_PATCH } from './locumCover'
+import { basicSwapClash } from './swapRules'
 import { entrySnapshot, findSameDayConflict, isNoCoverRow, NO_COVER_PATCH } from './rosterVacancy'
 import { labelForShiftCode } from './shiftLabels'
 import { shortDate } from './reviewLog'
@@ -463,14 +464,16 @@ export function swapProblem({ a, b, entries, nameOf, isOnLeave = () => false }) 
   if (!a?.profile_id || !b?.profile_id || a.is_locum || b.is_locum) return 'Only two doctors\' shifts can be swapped.'
   if (a.id === b.id) return 'Pick a different shift.'
   if (a.profile_id === b.profile_id) return 'Both shifts belong to the same doctor.'
-  const others = entries.filter(e => e.id !== a.id && e.id !== b.id)
-  const clash = (profileId, date) => others.some(e => e.date === date && e.profile_id === profileId)
-  const nameA = nameOf(a.profile_id) || 'The first doctor'
-  const nameB = nameOf(b.profile_id) || 'The other doctor'
-  if (clash(a.profile_id, b.date)) return `${nameA} already has another shift on ${shortDate(b.date)}.`
-  if (clash(b.profile_id, a.date)) return `${nameB} already has another shift on ${shortDate(a.date)}.`
-  if (isOnLeave(a.profile_id, b.date)) return `${nameA} is on approved leave on ${shortDate(b.date)}.`
-  if (isOnLeave(b.profile_id, a.date)) return `${nameB} is on approved leave on ${shortDate(a.date)}.`
+  // The clash and leave checks are the staff-swap rules' own (lib/swapRules,
+  // the file the swap-requests Edge Function runs), so an admin swap and a
+  // staff swap cannot disagree about them.
+  const problem = basicSwapClash({ a, b, entries, isOnLeave })
+  if (problem) {
+    const who = nameOf(problem.doctorId) || (problem.doctorId === a.profile_id ? 'The first doctor' : 'The other doctor')
+    return problem.code === 'same_day'
+      ? `${who} already has another shift on ${shortDate(problem.date)}.`
+      : `${who} is on approved leave on ${shortDate(problem.date)}.`
+  }
   return null
 }
 

@@ -10,35 +10,67 @@ import { useEffect } from 'react'
 // pulling" half of that; this handles the "this element never scrolls at
 // all, so the gesture goes to the document" half.
 //
-// overflow:hidden on both <html> and <body>, which iOS has honoured since
-// 16. The page used to be pinned with position:fixed on <body> instead, but
-// in the installed app on an iPhone that shrank the screen by the home
-// indicator's strip: sheets with this lock stopped short of the bottom
-// (those without it didn't, so sheets sat at two heights) and the tab bar
-// came back higher than it left. Nothing is moved now, so there is no
-// scroll offset to put back either.
+// On a touch screen nothing on the page is restyled: a touchmove that did
+// not start inside something scrollable is cancelled, and that is all.
+// Both earlier ways moved or re-laid-out the document and an installed
+// iPhone app paid for it each time:
+//   - position:fixed on <body> shrank the screen by the home indicator's
+//     strip (sheets at two heights, the tab bar coming back higher);
+//   - overflow:hidden on <html> and <body> left the tab bar and the +
+//     button detached afterwards, scrolling with the page instead of
+//     staying put.
+// With a mouse or trackpad there is no gesture to cancel, so the page is
+// held with overflow:hidden on <body> alone, which desktop browsers
+// handle without side effects.
 //
 // Ref-counted: two overlapping overlays (a modal opened from a slide-over)
 // would otherwise have the inner one's unlock re-enable scrolling while
 // the outer one is still up.
 let lockCount = 0
-let restore = null
+let release = null
+
+const isTouchScreen = () => {
+  try { return Boolean(window.matchMedia?.('(pointer: coarse)').matches) } catch { return false }
+}
+
+// True when the touch began in something that scrolls by itself (a sheet's
+// body, a dropdown's list, a wide table) or is dragged (a slider): those
+// keep their gesture. Walks up to, not including, <body>.
+export function touchKeepsItsScroll(target) {
+  for (let el = target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (el.nodeType !== 1) continue
+    if (el.matches?.('input[type="range"]')) return true
+    const style = window.getComputedStyle(el)
+    const scrollsY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1
+    const scrollsX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1
+    if (scrollsY || scrollsX) return true
+  }
+  return false
+}
+
+function onTouchMove(event) {
+  // Two fingers is a pinch-zoom, which is the reader's to keep.
+  if (event.touches && event.touches.length > 1) return
+  if (!touchKeepsItsScroll(event.target) && event.cancelable) event.preventDefault()
+}
 
 function lock() {
   if (lockCount++ > 0) return
-  const { body, documentElement: html } = document
-  restore = { body: body.style.overflow, html: html.style.overflow }
-  body.style.overflow = 'hidden'
-  html.style.overflow = 'hidden'
+  if (isTouchScreen()) {
+    document.addEventListener('touchmove', onTouchMove, { passive: false })
+    release = () => document.removeEventListener('touchmove', onTouchMove)
+  } else {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    release = () => { document.body.style.overflow = previous }
+  }
 }
 
 function unlock() {
   if (--lockCount > 0) return
   lockCount = 0
-  if (!restore) return
-  document.body.style.overflow = restore.body
-  document.documentElement.style.overflow = restore.html
-  restore = null
+  release?.()
+  release = null
 }
 
 export function useBodyScrollLock(active = true) {

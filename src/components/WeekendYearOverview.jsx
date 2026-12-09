@@ -6,7 +6,7 @@ import { todayStr, addDays, formatShortDate } from '../lib/dateRange'
 import { weekendCoverageSummary, formatWeekendRange, weekendExceptionsForMonth, nextSaturdayToRequestOff } from '../lib/weekendPlanner'
 import { useAuth } from '../context/AuthContext'
 import LeaveRequestForm from './LeaveRequestForm'
-import { OTHER_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
+import { WEEKEND_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import Modal from './Modal'
 import { monthWeekendMarkers, nextOpenWeekendInYear } from '../lib/weekendYearOverview'
 import DateStepper from './DateStepper'
@@ -216,7 +216,7 @@ export default function WeekendYearOverview({ year, onYearChange, byWeekend, wee
           <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
             <LeaveRequestForm onCancel={() => setRequestOpen(false)}
               initialLeaveType="weekend_exception"
-              leaveTypes={OTHER_PLANNER_LEAVE_TYPES}
+              leaveTypes={WEEKEND_PLANNER_LEAVE_TYPES}
               initialDateFrom={saturday}
               initialDateTo={addDays(saturday, 1)}
               onSubmitted={() => { setRequestOpen(false); onDataChanged?.() }}

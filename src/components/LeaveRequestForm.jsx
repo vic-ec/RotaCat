@@ -10,7 +10,7 @@ import { LEAVE_CAPACITY_COLUMNS } from '../lib/leaveYearGrid'
 import {
   LEAVE_TYPE_OPTIONS, SPECIAL_LEAVE_TYPES, submitLeaveRequest, fetchAnnualCapacityPreview, fetchSpecialLeavePressure,
   fetchWeekendExceptionPreview, fetchLeaveCaptureCandidates, fetchRosterOverlapShifts, rosterShiftLink,
-  fetchActiveLeaveForProfile, LEAVE_TYPE_LABELS, leaveYearStart,
+  fetchActiveLeaveForProfile, LEAVE_TYPE_LABELS, leaveYearStart, ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES,
 } from '../lib/leaveRequests'
 import {
   INTERN_ROTATION_CATEGORY, fetchInternRotationsForDoctorIds, rotationBoundaryNote, resolveLeaveCapacityColumn,
@@ -240,17 +240,17 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   }, [isWeekendException, dateFrom])
 
   // Shifts the doctor already holds in the range, for a capture or for a
-  // doctor's own sick leave (the two that a shift doesn't block). A warning,
-  // not a block — the roster is left as it is.
-  const ownSickLeave = !isCapture && leaveType === 'sick'
+  // doctor's own request of a type a shift doesn't block. A warning, not a
+  // block — the roster is left as it is.
+  const ownOverShift = !isCapture && ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES.includes(leaveType)
   useEffect(() => {
-    if (!(isCapture || ownSickLeave) || !hasValidRange || !profile?.id) { setRosterOverlaps([]); return }
+    if (!(isCapture || ownOverShift) || !hasValidRange || !profile?.id) { setRosterOverlaps([]); return }
     let cancelled = false
     fetchRosterOverlapShifts({ profileId: profile.id, dateFrom, dateTo }).then(shifts => {
       if (!cancelled) setRosterOverlaps(shifts)
     })
     return () => { cancelled = true }
-  }, [isCapture, ownSickLeave, hasValidRange, profile?.id, dateFrom, dateTo])
+  }, [isCapture, ownOverShift, hasValidRange, profile?.id, dateFrom, dateTo])
   const rosterOverlapDates = rosterOverlaps.map(s => s.date)
 
   // Capture only: the leave this doctor already has on record, read as soon
@@ -610,13 +610,13 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         </div>
       )}
 
-      {ownSickLeave && !alreadyOnLeave && rosterOverlapDates.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg bg-flagAmber-bg p-3 text-xs text-flagAmber" data-testid="own-sick-roster-note">
+      {ownOverShift && !alreadyOnLeave && rosterOverlapDates.length > 0 && (
+        <div className="flex items-start gap-2 rounded-lg bg-flagAmber-bg p-3 text-xs text-flagAmber" data-testid="own-roster-note">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
           <p>
             You are rostered on {rosterOverlapDates.length === 1
               ? formatShortDateRange(rosterOverlapDates[0], rosterOverlapDates[0])
-              : `${rosterOverlapDates.length} of these days`}. You can still submit; also let the admin or the consultant on call know, so cover can be arranged.
+              : `${rosterOverlapDates.length} of these days`}. You can still submit for admin approval; the roster stays as it is until an admin approves. If it is urgent, also let the admin or the consultant on call know.
           </p>
         </div>
       )}

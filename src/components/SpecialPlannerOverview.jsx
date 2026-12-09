@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import SectionBar from './SectionBar'
 import SelectMenu from './SelectMenu'
 import { monthsForYear, LEAVE_CAPACITY_STATES, monthCapacityChip } from '../lib/leaveYearGrid'
-import { SPECIAL_LEAVE_SOFT_CAP, OTHER_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
+import { SPECIAL_LEAVE_SOFT_CAP, SPECIAL_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { todayStr } from '../lib/dateRange'
 import { daysBySlotsUsed } from '../lib/plannerCalendar'
 import { monthSummaryLine } from '../lib/annualPlannerOverview'
@@ -232,7 +232,7 @@ export default function SpecialPlannerOverview({
 
       {requestOpen && (
         <Modal title="Request special leave" onClose={() => setRequestOpen(false)}>
-          <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="special_leave" leaveTypes={OTHER_PLANNER_LEAVE_TYPES} onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
+          <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="special_leave" leaveTypes={SPECIAL_PLANNER_LEAVE_TYPES} onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
         </Modal>
       )}
     </div>

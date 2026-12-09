@@ -11,7 +11,7 @@ import {
 import { addDays } from '../lib/dateRange'
 import DateStepper from './DateStepper'
 import LeaveRequestForm from './LeaveRequestForm'
-import { OTHER_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
+import { WEEKEND_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import Modal from './Modal'
 import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
 import PlannerDetailsCard from './PlannerDetailsCard'
@@ -317,7 +317,7 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
         <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)}
             initialLeaveType="weekend_exception"
-            leaveTypes={OTHER_PLANNER_LEAVE_TYPES}
+            leaveTypes={WEEKEND_PLANNER_LEAVE_TYPES}
             initialDateFrom={requestSaturday}
             initialDateTo={addDays(requestSaturday, 1)}
             onSubmitted={() => { setRequestOpen(false); onDataChanged?.() }}

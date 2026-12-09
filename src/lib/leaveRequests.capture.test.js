@@ -123,6 +123,7 @@ describe('submitLeaveRequest — editing a pending request', () => {
     expect(updates).toHaveLength(1)
     expect(updates[0].row).toMatchObject({ leave_type: 'study', date_from: '2026-01-05', date_to: '2026-01-06', notes: 'New dates' })
     expect(updates[0].row).not.toHaveProperty('status')
+    expect(updates[0].row.edited_at).toBeTruthy()
     expect(result).toMatchObject({ edited: true })
   })
 

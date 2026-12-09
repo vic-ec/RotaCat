@@ -622,7 +622,8 @@ export function leaveYearStart(today = todayStr()) {
 // for a new request, with this request left out of the overlap and capacity
 // counts, and the row is updated in place, still pending. A request that
 // has been approved, rejected or cancelled in the meantime is refused; the
-// leave_update_own_pending policy refuses it in the database too.
+// leave_update_own_pending policy refuses it in the database too. The
+// time of the change is kept in edited_at.
 export async function submitLeaveRequest({
   profileId, isAdmin, leaveType, dateFrom, dateTo, annualLeaveDays, notes, isActive, scheduledActiveDate,
   capturedBy = null, editRequestId = null,
@@ -716,6 +717,8 @@ export async function submitLeaveRequest({
       overlaps_rostered_weekend: overlapsWeekend,
       over_capacity: capacity.overCapacity,
       capacity_breach: capacity.capacityBreach,
+      // Shown as "Edited on ..." to the requester and the reviewing admin.
+      edited_at: new Date().toISOString(),
     }).eq('id', editRequestId).eq('profile_id', profileId).eq('status', 'pending').select('id')
     if (updateError) throw new Error(updateError.message)
     if (!updated || updated.length === 0) {

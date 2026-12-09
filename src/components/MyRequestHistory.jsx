@@ -165,6 +165,7 @@ function RequestRow({ request: lr, onCancel, onEdit = null, focused = false }) {
             <span className="font-semibold">Motivation:</span> {lr.notes}
           </p>
         )}
+        {lr.edited_at && <p className="text-xs text-ink-muted" data-testid="request-edited">Edited on {formatTimestampDate(lr.edited_at)}</p>}
         {line && <p className="text-xs text-ink-muted">{line}</p>}
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">

@@ -19,7 +19,7 @@ import ExpandAllButton from './ExpandAllButton'
 import { allSectionsCollapsed } from '../lib/collapsibleSections'
 import { getApprovalWarnings, approveLeaveRequest, rejectLeaveRequest } from '../lib/leaveApprovals'
 import { LEAVE_TYPE_OPTIONS, fetchAffectedLeaveForRequest } from '../lib/leaveRequests'
-import { datesInRange } from '../lib/dateRange'
+import { datesInRange, formatTimestampDate } from '../lib/dateRange'
 import { REVIEW_STATUS_LABELS } from '../lib/statusLabels'
 
 const LEAVE_TYPE_LABELS = Object.fromEntries(LEAVE_TYPE_OPTIONS.map(o => [o.value, o.label]))
@@ -156,6 +156,12 @@ function LeaveRequestDetailPanel({
             <p className="label-text">Note from doctor</p>
             <p className="text-sm italic text-ink-light">&quot;{request.notes}&quot;</p>
           </div>
+        )}
+
+        {/* The doctor changed the request after sending it: what is shown
+            here is the latest version. */}
+        {request.edited_at && (
+          <p className="text-xs text-ink-muted" data-testid="request-edited">Edited by the doctor on {formatTimestampDate(request.edited_at)}</p>
         )}
 
         {/* Ways out to the wider picture, left-aligned under the request:

@@ -10,6 +10,8 @@ import { reviewStatusLabel } from '../lib/statusLabels'
 import { todayStr } from '../lib/dateRange'
 import { cancelEligibility } from '../lib/leaveCancellation'
 import CancelLeaveModal from './CancelLeaveModal'
+import Modal from './Modal'
+import LeaveRequestForm from './LeaveRequestForm'
 
 const LEAVE_TYPE_LABELS = Object.fromEntries(LEAVE_TYPE_OPTIONS.map(o => [o.value, o.label]))
 // Approved and Pending take the theme chips (SPEC app-theme); Rejected keeps
@@ -34,6 +36,9 @@ export default function MyRequestHistory({ onBack, backLabel = 'Planners' }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cancelTarget, setCancelTarget] = useState(null)
+  // A pending request being changed, or null. Pending only: once it is
+  // approved or rejected it is no longer the requester's to change.
+  const [editTarget, setEditTarget] = useState(null)
   // `?request=<id>` (My year's link to one request, e.g. a sick day):
   // scrolled to and tinted once the list is in.
   const [searchParams] = useSearchParams()
@@ -82,13 +87,19 @@ export default function MyRequestHistory({ onBack, backLabel = 'Planners' }) {
   return (
     <div className="space-y-6">
       {backLink}
-      <RequestSection title="Pending review" requests={pending} emptyLabel="No requests pending review" canCancel={canCancel} onCancel={setCancelTarget} focusId={focusId} />
+      <RequestSection title="Pending review" requests={pending} emptyLabel="No requests pending review" canCancel={canCancel} onCancel={setCancelTarget} onEdit={setEditTarget} focusId={focusId} />
       <RequestSection title="Approved" requests={approved} emptyLabel="No requests approved" canCancel={canCancel} onCancel={setCancelTarget} focusId={focusId} />
       {/* Only when there are any — a declined request still has to be
           findable somewhere, and this is the complete-record view, but an
           empty "Rejected" row on every doctor's page would be noise. */}
       {rejected.length > 0 && <RequestSection title="Rejected" requests={rejected} emptyLabel="" focusId={focusId} />}
       {cancelled.length > 0 && <RequestSection title="Cancelled" requests={cancelled} emptyLabel="" focusId={focusId} />}
+
+      {editTarget && (
+        <Modal title="Edit leave request" onClose={() => setEditTarget(null)}>
+          <LeaveRequestForm editRequest={editTarget} onCancel={() => setEditTarget(null)} onSubmitted={() => { setEditTarget(null); load() }} />
+        </Modal>
+      )}
 
       {cancelTarget && (
         <CancelLeaveModal
@@ -106,7 +117,7 @@ export default function MyRequestHistory({ onBack, backLabel = 'Planners' }) {
 // the same treatment the Dashboard's shift section uses. With nothing in
 // the section the panel collapses to a single muted row instead of an
 // empty bordered card.
-function RequestSection({ title, requests, emptyLabel, canCancel, onCancel, focusId = null }) {
+function RequestSection({ title, requests, emptyLabel, canCancel, onCancel, onEdit = null, focusId = null }) {
   return (
     <section aria-label={title}>
       {/* Divider role (SPEC app-theme): a sheen bar with the count. */}
@@ -117,7 +128,7 @@ function RequestSection({ title, requests, emptyLabel, canCancel, onCancel, focu
         <p className="card px-4 py-3 text-sm text-ink-muted">{emptyLabel}</p>
       ) : (
         <div className="card divide-y divide-slate-line overflow-hidden">
-          {requests.map(lr => <RequestRow key={lr.id} request={lr} onCancel={canCancel?.(lr) ? onCancel : null} focused={lr.id === focusId} />)}
+          {requests.map(lr => <RequestRow key={lr.id} request={lr} onCancel={canCancel?.(lr) ? onCancel : null} onEdit={lr.status === 'pending' ? onEdit : null} focused={lr.id === focusId} />)}
         </div>
       )}
     </section>
@@ -136,20 +147,38 @@ function decisionLine(lr) {
   return `${lr.status === 'approved' ? 'Approved' : 'Rejected'} by ${lr.reviewer ? `${lr.reviewer.name} ${lr.reviewer.surname}` : 'an admin'} on ${formatTimestampDate(lr.reviewed_at)}${lr.admin_notes ? ` — "${lr.admin_notes}"` : ''}`
 }
 
-function RequestRow({ request: lr, onCancel, focused = false }) {
+function RequestRow({ request: lr, onCancel, onEdit = null, focused = false }) {
   const line = decisionLine(lr)
   return (
     <div data-request-id={lr.id} aria-current={focused || undefined} className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${focused ? 'bg-accent-tint' : ''}`}>
-      <div>
+      <div className="min-w-0">
         {/* naturalLeavePeriodLabel, not the raw YYYY-MM-DD columns — the
             same leave-period wording Team leave rows and the approval
             queue's summary already use, and it keeps the year visible,
             which this history (unlike the upcoming-only lists) spans. */}
         <p className="flex items-center gap-2 text-ink"><LeaveTypeIcon leaveType={lr.leave_type} size="sm" />{LEAVE_TYPE_LABELS[lr.leave_type]} — {naturalLeavePeriodLabel(lr.date_from, lr.date_to)}</p>
         {annualDaysSummary(lr) && <p className="text-xs text-ink-muted">{annualDaysSummary(lr)}</p>}
+        {/* What the requester wrote, so they can read it back; on a pending
+            request, Edit changes it. */}
+        {lr.notes && (
+          <p className="mt-0.5 whitespace-pre-line break-words text-xs text-ink-light" data-testid="request-motivation">
+            <span className="font-semibold">Motivation:</span> {lr.notes}
+          </p>
+        )}
+        {lr.edited_at && <p className="text-xs text-ink-muted" data-testid="request-edited">Edited on {formatTimestampDate(lr.edited_at)}</p>}
         {line && <p className="text-xs text-ink-muted">{line}</p>}
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">
+        {onEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(lr)}
+            className="text-xs font-medium text-accent underline-offset-2 hover:underline"
+            aria-label={`Edit ${LEAVE_TYPE_LABELS[lr.leave_type]} request`}
+          >
+            Edit
+          </button>
+        )}
         {onCancel && (
           <button
             type="button"

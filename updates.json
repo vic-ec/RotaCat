@@ -1,5 +1,11 @@
 [
   {
+    "number": 571,
+    "version": "v1.571",
+    "mergedAt": "2026-12-09T12:14:23Z",
+    "summary": "Install the app is now on the Account page on every device"
+  },
+  {
     "number": 570,
     "version": "v1.570",
     "mergedAt": "2026-12-09T07:07:55Z",

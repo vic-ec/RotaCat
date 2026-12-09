@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.570 | 9 Dec 2026 | 09:07 | Account: Install the app is there on every device |
 | v1.569 | 9 Dec 2026 | 08:49 | Planners: Request leave sits above the year on phones |
 | v1.567 | 8 Dec 2026 | 23:07 | Planner month views on a phone: square day cells in one panel, with Request leave at the top |
 | v1.566 | 8 Dec 2026 | 22:53 | My year's month calendar shows your shift times and leave; today is filled in on the planners |

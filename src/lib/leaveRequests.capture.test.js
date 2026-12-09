@@ -60,11 +60,21 @@ describe('submitLeaveRequest — admin capture', () => {
     expect(inserts.some(i => i.table === 'leave_requests')).toBe(true)
   })
 
-  it('the same roster shift still blocks a doctor filing for themself', async () => {
+  it('the same roster shift still blocks a doctor filing other leave for themself', async () => {
     mockResponses['roster_entries:select'] = { data: [{ date: '2026-01-05' }], error: null }
-    await expect(submitLeaveRequest({ ...SICK })).rejects.toThrow(/a shift already on the roster/)
+    await expect(submitLeaveRequest({ ...SICK, leaveType: 'study' })).rejects.toThrow(/a shift already on the roster/)
     expect(inserts).toHaveLength(0)
   })
+
+  it.each(['sick', 'family_responsibility', 'special_leave', 'paternity', 'maternity', 'injury_on_duty'])(
+    'a doctor can file their own %s leave over a rostered shift, as a pending request', async leaveType => {
+      mockResponses['roster_entries:select'] = { data: [{ date: '2026-01-05' }], error: null }
+      await submitLeaveRequest({ ...SICK, leaveType })
+      const leave = inserts.find(i => i.table === 'leave_requests').row
+      expect(leave).toMatchObject({ profile_id: 'doctor-1', leave_type: leaveType })
+      expect(leave.status).toBeUndefined()
+      expect(inserts.some(i => i.table === 'roster_entries')).toBe(false)
+    })
 
   it('the doctor\'s own existing leave still blocks a capture', async () => {
     mockResponses['leave_requests:select'] = { data: [{ date_from: '2026-01-06', date_to: '2026-01-08', status: 'approved' }], error: null }

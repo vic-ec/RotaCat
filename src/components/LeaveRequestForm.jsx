@@ -74,13 +74,22 @@ const SINGLE_DAY_HINT = 'One day off, any day of the week; the hours are made up
 // `subject` (the doctor the leave is for), never the signed-in profile.
 // `leaveTypes`: the types this form offers, for a planner that is about some
 // types only (see ANNUAL_PLANNER_LEAVE_TYPES); left out, it offers them all.
+// `editRequest`: the signed-in user's own PENDING request, opened to be
+// changed. The form starts on its values, is always for the user themself
+// (no "Leave for" picker), and saves over the request instead of filing a
+// new one (see submitLeaveRequest's editRequestId).
 // `captureOnly`: opened from an admin-only "Capture leave" action, so the
 // picker starts empty instead of on the admin themself.
-export default function LeaveRequestForm({ onSubmitted, onCancel = null, initialDateFrom = '', initialDateTo = '', initialLeaveType = 'annual', captureOnly = false, initialSubjectId = null, leaveTypes = null }) {
-  const { profile: ownProfile, isAdmin, canSubmitLeave } = useAuth()
+export default function LeaveRequestForm({ onSubmitted, onCancel = null, initialDateFrom = '', initialDateTo = '', initialLeaveType = 'annual', captureOnly = false, initialSubjectId = null, leaveTypes = null, editRequest = null }) {
+  const { profile: ownProfile, isAdmin: viewerIsAdmin, canSubmitLeave } = useAuth()
+  const isEdit = Boolean(editRequest)
+  const editId = editRequest?.id ?? null
+  // Editing is always the user's own request: the admin-only parts of this
+  // form (the picker, capture) stay out of it.
+  const isAdmin = viewerIsAdmin && !isEdit
   // An admin who isn't a doctor themself has nobody to default to either.
   const canFileForSelf = !captureOnly && (!isAdmin || canSubmitLeave !== false)
-  const [subjectId, setSubjectId] = useState(initialSubjectId ?? (canFileForSelf ? (ownProfile?.id ?? null) : null))
+  const [subjectId, setSubjectId] = useState(isEdit ? (ownProfile?.id ?? null) : initialSubjectId ?? (canFileForSelf ? (ownProfile?.id ?? null) : null))
   const [candidates, setCandidates] = useState([])
   const [rosterOverlaps, setRosterOverlaps] = useState([]) // [{ date, rosterMonthId }]
   const [subjectLeave, setSubjectLeave] = useState(null)   // null until read
@@ -114,12 +123,13 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   ]
   const typeOptions = leaveTypes ? LEAVE_TYPE_OPTIONS.filter(o => leaveTypes.includes(o.value)) : LEAVE_TYPE_OPTIONS
   const [leaveType, setLeaveType] = useState(
-    typeOptions.some(o => o.value === initialLeaveType) ? initialLeaveType : (typeOptions[0]?.value ?? initialLeaveType)
+    isEdit ? editRequest.leave_type
+      : typeOptions.some(o => o.value === initialLeaveType) ? initialLeaveType : (typeOptions[0]?.value ?? initialLeaveType)
   )
-  const [dateFrom, setDateFrom] = useState(initialDateFrom)
-  const [dateTo, setDateTo] = useState(initialDateTo)
-  const [annualLeaveDays, setAnnualLeaveDays] = useState('')
-  const [notes, setNotes] = useState('')
+  const [dateFrom, setDateFrom] = useState(isEdit ? (editRequest.date_from || '').slice(0, 10) : initialDateFrom)
+  const [dateTo, setDateTo] = useState(isEdit ? (editRequest.date_to || '').slice(0, 10) : initialDateTo)
+  const [annualLeaveDays, setAnnualLeaveDays] = useState(isEdit && editRequest.annual_leave_days != null ? String(editRequest.annual_leave_days) : '')
+  const [notes, setNotes] = useState(isEdit ? (editRequest.notes || '') : '')
   const [submitting, setSubmitting] = useState(false)
   const [msg, setMsg] = useState(null) // { type: 'error' | 'success', text }
   const [annualPreview, setAnnualPreview] = useState(null)
@@ -201,11 +211,12 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
     setAnnualPreviewLoading(true)
     fetchAnnualCapacityPreview({
       dateFrom, dateTo, profileId: profile?.id, columnKeyOverride: columnOverride || undefined,
+      ...(editId ? { excludeRequestId: editId } : {}),
     }).then(result => {
       if (!cancelled) { setAnnualPreview(result); setAnnualPreviewLoading(false) }
     })
     return () => { cancelled = true }
-  }, [isAnnual, hasValidRange, dateFrom, dateTo, profile?.id, columnOverride])
+  }, [isAnnual, hasValidRange, dateFrom, dateTo, profile?.id, columnOverride, editId])
 
   // No slot free for the doctor's REAL column on some day of the range (a
   // previewed other column doesn't count — submission checks the real one).
@@ -320,7 +331,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
     try {
       const result = await submitLeaveRequest({
         profileId: profile.id,
-        isAdmin,
+        isAdmin: viewerIsAdmin,
         leaveType,
         dateFrom,
         dateTo,
@@ -329,6 +340,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         isActive: profile.is_active,
         scheduledActiveDate: profile.scheduled_active_date,
         ...(isCapture ? { capturedBy: ownProfile.id } : {}),
+        ...(isEdit ? { editRequestId: editRequest.id } : {}),
       })
       const flagged = result?.overCapacity ? ' Flagged as overbooked for the admin to decide.' : ''
       // The leave is on record: now the roster, one shift at a time. A
@@ -358,6 +370,8 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         rosterProfileId: profile.id,
         text: isCapture
           ? `Leave captured for ${subjectName} and approved.${result?.overCapacity ? ' Recorded as overbooked.' : ''}${coverText}${overlapCount ? ` ${overlapCount} shift${overlapCount === 1 ? '' : 's'} still need${overlapCount === 1 ? 's' : ''} cover.` : ''}`
+          : isEdit
+            ? `Leave request updated. It is still pending admin approval.${flagged}`
           : isAnnual
             ? `Leave request submitted — ${totalDays} total day${totalDays === 1 ? '' : 's'} (${annualLeaveDays} annual leave) — pending admin approval.${flagged}`
             : 'Leave request submitted — pending admin approval.',
@@ -685,6 +699,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         <button type="submit" disabled={submitting || (isAdmin && !profile) || alreadyOnLeave} className={onCancel ? 'btn-primary btn-sheet' : 'btn-primary'}>
           {isCapture
             ? (rosterOverlaps.length > 0 ? 'Next: cover' : submitting ? 'Capturing…' : 'Capture leave')
+            : isEdit ? (submitting ? 'Saving…' : 'Save changes')
             : (submitting ? 'Submitting…' : overCapacity ? 'Submit for admin approval' : 'Submit request')}
         </button>
         {onCancel && (

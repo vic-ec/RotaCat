@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
-import { Calendar, FileText, NotebookTabs } from 'lucide-react'
+import { Calendar, FileText, NotebookTabs, Pencil } from 'lucide-react'
 import { QuickActionRow } from './ContactQuickMenu'
 import { KebabIcon } from '../pages/staffList/icons'
 import { computeAnchoredPosition } from '../lib/popoverPosition'
@@ -22,6 +22,8 @@ const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger
 // `onDetail` makes the detail a button (My year: tap "3 shifts · …" for
 // the list of shifts); it stays on the dates line and wraps rather than
 // being cut off.
+// `onEdit` (the user's own pending request): a pencil before the links,
+// opening the request to be changed.
 // `menu` (My year on a phone): [{ kind, label, to }] — the links go into
 // one quick-actions menu behind a kebab, as on the Staff list, in place of
 // the icons. kind: 'roster' | 'planner' | 'request', for the icon.
@@ -74,7 +76,7 @@ function RowMenu({ items }) {
   )
 }
 
-export default function LeaveRequestRow({ request, dates, days, detail = '', onDetail = null, rosterTo = null, open = null, menu = null, focused = false }) {
+export default function LeaveRequestRow({ request, dates, days, detail = '', onDetail = null, rosterTo = null, open = null, menu = null, focused = false, onEdit = null }) {
   return (
     <li
       data-request-id={request.id}
@@ -106,6 +108,17 @@ export default function LeaveRequestRow({ request, dates, days, detail = '', onD
         </div>
       ) : (
       <div className="flex flex-shrink-0 items-center gap-0.5">
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            title="Edit request"
+            aria-label={`Edit ${LEAVE_TYPE_LABELS[request.leave_type] || 'leave'} request`}
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-canvas-sunken hover:text-ink active:bg-canvas-sunken active:text-ink"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+        )}
         {rosterTo
           ? <RowActionLink to={rosterTo} icon={<Calendar className="h-4 w-4" />} label="Roster" />
           : <span className="h-9 w-9" aria-hidden="true" />}

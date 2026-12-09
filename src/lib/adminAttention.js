@@ -124,6 +124,12 @@ export function buildAttentionItems(data) {
       label: `rostered ${plural(data.locumContacts, 'locum', 'locums')} needing ${data.locumContacts === 1 ? 'an account' : 'accounts'}`,
     })
   }
+  if (data.swapsAwaitingAdmin > 0) {
+    items.push({
+      key: 'swaps', count: data.swapsAwaitingAdmin, to: '/swaps',
+      label: `${plural(data.swapsAwaitingAdmin, 'swap needs', 'swaps need')} approval`,
+    })
+  }
   if (data.accountRequests > 0) {
     items.push({
       key: 'account-requests', count: data.accountRequests, to: '/staff?tab=requests&sub=user-requests',
@@ -171,7 +177,7 @@ export async function fetchAdminAttention(now = new Date()) {
   const nextSaturdays = saturdaysInMonth(next.year, next.month)
   const empty = { data: [], count: 0 }
 
-  const [rostersRes, plannerRes, signupsRes, requestsRes, locumContactsRes, neverRes, rotatingRes, cancelledLeaveRes] = await Promise.all([
+  const [rostersRes, plannerRes, signupsRes, requestsRes, locumContactsRes, neverRes, rotatingRes, cancelledLeaveRes, swapsRes] = await Promise.all([
     safe(supabase.from('roster_months').select('id, year, month, status').is('deleted_at', null).gte('year', year), empty),
     nextSaturdays.length > 0
       ? safe(supabase.from('weekend_planner_entries').select('weekend_saturday')
@@ -185,6 +191,7 @@ export async function fetchAdminAttention(now = new Date()) {
     safe(supabase.from('roster_entries')
       .select('id, date, roster_month_id, leave:leave_requests!roster_entries_vacated_leave_request_id_fkey(status), roster_months!inner(deleted_at)')
       .eq('vacated_reason', 'leave').not('vacated_leave_request_id', 'is', null).is('roster_months.deleted_at', null), empty),
+    safe(supabase.from('swap_requests').select('id', { count: 'exact', head: true }).eq('status', 'awaiting_admin'), empty),
   ])
 
   const rosters = rostersRes.data || []
@@ -237,6 +244,7 @@ export async function fetchAdminAttention(now = new Date()) {
     plannedSaturdays: new Set((plannerRes.data || []).map(e => e.weekend_saturday)),
     pendingSignups: signupsRes.count || 0,
     accountRequests: requestsRes.count || 0,
+    swapsAwaitingAdmin: swapsRes.count || 0,
     locumContacts: locumContactsRes.count || 0,
     neverSignedIn: Array.isArray(neverRes.data) ? neverRes.data.length : 0,
     rotationsEnding,

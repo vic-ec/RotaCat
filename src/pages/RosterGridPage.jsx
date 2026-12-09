@@ -37,13 +37,19 @@ import RosterShiftMenu from './rosterGrid/RosterShiftMenu'
 import LatePromptSheet from './rosterGrid/LatePromptSheet'
 import PublishConfirmDialog from './rosterGrid/PublishConfirmDialog'
 import PlannerNoticeModal from './rosterGrid/PlannerNoticeModal'
+import { useRosterSwapMode } from './rosterGrid/useRosterSwapMode'
+import { OwnShiftSheet, SwapDesktopBar, SwapLegend, SwapPanel, SwapPhoneBar } from './rosterGrid/SwapModeParts'
+import SwapRequestSheet from '../components/swaps/SwapRequestSheet'
+import { canRequestSwap, shiftTimes } from '../lib/swapRequests'
+import { shiftStartMs, swapParticipantProblem } from '../lib/swapRules'
+import { todayStr } from '../lib/dateRange'
 
 // The roster month page. The pieces it renders, and the data, editing and
 // navigation hooks it wires together, live in ./rosterGrid/.
 export default function RosterGridPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isAdmin, isLocum, user } = useAuth()
+  const { isAdmin, isLocum, user, profile } = useAuth()
 
   const {
     rosterMonth, entries, profiles, consultantProfiles, shiftTypes, shiftTypeRows, leaveByProfile, loading, error,
@@ -175,7 +181,52 @@ export default function RosterGridPage() {
     filterCategory, showOnly, setSearch, setFilterCategory, setShowOnly, locumProfiles, shiftTypeRows,
   })
 
-  const canEdit = isAdmin && editing
+  // ── Staff swaps ──────────────────────────────────────────────────────
+  // A rostered doctor's own upcoming shift on a published roster opens
+  // "Request swap", which puts the roster into swap mode (Rows view only;
+  // Lanes switches to Rows). Swap mode and Edit mode are never on together.
+  const canSwap = swapParticipantProblem(profile) === null
+  const swap = useRosterSwapMode({ profile, rosterMonthId: rosterMonth?.id, enabled: canSwap })
+  const [ownShiftPrompt, setOwnShiftPrompt] = useState(null) // { entry, times, requestId }
+  const [swapSheet, setSwapSheet] = useState(null)           // { kind } while the request sheet is open
+  const [swapToast, setSwapToast] = useState(null)
+  const withTimes = entry => {
+    const type = shiftTypeRows[entry.shift_type_id] || {}
+    return { ...entry, shift_type: { start_time: type.start_time, end_time: type.end_time } }
+  }
+  function ownShiftTap(entry) {
+    if (!canSwap || swap.active) return undefined
+    const startMs = shiftStartMs(entry, shiftTypeRows)
+    if (!canRequestSwap({ entry, profile, rosterStatus: rosterMonth?.status, startMs })) return undefined
+    const full = withTimes(entry)
+    return () => setOwnShiftPrompt({ entry: full, times: shiftTimes(full), requestId: swap.openByEntry[entry.id] || null })
+  }
+  function startSwap(entry) {
+    setOwnShiftPrompt(null)
+    setEditing(false)
+    setMenu(null)
+    if (layout !== 'rows') setLayout('rows')
+    // A phone works a week at a time in swap mode, starting on the week of
+    // the shift being swapped.
+    if (!wideGrid) {
+      setViewMode('week')
+      const week = weeks.findIndex(w => w.some(d => d.dateStr === entry.date))
+      if (week >= 0) setCurrentWeek(week)
+    }
+    swap.start(entry)
+  }
+  const swapActive = swap.active
+  useEffect(() => {
+    if (swapActive && layout !== 'rows') setLayout('rows')
+    if (swapActive && editing) setEditing(false)
+  }, [swapActive, layout, editing])
+  useEffect(() => {
+    if (!swapToast) return undefined
+    const t = setTimeout(() => setSwapToast(null), 5000)
+    return () => clearTimeout(t)
+  }, [swapToast])
+
+  const canEdit = isAdmin && editing && !swap.active
 
   const {
     lastAction, toastVisible, setToastVisible, undoing, editNotice, pushUndo, runEdit, editArgs, assignCover,
@@ -282,7 +333,7 @@ export default function RosterGridPage() {
   )
 
   return (
-    <div className="mx-auto max-w-full">
+    <div className={`mx-auto max-w-full ${swap.active ? 'md:pr-[340px]' : ''}`}>
       {/* Edit / Publish float at the bottom-right so they stay in reach
           however far the grid has been scrolled. On a phone they fold into
           the quick-actions ⊕ instead (Delete stays in the ⋮ menu). */}
@@ -312,10 +363,10 @@ export default function RosterGridPage() {
         filter={{ groups: filterGroups, active: filtersActive, onClearAll: clearFilters, sheetTitle: 'Filters' }}
         actions={isAdmin ? [
           // While the edit bar is showing, Done lives there, not here.
-          !editing && { key: 'edit', icon: Pencil, label: 'Edit', active: false, onClick: () => setEditing(true) },
+          !editing && !swap.active && { key: 'edit', icon: Pencil, label: 'Edit', active: false, onClick: () => setEditing(true) },
           showPublish && { key: 'publish', icon: BookUp, label: 'Publish', onClick: () => setShowPublishConfirm(true) },
         ] : undefined}
-        raiseBy={canEdit ? EDIT_BAR_HEIGHT + 8 : 0}
+        raiseBy={canEdit || swap.active ? EDIT_BAR_HEIGHT + 8 : 0}
       />}
 
       {canEdit && (
@@ -438,8 +489,32 @@ export default function RosterGridPage() {
           setShowPlannerNotice={setShowPlannerNotice} plannerChangedSince={plannerChangedSince} totalFlags={totalFlags}
           totalLocums={totalLocums} jump={jump} jumpTo={jumpTo} back={back} navigate={navigate} search={search}
           setSearch={setSearch} filterGroups={filterGroups} filtersActive={filtersActive} clearFilters={clearFilters}
-          editing={editing} setEditing={setEditing}
+          editing={editing || swap.active} setEditing={setEditing}
         />
+      )}
+      {swap.active && !fullscreen && (
+        <>
+          <SwapDesktopBar swap={swap} />
+          <SwapPhoneBar swap={swap} onReview={() => setSwapSheet({ kind: 'swap' })} />
+          {!swapSheet && <SwapPanel swap={swap} onSend={async () => { const text = await swap.send(); if (text) setSwapToast(text) }} onCover={() => setSwapSheet({ kind: 'cover' })} />}
+          <SwapLegend />
+        </>
+      )}
+      {ownShiftPrompt && (
+        <OwnShiftSheet prompt={ownShiftPrompt} onClose={() => setOwnShiftPrompt(null)} onRequestSwap={() => startSwap(ownShiftPrompt.entry)} />
+      )}
+      {swapSheet && swap.mine && (
+        <SwapRequestSheet
+          profile={profile} today={todayStr()} entry={swap.mine} initialKind={swapSheet.kind}
+          initialTicked={swapSheet.kind === 'swap' ? [...swap.chosen] : null}
+          onClose={() => setSwapSheet(null)}
+          onSent={text => { setSwapSheet(null); swap.done(); setSwapToast(text) }}
+        />
+      )}
+      {swapToast && (
+        <div role="status" className="fixed bottom-[calc(70px+var(--tabbar-safe))] left-1/2 z-[60] w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-[rgb(var(--color-toast-edge)/0.55)] bg-[rgb(var(--color-toast-bg))] px-4 py-2.5 text-sm text-[rgb(var(--color-toast-ink))] shadow-lg md:bottom-4 md:w-auto md:max-w-md">
+          {swapToast}
+        </div>
       )}
       {noRosterNote && (
         <p role="status" className="-mt-1 mb-3 text-sm text-ink-muted">{noRosterNote}</p>
@@ -480,7 +555,7 @@ export default function RosterGridPage() {
           markedDate, awayByDate, id, entryMap, consultantProfiles, displayNames, canEdit, refreshEntries, showOnly,
           handleDrop, profileMap, chipFilterActive, matchesFilter, glowEntryId, absenceFor, isAdmin, setCancelLeaveFor,
           latestChanges, nameById, vacatedLeaveType, handleCellClick, lateOptionFor, setLatePrompt, lateByEntryId,
-          handleDragStart, rosterMonth,
+          handleDragStart, rosterMonth, swap, swapHints: swap.swapped, ownShiftTap,
         }}
       />
       )}

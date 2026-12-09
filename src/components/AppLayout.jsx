@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useLiveRefresh } from '../lib/useLiveRefresh'
 import { onBadgesChanged } from '../lib/navBadges'
+import { countAwaitingAdmin, countNeedingMyReply } from '../lib/swapRequests'
 import RotaCat from '../components/RotaCat'
 import ProfileAvatar, { StatusPicker } from '../components/ProfileAvatar'
 import { CATEGORY_LABELS } from '../lib/categoryLabels'
@@ -129,6 +130,7 @@ export default function AppLayout() {
   const location = useLocation()
   const [staffBadgeCount, setStaffBadgeCount] = useState(0)
   const [pendingLeaveBadgeCount, setPendingLeaveBadgeCount] = useState(0)
+  const [swapBadgeCount, setSwapBadgeCount] = useState(0)
   const [myOnLeave, setMyOnLeave] = useState(false)
 
   // Own on-leave status, for the status badge shown on the sidebar/top-bar
@@ -156,7 +158,15 @@ export default function AppLayout() {
   // on every page change — and straight after an admin decides one of
   // those (notifyBadgesChanged, lib/navBadges).
   const badgesLive = useRef(true)
+  const profileId = profile?.id
   const loadBadges = useCallback(() => {
+    // Swaps: requests waiting on this person's reply, plus, for an admin,
+    // those waiting for approval.
+    if (profileId && !isLocum && !isClerk) {
+      Promise.all([countNeedingMyReply(profileId), isAdmin ? countAwaitingAdmin() : 0])
+        .then(([mine, approvals]) => { if (badgesLive.current) setSwapBadgeCount(mine + approvals) })
+        .catch(() => {})
+    }
     if (!isAdmin) return
     Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_approved', false).eq('is_rejected', false),
@@ -167,10 +177,11 @@ export default function AppLayout() {
       setStaffBadgeCount((pendingRes.count || 0) + (requestsRes.count || 0))
       setPendingLeaveBadgeCount(leaveRes.count || 0)
     }).catch(() => {})
-  }, [isAdmin])
+  }, [isAdmin, isLocum, isClerk, profileId])
   useEffect(() => {
     badgesLive.current = true
-    if (!isAdmin) { setStaffBadgeCount(0); setPendingLeaveBadgeCount(0); return undefined }
+    if (!isAdmin) { setStaffBadgeCount(0); setPendingLeaveBadgeCount(0) }
+    if (!profileId) { setSwapBadgeCount(0); return undefined }
     loadBadges()
     // A bulk approve decides several in a row; one re-read covers them.
     let timer = null
@@ -179,8 +190,8 @@ export default function AppLayout() {
       timer = setTimeout(loadBadges, 250)
     })
     return () => { badgesLive.current = false; off(); clearTimeout(timer) }
-  }, [isAdmin, loadBadges])
-  useLiveRefresh(loadBadges, { enabled: isAdmin })
+  }, [isAdmin, profileId, loadBadges])
+  useLiveRefresh(loadBadges, { enabled: Boolean(profileId) })
 
   const navItems = isAdmin  ? adminNav
                  : isLocum  ? locumNav
@@ -189,9 +200,15 @@ export default function AppLayout() {
   // My Year sits under Dashboard in the desktop sidebar, for anyone who has
   // a year page (doctors, and admins who are doctors). Not on the phone tab
   // bar — five tabs is its limit; the phone Dashboard has a My Year button.
-  const sidebarItems = canSubmitLeave
+  // Swaps sits after Planners in an admin's desktop sidebar only: the phone
+  // tab bar stays at five, and the Dashboard's Needs attention list carries
+  // "n swaps need approval" there.
+  const withYear = canSubmitLeave
     ? [navItems[0], { to: '/my-year', label: 'My Year', icon: Grid2x2Check }, ...navItems.slice(1)]
     : navItems
+  const sidebarItems = isAdmin
+    ? withYear.flatMap(item => (item.to === '/leave' ? [item, { to: '/swaps', label: 'Swaps', icon: SwapIcon }] : [item]))
+    : withYear
   const swipe = useSwipeNavigation(navItems)
   // Where this page was opened from, for the standard "‹ <page>" back.
   const backTarget = useBackTarget()
@@ -254,6 +271,9 @@ export default function AppLayout() {
                 )}
                 {item.to === '/leave' && pendingLeaveBadgeCount > 0 && (
                   <NavBadge count={pendingLeaveBadgeCount} />
+                )}
+                {item.to === '/swaps' && swapBadgeCount > 0 && (
+                  <NavBadge count={swapBadgeCount} />
                 )}
               </span>
               <span className="hidden lg:inline">{item.label}</span>
@@ -385,6 +405,9 @@ export default function AppLayout() {
                   )}
                   {item.to === '/leave' && pendingLeaveBadgeCount > 0 && (
                     <NavBadge count={pendingLeaveBadgeCount} />
+                  )}
+                  {item.to === '/swaps' && swapBadgeCount > 0 && (
+                    <NavBadge count={swapBadgeCount} />
                   )}
                 </span>
                 {item.label}

@@ -10,7 +10,11 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 const authState = { profile: { id: 'me', name: 'Ada', surname: 'Doe', is_approved: true, category: 'MO' }, signOut: vi.fn(), isAdmin: false, isLocum: false, isClerk: false }
 vi.mock('../context/AuthContext', () => ({ useAuth: () => authState }))
 // `fromCalls` records each table read; `counts` answers a head count per table.
-const { fromCalls, counts, liveRefreshes } = vi.hoisted(() => ({ fromCalls: [], counts: {}, liveRefreshes: [] }))
+const { fromCalls, counts, liveRefreshes, swapCounts } = vi.hoisted(() => ({ fromCalls: [], counts: {}, liveRefreshes: [], swapCounts: { mine: 0, admin: 0 } }))
+vi.mock('../lib/swapRequests', () => ({
+  countNeedingMyReply: () => Promise.resolve(swapCounts.mine),
+  countAwaitingAdmin: () => Promise.resolve(swapCounts.admin),
+}))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from(table) {
@@ -201,12 +205,29 @@ describe('AppLayout nav badges', () => {
     expect(badgeReads()).toBe(6)
   })
 
-  it('reads nothing for a non-admin', async () => {
+  it('reads none of the admin counts for a non-admin', async () => {
     Object.assign(authState, { isAdmin: false, isLocum: false, isClerk: false })
     render(<MemoryRouter><AppLayout /></MemoryRouter>)
     notifyBadgesChanged()
     await new Promise(r => setTimeout(r, 300))
     expect(badgeReads()).toBe(0)
-    expect(liveRefreshes[liveRefreshes.length - 1].opts).toMatchObject({ enabled: false })
+  })
+
+  it('doctor: Swaps carries the number of requests needing a reply', async () => {
+    Object.assign(authState, { isAdmin: false, isLocum: false, isClerk: false })
+    swapCounts.mine = 2
+    render(<MemoryRouter><AppLayout /></MemoryRouter>)
+    expect(await within(tab('Swaps')).findByLabelText('2 pending')).toBeInTheDocument()
+    swapCounts.mine = 0
+  })
+
+  it('admin: Swaps is in the desktop sidebar only, with those waiting for approval', async () => {
+    swapCounts.admin = 3
+    renderAdmin()
+    const bars = screen.getAllByRole('navigation')
+    const side = within(bars[0]).getByRole('link', { name: /Swaps/ })
+    expect(await within(side).findByLabelText('3 pending')).toBeInTheDocument()
+    expect(within(bars[bars.length - 1]).queryByRole('link', { name: /Swaps/ })).not.toBeInTheDocument()
+    swapCounts.admin = 0
   })
 })

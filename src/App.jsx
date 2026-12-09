@@ -29,6 +29,7 @@ const PendingApprovalReviewPage = lazy(() => import('./pages/PendingApprovalRevi
 const LeavePlannerPage = lazy(() => import('./pages/LeavePlannerPage'))
 const WeekendPlannerPage = lazy(() => import('./pages/WeekendPlannerPage'))
 const MyYearPage = lazy(() => import('./pages/MyYearPage'))
+const SwapsPage = lazy(() => import('./pages/SwapsPage'))
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
 const AccountSlideOverPanel = lazy(() => import('./components/AccountSlideOverPanel'))
 const PendingApprovalSlideOverPanel = lazy(() => import('./components/PendingApprovalSlideOverPanel'))
@@ -124,7 +125,7 @@ function AppRoutes() {
             <Route path="my-year/:profileId" element={<MyYearPage />} />
             <Route
               path="swaps"
-              element={<PlaceholderPage title="Shift swaps" description="Swap request workflow coming in a later phase." maxWidthClassName="md:max-w-2xl" />}
+              element={<SwapsPage />}
             />
             <Route
               path="shifts"

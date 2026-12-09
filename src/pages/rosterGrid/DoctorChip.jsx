@@ -1,4 +1,4 @@
-import { AlarmClock, UserRoundPen } from 'lucide-react'
+import { AlarmClock, ArrowLeftRight, Check, TriangleAlert, UserRoundPen } from 'lucide-react'
 import RosterAbsenceNote from '../../components/RosterAbsenceNote'
 import { OPEN_LOCUM_LABEL } from '../../lib/locumCover'
 import { adjustedTimesLabel } from '../../lib/shiftTimes'
@@ -25,7 +25,7 @@ import { isUnfilled } from './rosterGridHelpers'
 // `onLate` (admins, outside Edit mode): the chip opens "Log late arrival".
 // `late`: this shift has a late arrival on record — a small clock, shown to
 // admins only (nobody else can read the records) and never printed.
-export default function DoctorChip({ entry, profile, displayNames, onClick, onDragStart, isAdmin, canDrag = true, dimmed = false, glow = false, absence = null, onLate, late = false, onCancelLeave = null, editHint = null }) {
+export default function DoctorChip({ entry, profile, displayNames, onClick, onDragStart, isAdmin, canDrag = true, dimmed = false, glow = false, absence = null, onLate, late = false, onCancelLeave = null, editHint = null, swapState = null, swapHint = null }) {
   // Before the early returns below — a hook can't sit behind one.
   const swatch = useSwatch()
   // A jumped-to chip glows for a moment (see jumpTo) in its own colour.
@@ -50,7 +50,26 @@ export default function DoctorChip({ entry, profile, displayNames, onClick, onDr
       <UserRoundPen className="h-3 w-3" />
     </span>
   )
-  const editTitle = editHint || undefined
+  // A shift that changed hands through a staff swap: a small pair of arrows
+  // where the late-arrival clock sits, never printed. The chip's hint
+  // (hover, or a tap on a phone) says who it was swapped with.
+  const swapMark = swapHint && (
+    <ArrowLeftRight data-testid="swap-marker" aria-label={swapHint} className="ml-1 h-3 w-3 flex-shrink-0 text-ink-muted print:hidden" />
+  )
+  const editTitle = swapHint || editHint || undefined
+  // Swap mode (see useRosterSwapMode): the shift being swapped and the
+  // ones chosen carry a teal outline and tint; a shift an administrator
+  // would have to approve carries a small warning mark; the rest are dimmed
+  // by the caller.
+  const swapLit = swapState === 'mine' || swapState === 'chosen'
+  const swapClass = swapLit ? 'relative z-10 !bg-accent-tint ring-2 ring-accent' : ''
+  const swapWord = swapState === 'mine'
+    ? <span className="ml-1 flex-shrink-0 text-[0.85em] font-semibold text-accent-dark">you</span>
+    : swapState === 'chosen'
+      ? <Check data-testid="swap-chosen" aria-label="Chosen" className="ml-1 h-3 w-3 flex-shrink-0 text-accent-dark" />
+      : swapState === 'admin'
+        ? <TriangleAlert data-testid="swap-needs-admin" aria-label="Needs admin" className="ml-1 h-3 w-3 flex-shrink-0 text-ink-muted" />
+        : null
   const vacated = absence?.kind === 'vacated' ? absence : null
   const vacatedLine = vacated && (
     <div data-testid="vacated-doctor" className={`flex px-1.5 text-[0.834em] text-ink-muted ${dimmed ? 'opacity-30' : ''}`}>
@@ -151,14 +170,18 @@ export default function DoctorChip({ entry, profile, displayNames, onClick, onDr
       onClick={isAdmin ? onClick : onLate}
       className={`flex items-center rounded-sm border border-slate-line border-l-[3px] bg-canvas-raised px-1.5 py-0.5 text-[0.834em] font-medium ${onLeave ? 'text-ink-muted' : 'text-ink'} ${
         isAdmin || onLate ? 'cursor-pointer hover:bg-canvas-sunken' : ''
-      } ${dimmed ? 'opacity-30' : ''} ${glowRing}`}
+      } ${dimmed ? 'opacity-30' : ''} ${glowRing} ${swapClass}`}
       style={{ borderLeftColor: swatch.stroke(railColor) }}
       title={editTitle}
+      data-swap-state={swapState || undefined}
+      aria-pressed={swapState === 'chosen' ? true : swapState === 'can' || swapState === 'admin' ? false : undefined}
     >
       {onLeave
         ? <RosterAbsenceNote name={chipName} summary={onLeave.summary} interactive={!isAdmin} onCancelLeave={onLeave.cancelRequest && onCancelLeave ? () => onCancelLeave(onLeave.cancelRequest) : null} />
         : <span className="min-w-0 flex-1 truncate">{chipName}{times && <span className="ml-1 font-normal text-ink-light" data-testid="adjusted-times">{times}</span>}</span>}
+      {swapWord}
       {lateMark}
+      {swapMark}
       {editMark}
     </div>
     {/* Still rostered over approved leave with nobody covering: say so, so

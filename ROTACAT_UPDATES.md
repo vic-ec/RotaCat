@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.581 | 9 Dec 2026 | 20:38 | Staff list: names and contact details get more room; columns line up better |
 | v1.580 | 9 Dec 2026 | 20:29 | Leave: pending requests can be edited, and show their motivation |
 | v1.576 | 9 Dec 2026 | 18:05 | Weekend planner: Request weekend off sits above the date on phones |
 | v1.574 | 9 Dec 2026 | 14:17 | Leave: more types can be requested on a rostered day, and the Weekend planner shows who is on leave |

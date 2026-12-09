@@ -1,5 +1,11 @@
 [
   {
+    "number": 581,
+    "version": "v1.581",
+    "mergedAt": "2026-12-09T18:38:07Z",
+    "summary": "Staff list: names and contact details get more room; columns line up better"
+  },
+  {
     "number": 580,
     "version": "v1.580",
     "mergedAt": "2026-12-09T18:29:02Z",

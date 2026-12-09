@@ -15,7 +15,11 @@ export function InstallAppSheet({ onClose }) {
   const platform = installPlatform()
   const steps = platform === 'ios'
     ? iosSteps(iosBrowser())
-    : ['Open your browser’s menu (three dots).', 'Choose “Install app” or “Add to Home screen”.', 'Open RotaCat from the new icon on your home screen.']
+    : platform === 'android'
+      ? ['Open your browser’s menu (three dots).', 'Choose “Install app” or “Add to Home screen”.', 'Open RotaCat from the new icon on your home screen.']
+      // A computer: Chrome and Edge show an install icon in the address
+      // bar; Safari on a Mac has it under File.
+      : ['In Chrome or Edge, click the install icon at the right end of the address bar, or open the browser’s menu. In Safari on a Mac, open the File menu.', 'Choose “Install RotaCat” (Safari: “Add to Dock”).', 'Open RotaCat from your apps, like any other program.']
 
   return (
     <Modal
@@ -32,9 +36,9 @@ export function InstallAppSheet({ onClose }) {
         </>
       )}
     >
-      <p className="text-sm text-ink-light">Installed on your home screen, RotaCat opens full screen, without the browser’s bars.</p>
+      <p className="text-sm text-ink-light">{platform ? 'Installed on your home screen, RotaCat opens full screen, without the browser’s bars.' : 'Installed, RotaCat opens in its own window, without the browser’s tabs and bars.'}</p>
       {promptable ? (
-        <p className="mt-3 text-sm text-ink">Tap Install and your phone does the rest.</p>
+        <p className="mt-3 text-sm text-ink">{platform ? 'Tap Install and your phone does the rest.' : 'Click Install and your browser does the rest.'}</p>
       ) : (
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-ink" data-testid="install-steps">
           {steps.map(step => <li key={step}>{step}</li>)}

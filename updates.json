@@ -1,5 +1,11 @@
 [
   {
+    "number": 576,
+    "version": "v1.576",
+    "mergedAt": "2026-12-09T16:05:24Z",
+    "summary": "Weekend planner: Request weekend off sits above the date on phones"
+  },
+  {
     "number": 574,
     "version": "v1.574",
     "mergedAt": "2026-12-09T12:17:35Z",

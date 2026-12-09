@@ -16,6 +16,7 @@ export default function RosterDayRow({
   refreshEntries, wideGrid, leaveCols, showOnly, handleDrop, profileMap, chipFilterActive, matchesFilter,
   glowEntryId, absenceFor, isAdmin, setCancelLeaveFor, latestChanges, nameById, vacatedLeaveType,
   handleCellClick, lateOptionFor, setLatePrompt, lateByEntryId, handleDragStart, rosterMonth,
+  swap = null, swapHints = null, ownShiftTap = null,
 }) {
   const shifts = getShiftsForDay(day.dayType)
   const isWeekend = day.dayType === 'weekend' || day.dayType === 'PH' || day.dayType === 'PH_weekday'
@@ -167,25 +168,36 @@ export default function RosterDayRow({
                   </span>
                 </span>
               )}
-              {cellEntries.map(entry => (
+              {cellEntries.map(entry => {
+                // Swap mode: a lit chip ticks or unticks; a dimmed one does
+                // nothing. Otherwise a doctor's own upcoming shift opens
+                // "Request swap", and an admin's tap logs a late arrival.
+                const swapState = swap?.active ? swap.stateOf(entry) : null
+                const tap = swapState
+                  ? (['can', 'admin', 'chosen'].includes(swapState) ? () => swap.toggle(entry.id) : undefined)
+                  : (!canEdit && ownShiftTap?.(entry)) || (!canEdit && lateOptionFor(entry) ? () => setLatePrompt(lateOptionFor(entry)) : undefined)
+                return (
                 <DoctorChip
                   key={entry.id}
                   entry={entry}
                   profile={profileMap[entry.profile_id]}
-                  dimmed={chipFilterActive && !matchesFilter(profileMap[entry.profile_id])}
+                  dimmed={swapState ? swapState === 'off' : chipFilterActive && !matchesFilter(profileMap[entry.profile_id])}
                   glow={glowEntryId === entry.id}
                   displayNames={displayNames}
                   absence={absenceFor(entry)}
                   onCancelLeave={isAdmin ? setCancelLeaveFor : null}
                   editHint={editHint({ entry, change: latestChanges.get(entry.id), nameOf: nameById, leaveType: vacatedLeaveType(entry) })}
                   onClick={e => canEdit && handleCellClick(day.dateStr, code, entry, e)}
-                  onLate={!canEdit && lateOptionFor(entry) ? () => setLatePrompt(lateOptionFor(entry)) : undefined}
+                  onLate={tap}
                   late={lateByEntryId.has(entry.id)}
                   onDragStart={() => handleDragStart(entry, code)}
                   isAdmin={canEdit}
                   canDrag={rosterMonth.status !== 'published'}
+                  swapState={swapState}
+                  swapHint={swapHints?.[entry.id] || null}
                 />
-              ))}
+                )
+              })}
               {/* Add slot while editing */}
               {canEdit && (
                 <button

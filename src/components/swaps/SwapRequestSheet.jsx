@@ -17,11 +17,11 @@ const plural = n => `${n} ${n === 1 ? 'person' : 'people'}`
 //
 // The list of who could take the shift comes from the server, already
 // checked against the rules, and never says why someone is missing from it.
-export default function SwapRequestSheet({ profile, today, entry: givenEntry = null, request = null, onClose, onSent }) {
+export default function SwapRequestSheet({ profile, today, entry: givenEntry = null, request = null, initialKind = 'swap', initialTicked = null, onClose, onSent }) {
   const changing = Boolean(request)
   const [entry, setEntry] = useState(givenEntry || request?.requester_entry || null)
   const [myShifts, setMyShifts] = useState(null)
-  const [kind, setKind] = useState(request?.kind || 'swap')
+  const [kind, setKind] = useState(request?.kind || initialKind)
   const [list, setList] = useState(null)
   const [people, setPeople] = useState({})
   const [ticked, setTicked] = useState(() => new Set())
@@ -50,6 +50,11 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
       if (!live) return
       setPeople(names)
       setList(res)
+      // From the roster's swap mode: the shifts already chosen there.
+      if (!changing && kind === 'swap' && initialTicked?.length) {
+        const wanted = new Set(initialTicked)
+        setTicked(new Set(res.candidates.filter(c => wanted.has(c.target_entry_id)).map(keyOf)))
+      }
       if (changing) {
         const current = new Set((request.targets || []).filter(t => t.status === 'pending').map(keyOf))
         setTicked(new Set(res.candidates.map(keyOf).filter(k => current.has(k))))

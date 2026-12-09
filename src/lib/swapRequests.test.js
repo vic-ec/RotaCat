@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  canRequestSwap, swapChipState, swappedHint,
   askedSummary, checkList, findingTags, longDate, pendingRowsFor, reasonAndReplies, reasonRequired, requestStatus,
   rosterLinkFor, shiftKindLabel, shiftLine, shiftTimes, showsNotesInFull, splitAdminSwaps, splitMySwaps,
   statusForViewer, targetStatus,
@@ -141,5 +142,28 @@ describe('findings', () => {
     })
     expect(warn[2]).toEqual({ ok: false, text: 'Dlamini\'s hours in December go from 240 to 250' })
     expect(warn[3]).toEqual({ ok: false, text: 'Less than 48 hours before a shift' })
+  })
+})
+
+describe('on the roster', () => {
+  const me = { id: 'me' }
+  const mine = { id: 'e', profile_id: 'me' }
+  it('offers a swap only on my own upcoming shift on a published roster', () => {
+    const ok = { entry: mine, profile: me, rosterStatus: 'published', startMs: 2000, now: 1000 }
+    expect(canRequestSwap(ok)).toBe(true)
+    expect(canRequestSwap({ ...ok, entry: { ...mine, profile_id: 'x' } })).toBe(false)
+    expect(canRequestSwap({ ...ok, rosterStatus: 'draft' })).toBe(false)
+    expect(canRequestSwap({ ...ok, startMs: 500 })).toBe(false)
+    expect(canRequestSwap({ ...ok, entry: { ...mine, is_locum: true } })).toBe(false)
+    expect(canRequestSwap({ ...ok, entry: { ...mine, counts_toward_contract_hours: false } })).toBe(false)
+  })
+  it('gives each chip its swap-mode state', () => {
+    const args = { myEntryId: 'mine', tiers: new Map([['a', 'clean'], ['b', 'admin'], ['c', 'clean']]), chosen: new Set(['c']) }
+    const of = entryId => swapChipState({ ...args, entryId })
+    expect([of('mine'), of('a'), of('b'), of('c'), of('other')]).toEqual(['mine', 'can', 'admin', 'chosen', 'off'])
+  })
+  it('words the swapped marker', () => {
+    expect(swappedHint({ other_surname: 'Jacobs', other_date: '2026-12-17', kind: 'swap' })).toBe('Swapped with Jacobs on Thu 17 Dec')
+    expect(swappedHint({ other_surname: 'Jacobs', other_date: null, kind: 'cover' })).toBe('Covering for Jacobs')
   })
 })

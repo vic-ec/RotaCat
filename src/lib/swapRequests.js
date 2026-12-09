@@ -137,6 +137,7 @@ export function shiftHours(entry) {
 export function shiftKindLabel(entry) {
   const st = entry?.shift_type
   if (st?.is_night_shift) return 'Night'
+  if (Number(String(entry?.start_time_override || st?.start_time || entry?.start || '').slice(0, 2)) >= 20) return 'Night'
   const start = Number(String(entry?.start_time_override || st?.start_time || '').slice(0, 2))
   const end = Number(String(entry?.end_time_override || st?.end_time || '').slice(0, 2))
   return start >= 12 || end <= start ? 'Late' : 'Day'
@@ -316,4 +317,56 @@ export function checkList({ request, review, viewerId, people = {}, admin = fals
   }
   lines.push({ ok: !has('inside_48_hours'), text: has('inside_48_hours') ? 'Less than 48 hours before a shift' : 'More than 48 hours before both shifts' })
   return lines
+}
+
+// ── On the roster ────────────────────────────────────────────────────────
+// The viewer's own open requests, by the shift each one is about:
+// { [entryId]: requestId }. Decides "Request swap" or "View swap request".
+export async function fetchMyOpenRequestsByEntry(profileId) {
+  // Best effort: the roster must open whether or not this read works.
+  try {
+    const { data } = await supabase
+      .from('swap_requests').select('id, requester_entry_id')
+      .eq('requester_id', profileId).in('status', OPEN_STATUSES)
+    return Object.fromEntries((data || []).filter(r => r.requester_entry_id).map(r => [r.requester_entry_id, r.id]))
+  } catch { return {} }
+}
+
+// Shifts on one roster month that changed hands through a swap:
+// { [entryId]: "Swapped with Jacobs on Thu 17 Dec" }. Best effort too.
+export async function fetchSwappedEntries(rosterMonthId) {
+  try {
+    const { data, error } = await supabase.rpc('swapped_entries', { p_roster_month_id: rosterMonthId })
+    if (error) return {}
+    return Object.fromEntries((data || []).map(r => [r.entry_id, swappedHint(r)]))
+  } catch { return {} }
+}
+
+export function swappedHint(row) {
+  const who = row.other_surname || 'a colleague'
+  return row.kind === 'cover' || !row.other_date
+    ? `Covering for ${who}`
+    : `Swapped with ${who} on ${shortDate(String(row.other_date).slice(0, 10))}`
+}
+
+// May this person ask to swap this shift from the roster? Their own,
+// not a locum entry, on a published roster, and not yet started.
+export function canRequestSwap({ entry, profile, rosterStatus, startMs, now = Date.now() }) {
+  if (!entry || !profile || entry.profile_id !== profile.id) return false
+  if (rosterStatus !== 'published' || entry.is_locum) return false
+  if (entry.counts_toward_contract_hours === false) return false
+  return Number.isFinite(startMs) && startMs > now
+}
+
+// How one chip is drawn in swap mode:
+//   'mine'    the shift being swapped
+//   'chosen'  a shift ticked to ask for
+//   'can'     could be taken, no rule touched
+//   'admin'   could be taken, an administrator would decide
+//   'off'     everything else, the viewer's other shifts included
+export function swapChipState({ entryId, myEntryId, tiers, chosen }) {
+  if (entryId === myEntryId) return 'mine'
+  if (chosen?.has(entryId)) return 'chosen'
+  const tier = tiers?.get(entryId)
+  return tier === 'clean' ? 'can' : tier === 'admin' ? 'admin' : 'off'
 }

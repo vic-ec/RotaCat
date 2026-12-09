@@ -94,6 +94,7 @@ export default function LeaveBlockDetail({ request, onClose, showClose, canCance
         <DetailLine label="Calendar days">{calDays}</DetailLine>
         <DetailLine label="Leave days">{leaveDays}</DetailLine>
         <DetailLine label="Submitted">{formatDateTime(request.created_at) || '—'}</DetailLine>
+        {request.edited_at && <DetailLine label="Edited on">{formatDateTime(request.edited_at)}</DetailLine>}
         {capturedOnBehalf && <DetailLine label="Captured by">{submitterName || 'an admin'}, on the doctor&rsquo;s behalf</DetailLine>}
 
         {request.status === 'approved' && (

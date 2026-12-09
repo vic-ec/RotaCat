@@ -151,13 +151,20 @@ function RequestRow({ request: lr, onCancel, onEdit = null, focused = false }) {
   const line = decisionLine(lr)
   return (
     <div data-request-id={lr.id} aria-current={focused || undefined} className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${focused ? 'bg-accent-tint' : ''}`}>
-      <div>
+      <div className="min-w-0">
         {/* naturalLeavePeriodLabel, not the raw YYYY-MM-DD columns — the
             same leave-period wording Team leave rows and the approval
             queue's summary already use, and it keeps the year visible,
             which this history (unlike the upcoming-only lists) spans. */}
         <p className="flex items-center gap-2 text-ink"><LeaveTypeIcon leaveType={lr.leave_type} size="sm" />{LEAVE_TYPE_LABELS[lr.leave_type]} — {naturalLeavePeriodLabel(lr.date_from, lr.date_to)}</p>
         {annualDaysSummary(lr) && <p className="text-xs text-ink-muted">{annualDaysSummary(lr)}</p>}
+        {/* What the requester wrote, so they can read it back; on a pending
+            request, Edit changes it. */}
+        {lr.notes && (
+          <p className="mt-0.5 whitespace-pre-line break-words text-xs text-ink-light" data-testid="request-motivation">
+            <span className="font-semibold">Motivation:</span> {lr.notes}
+          </p>
+        )}
         {line && <p className="text-xs text-ink-muted">{line}</p>}
       </div>
       <div className="flex flex-shrink-0 items-center gap-3">

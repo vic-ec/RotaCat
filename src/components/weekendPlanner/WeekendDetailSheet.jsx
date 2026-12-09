@@ -4,6 +4,7 @@ import { CATEGORY_GROUPS, weekendCoverageSummary, formatWeekendRange } from '../
 import { weekendBadge, myRequestLine } from './viewHelpers'
 import AssignmentSummaryRow from './AssignmentSummaryRow'
 import WeekendRequestsList from './WeekendRequestsList'
+import WeekendOnLeaveList from './WeekendOnLeaveList'
 
 // Mobile-only read-only quick-glance for a weekend, opened by tapping a
 // card's date header — the SELECTED WEEKEND bottom sheet (ActionSheet),
@@ -17,7 +18,7 @@ import WeekendRequestsList from './WeekendRequestsList'
 // fast glance — status + assignments only, reusing WeekendInspector's own
 // read-only AssignmentSummaryRow rather than rebuilding that breakdown a
 // second time.
-export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday, doctorById, displayNames, myRequest, myRequestName, exceptions = [], onClose, onDataChanged }) {
+export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday, doctorById, displayNames, myRequest, myRequestName, exceptions = [], onLeave, onClose, onDataChanged }) {
   const coverage = weekendCoverageSummary(bySaturday)
   const needsPlanning = coverage.openGroups.length > 0
   const badge = weekendBadge(saturday, weekendIndex)
@@ -52,6 +53,7 @@ export default function WeekendDetailSheet({ saturday, weekendIndex, bySaturday,
           ))}
         </div>
         <WeekendRequestsList heading={formatWeekendRange(saturday)} exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
+        <WeekendOnLeaveList onLeave={onLeave} doctorById={doctorById} displayNames={displayNames} assignedIds={new Set(Object.values(bySaturday).flat().map(e => e.profile_id))} />
       </div>
     </ActionSheet>
   )

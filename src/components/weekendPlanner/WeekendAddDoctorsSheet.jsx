@@ -4,6 +4,7 @@ import { CATEGORY_GROUPS, resolveWeekendCategoryForDoctor, formatWeekendRange } 
 import Modal from '../Modal'
 import SelectMenu from '../SelectMenu'
 import Tag from '../Tag'
+import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
 
 // Part 5's doctor picker, rebuilt: a category dropdown (switchable, not a
 // fixed groupKey passed in from outside) plus a checkbox multi-select list,
@@ -19,9 +20,10 @@ import Tag from '../Tag'
 // and "no approved weekend exception for it" — the latter because an
 // approved exception is a decision that this doctor is not working this
 // weekend, so offering them would invite an assignment contradicting it.
-// Other conflicts (leave overlaps, hour caps) remain out of scope, already
-// flagged as separate future work.
-export default function WeekendAddDoctorsSheet({ saturday, initialGroupKey, doctors, assignedIds, excusedIds, rotationsByDoctorId, swapping, onAdd, onRemove, onClose }) {
+// A doctor on any OTHER approved leave over the weekend (`onLeave`, that
+// weekend's Map<profileId, leave row>) can still be picked, but is listed
+// apart under "On leave" with the leave named, as on the roster's picker.
+export default function WeekendAddDoctorsSheet({ saturday, initialGroupKey, doctors, assignedIds, excusedIds, onLeave, rotationsByDoctorId, swapping, onAdd, onRemove, onClose }) {
   const [groupKey, setGroupKey] = useState(initialGroupKey)
   const [selectedIds, setSelectedIds] = useState(new Set())
 
@@ -35,6 +37,8 @@ export default function WeekendAddDoctorsSheet({ saturday, initialGroupKey, doct
     .map(d => ({ doctor: d, ...resolveWeekendCategoryForDoctor({ doctor: d, targetDate: saturday, rotationsByDoctorId }) }))
     .filter(r => r.groupKey === groupKey)
     .sort((a, b) => a.doctor.surname.localeCompare(b.doctor.surname))
+  const available = candidates.filter(c => !onLeave?.has(c.doctor.id))
+  const awayCandidates = candidates.filter(c => onLeave?.has(c.doctor.id))
 
   // How many of THIS category were withheld — a name vanishing from a
   // picker with no explanation reads as a bug, and the admin would
@@ -55,6 +59,30 @@ export default function WeekendAddDoctorsSheet({ saturday, initialGroupKey, doct
       else next.add(doctorId)
       return next
     })
+  }
+
+  // One candidate's row; `leave` is their approved leave over this weekend.
+  function row({ doctor, resolved }, leave = null) {
+    return (
+      <label
+        key={doctor.id}
+        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-1 text-left text-sm text-ink hover:bg-canvas-sunken"
+      >
+        <span className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={selectedIds.has(doctor.id)}
+            onChange={() => toggle(doctor.id)}
+            className="h-4 w-4 rounded border-slate-line text-accent focus:ring-accent"
+          />
+          {doctor.name} {doctor.surname}
+        </span>
+        <span className="flex flex-shrink-0 items-center gap-2">
+          {leave && <span className="text-xs text-ink-muted">On {(LEAVE_TYPE_LABELS[leave.leave_type] || 'leave').toLowerCase()}</span>}
+          {!resolved && <Tag variant="status" tone="warning">Needs rotation record</Tag>}
+        </span>
+      </label>
+    )
   }
 
   const title = swapping ? `Swap ${swapping}` : 'Add doctor'
@@ -100,25 +128,14 @@ export default function WeekendAddDoctorsSheet({ saturday, initialGroupKey, doct
       />
 
       <div className="mt-3 divide-y divide-slate-line border-y border-slate-line">
-        {candidates.length === 0 ? (
+        {candidates.length === 0 && (
           <p className="py-3 text-sm text-ink-muted">No eligible doctors available for {group?.label}.</p>
-        ) : candidates.map(({ doctor, resolved }) => (
-          <label
-            key={doctor.id}
-            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-1 text-left text-sm text-ink hover:bg-canvas-sunken"
-          >
-            <span className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={selectedIds.has(doctor.id)}
-                onChange={() => toggle(doctor.id)}
-                className="h-4 w-4 rounded border-slate-line text-accent focus:ring-accent"
-              />
-              {doctor.name} {doctor.surname}
-            </span>
-            {!resolved && <Tag variant="status" tone="warning">Needs rotation record</Tag>}
-          </label>
-        ))}
+        )}
+        {available.map(c => row(c))}
+        {awayCandidates.length > 0 && (
+          <p className="bg-canvas-sunken px-1 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">On leave</p>
+        )}
+        {awayCandidates.map(c => row(c, onLeave.get(c.doctor.id)))}
       </div>
 
       {excusedInGroup > 0 && (

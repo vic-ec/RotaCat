@@ -3,6 +3,7 @@ import { Pencil, Users, CircleCheck, CircleAlert, Copy, ClipboardPaste, Trash2 }
 import { weekendCoverageSummary, formatWeekendRange } from '../../lib/weekendPlanner'
 import { weekendBadge, myRequestLine } from './viewHelpers'
 import WeekendRequestsList from './WeekendRequestsList'
+import WeekendOnLeaveList from './WeekendOnLeaveList'
 
 // The desktop split view's right-hand panel: the actions for whichever
 // weekend is selected in the table (edit assignments, requests, copy,
@@ -13,7 +14,7 @@ import WeekendRequestsList from './WeekendRequestsList'
 // a stale picker open.
 export default function WeekendInspector({
   saturday, weekendIndex, bySaturday, displayNames, doctorById, isAdmin, myRequest, myRequestName, canViewRequests,
-  exceptions = [], onDataChanged, editing = false, onToggleEditing, onClearWeekend, onCopyWeekend, onPasteWeekend, hasWeekendClipboard,
+  exceptions = [], onLeave, onDataChanged, editing = false, onToggleEditing, onClearWeekend, onCopyWeekend, onPasteWeekend, hasWeekendClipboard,
 }) {
 
   const coverage = weekendCoverageSummary(bySaturday)
@@ -46,6 +47,7 @@ export default function WeekendInspector({
       )}
 
       <WeekendRequestsList heading={formatWeekendRange(saturday)} exceptions={exceptions} displayNames={displayNames} doctorById={doctorById} onDataChanged={onDataChanged} />
+      <WeekendOnLeaveList onLeave={onLeave} doctorById={doctorById} displayNames={displayNames} assignedIds={new Set(Object.values(bySaturday).flat().map(e => e.profile_id))} />
 
       {/* No assignments list here: the names are read off — and, while
           editing, changed on — the weekend's own row in the table beside

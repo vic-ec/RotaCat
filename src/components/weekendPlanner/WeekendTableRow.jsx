@@ -1,14 +1,16 @@
 import { MessageSquareWarning } from 'lucide-react'
 import { CATEGORY_GROUPS, formatWeekendRange } from '../../lib/weekendPlanner'
 import { weekendBadge } from './viewHelpers'
+import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
 
 // One weekend's row in the desktop table.
 export default function WeekendTableRow({
   saturday, byWeekend, monthSaturdays, inspectorSaturday, isAdmin, editingSaturday, setSelectedSaturday,
   exceptionsBySaturday, setExceptionsSaturday, doctorById, displayNames, swatch, saving, setCellEditorSearch,
-  setCellEditor,
+  setCellEditor, onLeaveBySaturday = new Map(),
 }) {
   const bySaturday = byWeekend.get(saturday) || {}
+  const onLeave = onLeaveBySaturday.get(saturday)
   const badge = weekendBadge(saturday, monthSaturdays.indexOf(saturday) + 1)
   const isSelected = saturday === inspectorSaturday
   const isEditing = isAdmin && isSelected && editingSaturday === saturday
@@ -62,6 +64,9 @@ export default function WeekendTableRow({
                 const doctor = doctorById.get(e.profile_id)
                 const label = displayNames.get(e.profile_id) ?? doctor?.surname ?? '(unknown)'
                 const pill = `flex items-center whitespace-nowrap rounded-sm border border-slate-line border-l-[3px] bg-canvas-raised px-1.5 py-0.5 text-[0.834em] font-medium text-ink ${isEditing ? 'cursor-pointer hover:bg-canvas-sunken' : ''}`
+                // Planned to work while on other approved leave: said on the pill.
+                const leave = onLeave?.get(e.profile_id)
+                const leaveMark = leave ? <span className="ml-1 flex-shrink-0 text-[0.85em] font-semibold text-flagAmber" title={`On ${(LEAVE_TYPE_LABELS[leave.leave_type] || 'leave').toLowerCase()}`}>leave</span> : null
                 const rail = { borderLeftColor: swatch.stroke(doctor?.color_code || '#4A90D9') }
                 return isEditing ? (
                   <button
@@ -73,11 +78,11 @@ export default function WeekendTableRow({
                     className={`${pill} w-full text-left`}
                     style={rail}
                   >
-                    <span className="truncate">{label}</span>
+                    <span className="truncate">{label}</span>{leaveMark}
                   </button>
                 ) : (
                   <div key={e.id} className={pill} style={rail} title={doctor ? `${doctor.name} ${doctor.surname}` : undefined}>
-                    <span className="truncate">{label}</span>
+                    <span className="truncate">{label}</span>{leaveMark}
                   </div>
                 )
               })}

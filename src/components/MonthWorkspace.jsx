@@ -22,6 +22,7 @@ import DateStepper from './DateStepper'
 import { LegendIcon } from './PlannerIcons'
 import LegendSheet from './LegendSheet'
 import LeaveRequestForm from './LeaveRequestForm'
+import { ANNUAL_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import Modal from './Modal'
 import SelectMenu from './SelectMenu'
 
@@ -279,6 +280,7 @@ export default function MonthWorkspace({
           <LeaveRequestForm onCancel={() => setRequestFormDate(null)}
             initialDateFrom={requestFormDate}
             initialDateTo={requestFormDate}
+            leaveTypes={ANNUAL_PLANNER_LEAVE_TYPES}
             onSubmitted={() => { setRequestFormDate(null); onDataChanged() }}
           />
         </Modal>

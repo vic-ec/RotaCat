@@ -29,13 +29,17 @@ function PickMark() {
 // untouched. A doctor on leave is asked about here first, and that pick
 // arrives with a second argument, { confirmed: true }, so a caller with a
 // confirm step of its own (the shift menu) doesn't ask twice.
+// `onSelectOnLeave` is the Weekend Planner's version of the same section:
+// the doctors in `onLeaveProfiles` are listed under "On leave", and after
+// the same question the pick arrives as onSelectOnLeave(profileId) — a
+// plain assignment, nothing to do with locums.
 // `onBack` puts a "‹ Back" before the title, returning to whatever opened
 // the picker without closing it. The foot (SheetFooter) carries "+ New
 // locum" on the left when there is one and the way out on the right:
 // `cancelLabel` (the shift menu passes "Back"), else Cancel.
 // `header` replaces the title row with the caller's own (the shift menu's:
 // who, and the action being carried out).
-export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, header = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [] }) {
+export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, header = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [], onSelectOnLeave = null }) {
   const wide = useIsDesktop(768)
   const keyboardInset = useKeyboardInset()
   const matches = p => `${p.name} ${p.surname}`.toLowerCase().includes(search.toLowerCase())
@@ -43,7 +47,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
   // Doctors on approved leave that day (roster only, with onSelectCover):
   // listed apart, and picking one asks first. They go on as a locum — the
   // leave stays as it is and the hours don't count towards their contract.
-  const onLeaveRows = onSelectCover ? onLeaveProfiles.filter(o => matches(o.profile)) : []
+  const onLeaveRows = (onSelectCover || onSelectOnLeave) ? onLeaveProfiles.filter(o => matches(o.profile)) : []
   const [confirmLeave, setConfirmLeave] = useState(null)
   const leaveWords = type => (type ? (LEAVE_TYPE_LABELS[type] || 'leave').toLowerCase() : 'approved leave')
   const locumRows = onSelectCover
@@ -123,18 +127,22 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
           return (
             <div className="space-y-3 px-3 py-3" role="alert" data-testid="on-leave-confirm">
               <p className="rounded-lg border border-flagAmber/45 bg-flagAmber-bg px-3 py-2 text-sm text-flagAmber-text">
-                {full} is on {leaveWords(confirmLeave.leaveType)}. Are you sure you want to add them to the roster?
+                {full} is on {leaveWords(confirmLeave.leaveType)}. Are you sure you want to add them to {onSelectOnLeave ? 'this weekend' : 'the roster'}?
               </p>
               <p className="text-xs text-ink-muted">
-                They go on as a locum, [{p.surname}]. The leave stays as it is, and these hours don&apos;t count towards their contract.
+                {onSelectOnLeave
+                  ? 'The leave stays as it is.'
+                  : <>They go on as a locum, [{p.surname}]. The leave stays as it is, and these hours don&apos;t count towards their contract.</>}
               </p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   className="btn-primary min-h-[44px] flex-1 whitespace-nowrap text-sm md:min-h-0"
-                  onClick={() => onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname }, { confirmed: true })}
+                  onClick={() => (onSelectOnLeave
+                    ? onSelectOnLeave(p.id)
+                    : onSelectCover({ kind: 'locum', id: p.id, name: full, surname: p.surname }, { confirmed: true }))}
                 >
-                  Add to roster
+                  {onSelectOnLeave ? 'Add to weekend' : 'Add to roster'}
                 </button>
                 <button type="button" className="btn-secondary min-h-[44px] flex-1 text-sm md:min-h-0" onClick={() => setConfirmLeave(null)}>Cancel</button>
               </div>

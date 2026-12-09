@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  approvedLeaveBySaturday,
   groupForCategory, saturdaysInRange, groupEntriesByWeekend, computeWeekendPlannerDrift, weekendPlannerChangedSince,
   saturdaysInMonth, nextWeekendSaturday, weekendCoverageSummary, isProfileAssignedToWeekend,
   isEvenWeekend, weekendExceptionRequestsBySaturday, weekendExceptionsForMonth, weekendHealthState, planWeekendPaste,
@@ -798,5 +799,26 @@ describe('computeWeekendPlannerDrift — locums', () => {
   it('ignores a locum on a weekend shift, even one with an account', () => {
     const roster = [{ date: '2026-03-07', shift_type_id: 'we', profile_id: 'locum-1', is_locum: true }]
     expect(computeWeekendPlannerDrift(roster, [], { we: 'WE_08' })).toEqual([])
+  })
+})
+
+describe('approvedLeaveBySaturday', () => {
+  const SATS = ['2026-08-08', '2026-08-15']
+  it('maps approved leave onto each weekend it touches, Saturday or Sunday', () => {
+    const map = approvedLeaveBySaturday([
+      { id: 'a', profile_id: 'p1', leave_type: 'course', date_from: '2026-08-14', date_to: '2026-08-15', status: 'approved' },
+      { id: 'b', profile_id: 'p2', leave_type: 'annual', date_from: '2026-08-09', date_to: '2026-08-12', status: 'approved' },
+    ], SATS)
+    expect([...map.get('2026-08-15').keys()]).toEqual(['p1'])
+    expect([...map.get('2026-08-08').keys()]).toEqual(['p2'])
+  })
+  it('leaves out weekend off, leave that is not approved, and weekdays only', () => {
+    const map = approvedLeaveBySaturday([
+      { id: 'a', profile_id: 'p1', leave_type: 'weekend_exception', date_from: '2026-08-15', date_to: '2026-08-16', status: 'approved' },
+      { id: 'b', profile_id: 'p2', leave_type: 'sick', date_from: '2026-08-15', date_to: '2026-08-15', status: 'pending' },
+      { id: 'c', profile_id: 'p3', leave_type: 'study', date_from: '2026-08-10', date_to: '2026-08-14', status: 'approved' },
+      { id: 'd', profile_id: 'p4', date_from: '2026-08-15', date_to: '2026-08-16', status: 'approved' },
+    ], SATS)
+    expect(map.size).toBe(0)
   })
 })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { COLUMN_BADGE_LABEL, LEAVE_OTHER_COLUMN, LEAVE_CAPACITY_COLUMNS, LEAVE_CAPACITY_STATES, CAPACITY_DAY_WORDS } from '../lib/leaveYearGrid'
 import { resolveLeaveCapacityColumn } from '../lib/internRotations'
-import { SPECIAL_LEAVE_SOFT_CAP } from '../lib/leaveRequests'
+import { SPECIAL_LEAVE_SOFT_CAP, SPECIAL_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { todayStr, addDays } from '../lib/dateRange'
 import { daysBySlotsUsed } from '../lib/plannerCalendar'
 import {
@@ -218,6 +218,7 @@ export default function SpecialMonthWorkspace({
             // Opened from the Special tab, so the type leads with Special
             // leave — still a plain dropdown the requester can change.
             initialLeaveType="special_leave"
+            leaveTypes={SPECIAL_PLANNER_LEAVE_TYPES}
             onSubmitted={() => { setRequestFormDate(null); onDataChanged?.() }}
           />
         </Modal>

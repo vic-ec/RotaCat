@@ -17,7 +17,7 @@ export default function WeekendDesktopView({
   onDataChanged, onBackToYear, searchQuery, setSearchQuery, monthStatusCounts, textSize, setTextSize, isAdmin, weekendMenuItems,
   rosterBase, searchedSaturdays, monthSaturdays, row, renderRequestPanel, inspectorSaturday, byWeekend,
   displayNames, doctorById, myRequestsBySaturday, exceptionsBySaturday, myName, canViewRequests, editingSaturday,
-  setEditingSaturday, setClearWeekendTarget, copyWeekend, openWeekendPaste, clipboard,
+  setEditingSaturday, setClearWeekendTarget, copyWeekend, openWeekendPaste, clipboard, onLeaveBySaturday = new Map(),
 }) {
   return (
     <div className="hidden lg:block" data-testid="weekend-desktop">
@@ -113,6 +113,7 @@ export default function WeekendDesktopView({
               isAdmin={isAdmin}
               myRequest={myRequestsBySaturday.get(inspectorSaturday)}
               exceptions={exceptionsBySaturday.get(inspectorSaturday) || []}
+              onLeave={onLeaveBySaturday.get(inspectorSaturday)}
               onDataChanged={onDataChanged}
               myRequestName={myName}
               canViewRequests={canViewRequests}

@@ -60,10 +60,18 @@ describe('submitLeaveRequest — admin capture', () => {
     expect(inserts.some(i => i.table === 'leave_requests')).toBe(true)
   })
 
-  it('the same roster shift still blocks a doctor filing for themself', async () => {
+  it('the same roster shift still blocks a doctor filing other leave for themself', async () => {
     mockResponses['roster_entries:select'] = { data: [{ date: '2026-01-05' }], error: null }
-    await expect(submitLeaveRequest({ ...SICK })).rejects.toThrow(/a shift already on the roster/)
+    await expect(submitLeaveRequest({ ...SICK, leaveType: 'study' })).rejects.toThrow(/a shift already on the roster/)
     expect(inserts).toHaveLength(0)
+  })
+
+  it('a doctor can file their own sick leave over a rostered shift, as a pending request', async () => {
+    mockResponses['roster_entries:select'] = { data: [{ date: '2026-01-05' }], error: null }
+    await submitLeaveRequest({ ...SICK })
+    const leave = inserts.find(i => i.table === 'leave_requests').row
+    expect(leave).toMatchObject({ profile_id: 'doctor-1', leave_type: 'sick' })
+    expect(leave.status).toBeUndefined()
   })
 
   it('the doctor\'s own existing leave still blocks a capture', async () => {

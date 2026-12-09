@@ -9,6 +9,7 @@ import UndoToast from './UndoToast'
 import WeekendPlannerChangeLogModal from './WeekendPlannerChangeLogModal'
 import Modal from './Modal'
 import LeaveRequestForm from './LeaveRequestForm'
+import { OTHER_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { useSwatch } from '../lib/useSwatch'
 import { rosterTextSize, readRosterTextSize, storeRosterTextSize } from '../lib/rosterTextSize'
 import {
@@ -351,6 +352,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
         <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)}
             initialLeaveType="weekend_exception"
+            leaveTypes={OTHER_PLANNER_LEAVE_TYPES}
             initialDateFrom={requestSaturday}
             initialDateTo={addDays(requestSaturday, 1)}
             onSubmitted={() => { setRequestOpen(false); load() }}

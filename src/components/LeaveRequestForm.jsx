@@ -72,9 +72,11 @@ const SINGLE_DAY_HINT = 'One day off, any day of the week; the hours are made up
 // admin, and exempt from the checks that only make sense for a doctor asking
 // in advance (see submitLeaveRequest's capturedBy). Every preview below reads
 // `subject` (the doctor the leave is for), never the signed-in profile.
+// `leaveTypes`: the types this form offers, for a planner that is about some
+// types only (see ANNUAL_PLANNER_LEAVE_TYPES); left out, it offers them all.
 // `captureOnly`: opened from an admin-only "Capture leave" action, so the
 // picker starts empty instead of on the admin themself.
-export default function LeaveRequestForm({ onSubmitted, onCancel = null, initialDateFrom = '', initialDateTo = '', initialLeaveType = 'annual', captureOnly = false, initialSubjectId = null }) {
+export default function LeaveRequestForm({ onSubmitted, onCancel = null, initialDateFrom = '', initialDateTo = '', initialLeaveType = 'annual', captureOnly = false, initialSubjectId = null, leaveTypes = null }) {
   const { profile: ownProfile, isAdmin, canSubmitLeave } = useAuth()
   // An admin who isn't a doctor themself has nobody to default to either.
   const canFileForSelf = !captureOnly && (!isAdmin || canSubmitLeave !== false)
@@ -110,7 +112,10 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
       label: `${c.surname || ''}, ${c.name || ''}${c.is_active === false ? ' (inactive)' : ''}`,
     })),
   ]
-  const [leaveType, setLeaveType] = useState(initialLeaveType)
+  const typeOptions = leaveTypes ? LEAVE_TYPE_OPTIONS.filter(o => leaveTypes.includes(o.value)) : LEAVE_TYPE_OPTIONS
+  const [leaveType, setLeaveType] = useState(
+    typeOptions.some(o => o.value === initialLeaveType) ? initialLeaveType : (typeOptions[0]?.value ?? initialLeaveType)
+  )
   const [dateFrom, setDateFrom] = useState(initialDateFrom)
   const [dateTo, setDateTo] = useState(initialDateTo)
   const [annualLeaveDays, setAnnualLeaveDays] = useState('')
@@ -234,16 +239,18 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
     return () => { cancelled = true }
   }, [isWeekendException, dateFrom])
 
-  // Capture only: shifts the doctor already holds in the range. A warning,
+  // Shifts the doctor already holds in the range, for a capture or for a
+  // doctor's own sick leave (the two that a shift doesn't block). A warning,
   // not a block — the roster is left as it is.
+  const ownSickLeave = !isCapture && leaveType === 'sick'
   useEffect(() => {
-    if (!isCapture || !hasValidRange || !profile?.id) { setRosterOverlaps([]); return }
+    if (!(isCapture || ownSickLeave) || !hasValidRange || !profile?.id) { setRosterOverlaps([]); return }
     let cancelled = false
     fetchRosterOverlapShifts({ profileId: profile.id, dateFrom, dateTo }).then(shifts => {
       if (!cancelled) setRosterOverlaps(shifts)
     })
     return () => { cancelled = true }
-  }, [isCapture, hasValidRange, profile?.id, dateFrom, dateTo])
+  }, [isCapture, ownSickLeave, hasValidRange, profile?.id, dateFrom, dateTo])
   const rosterOverlapDates = rosterOverlaps.map(s => s.date)
 
   // Capture only: the leave this doctor already has on record, read as soon
@@ -433,7 +440,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         <SelectMenu
           value={leaveType}
           onChange={v => { setLeaveType(v); setDateFrom(''); setDateTo(''); setAnnualLeaveDays('') }}
-          options={LEAVE_TYPE_OPTIONS}
+          options={typeOptions}
           showCodes
         />
       </div>
@@ -599,6 +606,17 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
             Rostered on {rosterOverlapDates.length === 1
               ? formatShortDateRange(rosterOverlapDates[0], rosterOverlapDates[0])
               : `${rosterOverlapDates.length} of these days`}. You&rsquo;ll choose what happens to {rosterOverlapDates.length === 1 ? 'the shift' : 'each shift'} next.
+          </p>
+        </div>
+      )}
+
+      {ownSickLeave && !alreadyOnLeave && rosterOverlapDates.length > 0 && (
+        <div className="flex items-start gap-2 rounded-lg bg-flagAmber-bg p-3 text-xs text-flagAmber" data-testid="own-sick-roster-note">
+          <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <p>
+            You are rostered on {rosterOverlapDates.length === 1
+              ? formatShortDateRange(rosterOverlapDates[0], rosterOverlapDates[0])
+              : `${rosterOverlapDates.length} of these days`}. You can still submit; also let the admin or the consultant on call know, so cover can be arranged.
           </p>
         </div>
       )}

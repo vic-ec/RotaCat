@@ -95,6 +95,13 @@ export function shortLeaveTypeLabel(value) {
   return label.replace(/ leave$/i, '')
 }
 
+// Which types each planner's request form offers. The Annual planner asks
+// for annual leave only; every other type is requested from the Special and
+// Weekend planners. Forms outside the planners (Dashboard, My year, My
+// leave, Capture leave) offer the whole list.
+export const ANNUAL_PLANNER_LEAVE_TYPES = ['annual']
+export const OTHER_PLANNER_LEAVE_TYPES = LEAVE_TYPE_OPTIONS.map(o => o.value).filter(v => v !== 'annual')
+
 export const SPECIAL_LEAVE_TYPES = LEAVE_TYPE_OPTIONS
   .map(o => o.value)
   .filter(v => v !== 'annual' && v !== 'sick' && v !== 'weekend_exception')
@@ -659,18 +666,22 @@ export async function submitLeaveRequest({
       .gte('weekend_saturday', addDays(dateFrom, -1)).lte('weekend_saturday', dateTo),
   ])
 
-  const { hasConflict, leaveConflicts, rosterConflicts } = findDoubleBookingConflicts({
+  const { leaveConflicts, rosterConflicts } = findDoubleBookingConflicts({
     dateFrom,
     dateTo,
     existingLeaveRequests: leaveRes.data || [],
     rosterEntryDates: (entriesRes.data || []).map(e => e.date?.slice(0, 10)),
   })
   // A captured row only blocks on the doctor's own existing leave; a roster
-  // shift in the range is expected (see capturedBy above).
-  if (isCapture ? leaveConflicts.length > 0 : hasConflict) {
+  // shift in the range is expected (see capturedBy above). So is one under a
+  // doctor's own sick leave: being rostered is exactly when they report sick.
+  // The shift stays on the roster, and once the leave is approved it shows
+  // under the Dashboard's Needs attention as needing cover.
+  const rosterBlocks = !isCapture && leaveType !== 'sick' && rosterConflicts.length > 0
+  if (leaveConflicts.length > 0 || rosterBlocks) {
     const parts = []
     if (leaveConflicts.length) parts.push('an existing leave request')
-    if (rosterConflicts.length && !isCapture) parts.push('a shift already on the roster')
+    if (rosterBlocks) parts.push('a shift already on the roster')
     throw new Error(`This date range overlaps ${parts.join(' and ')}. Adjust the dates and try again.`)
   }
 

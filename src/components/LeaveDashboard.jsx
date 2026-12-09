@@ -37,6 +37,8 @@ export default function LeaveDashboard() {
   const [myUpcoming, setMyUpcoming] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  // The user's own pending request being changed, or null.
+  const [editing, setEditing] = useState(null)
 
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps -- load is redefined every render; nothing it closes over changes within a session
 
@@ -102,6 +104,8 @@ export default function LeaveDashboard() {
                 days={Number(totalLeaveDays(lr))}
                 rosterTo={rosterLinkForDate(monthIds, lr.date_from, { doctor: profile.id, mark: true })}
                 open={leaveDestination(lr, { isAdmin, own: true, wide, profileId: profile.id })}
+                // Pending only: once approved or rejected it is no longer theirs to change.
+                onEdit={lr.status === 'pending' ? () => setEditing(lr) : null}
               />
             ))}
           </ul>
@@ -129,6 +133,11 @@ export default function LeaveDashboard() {
       {showForm && (
         <Modal title="Request leave" onClose={() => setShowForm(false)}>
           <LeaveRequestForm onCancel={() => setShowForm(false)} onSubmitted={() => { load(); setShowForm(false) }} />
+        </Modal>
+      )}
+      {editing && (
+        <Modal title="Edit leave request" onClose={() => setEditing(null)}>
+          <LeaveRequestForm editRequest={editing} onCancel={() => setEditing(null)} onSubmitted={() => { load(); setEditing(null) }} />
         </Modal>
       )}
     </div>

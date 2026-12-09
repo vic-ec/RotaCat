@@ -132,6 +132,20 @@ describe('MyRequestHistory — cancelling', () => {
     expect(screen.getByRole('button', { name: 'Cancel Study leave request' })).toBeInTheDocument()
   })
 
+  it('shows each request\'s motivation, and offers Edit on pending requests only', async () => {
+    const future = '2999-01-10'
+    mockData.rows = [
+      { id: 'f1', profile_id: 'doctor-1', leave_type: 'annual', date_from: future, date_to: future, status: 'approved', notes: 'Family wedding' },
+      { id: 'f2', profile_id: 'doctor-1', leave_type: 'study', date_from: future, date_to: future, status: 'pending', notes: 'Exam prep', edited_at: '2026-12-09T10:00:00Z' },
+    ]
+    renderHistory()
+    await screen.findByText(/Study leave/)
+    expect(screen.getAllByTestId('request-motivation').map(n => n.textContent)).toEqual(['Motivation: Exam prep', 'Motivation: Family wedding'])
+    expect(screen.getByTestId('request-edited')).toHaveTextContent('Edited on 9 Dec 2026')
+    expect(screen.getAllByRole('button', { name: /^Edit .* request$/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Edit Study leave request' })).toBeInTheDocument()
+  })
+
   it('lists cancelled requests in their own section with who cancelled and why', async () => {
     mockData.rows = [
       {

@@ -1,5 +1,11 @@
 [
   {
+    "number": 580,
+    "version": "v1.580",
+    "mergedAt": "2026-12-09T18:29:02Z",
+    "summary": "Leave: pending requests can be edited, and show their motivation"
+  },
+  {
     "number": 576,
     "version": "v1.576",
     "mergedAt": "2026-12-09T16:05:24Z",

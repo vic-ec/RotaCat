@@ -10,7 +10,7 @@ import { WEEKEND_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import Modal from './Modal'
 import { monthWeekendMarkers, nextOpenWeekendInYear } from '../lib/weekendYearOverview'
 import DateStepper from './DateStepper'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerDetailsCard from './PlannerDetailsCard'
 
 // Small square fill + legend swatch + label per health state — kept to the
@@ -111,7 +111,11 @@ export default function WeekendYearOverview({ year, onYearChange, byWeekend, wee
             card under it, titled by the month the grid has selected. The
             year stepper is this view's only period control. */}
         <div className={`order-first ${PANEL_RAIL}`}>
+          {/* Phone: the request button leads, above the panel and its year
+              stepper, as on the Annual and Special planners. */}
+          <PlannerRequestButton label="Request weekend off" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
           <PlannerRequestPanel
+            actionAboveOnPhone
             eyebrow="Weekends · Overview"
             stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
             actionLabel="Request weekend off"

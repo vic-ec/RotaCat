@@ -13,7 +13,7 @@ import DateStepper from './DateStepper'
 import LeaveRequestForm from './LeaveRequestForm'
 import { WEEKEND_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import Modal from './Modal'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerDetailsCard from './PlannerDetailsCard'
 import LegendSheet from './LegendSheet'
 import SelectMenu from './SelectMenu'
@@ -178,8 +178,13 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
   // boundary) has both copies in the document, and two controls can't share
   // one id or the label points at whichever came first.
   function renderRequestPanel(id) {
+    // Phone: the request button leads, above the panel and its year
+    // stepper, as on the Annual and Special planners.
     return (
+      <>
+      <PlannerRequestButton label="Request weekend off" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
       <PlannerRequestPanel
+        actionAboveOnPhone
         eyebrow="Weekends · Overview"
         // The legend on the panel's own label row (every planner view).
         aside={legend}
@@ -192,6 +197,7 @@ export default function MyWeekendYearOverview({ year, onYearChange, byWeekend, m
           <SelectMenu id={id} value={scope} onChange={setScope} options={SCOPE_OPTIONS} />
         </div>
       </PlannerRequestPanel>
+      </>
     )
   }
 

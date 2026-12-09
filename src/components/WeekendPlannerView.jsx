@@ -9,6 +9,7 @@ import UndoToast from './UndoToast'
 import WeekendPlannerChangeLogModal from './WeekendPlannerChangeLogModal'
 import Modal from './Modal'
 import LeaveRequestForm from './LeaveRequestForm'
+import { WEEKEND_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { useSwatch } from '../lib/useSwatch'
 import { rosterTextSize, readRosterTextSize, storeRosterTextSize } from '../lib/rosterTextSize'
 import {
@@ -156,13 +157,13 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
     }
   })
 
-  const { doctors, rotationsByDoctorId, entries, setEntries, myWeekendRequests, weekendExceptions, loading, error, setError, load } =
+  const { doctors, rotationsByDoctorId, entries, setEntries, myWeekendRequests, weekendExceptions, approvedLeave, loading, error, setError, load } =
     useWeekendPlannerData({ fetchBounds, profile, staffingRole })
   const {
     byWeekend, doctorById, displayNames, assignableDoctors, activeDoctorIds, myRequestsBySaturday, myName,
     requestSaturday, fetchedSet, exceptionsBySaturday, excusedBySaturday, monthSaturdays, monthEntryCount,
-    quarterEntryCount, monthStatusCounts,
-  } = useWeekendMonthData({ fetchBounds, entries, doctors, myWeekendRequests, weekendExceptions, profile, today, viewYear, viewMonth })
+    quarterEntryCount, monthStatusCounts, onLeaveBySaturday,
+  } = useWeekendMonthData({ fetchBounds, entries, doctors, myWeekendRequests, weekendExceptions, approvedLeave, profile, today, viewYear, viewMonth })
   const { lastAction, toastVisible, setToastVisible, undoing, pushUndo, undoLastAction } = useWeekendUndo({ profile, setError, load })
   const { saving, setSaving, addEntries, removeEntry, deleteEntries, insertEntries } =
     useWeekendEntryEdits({ entries, setEntries, setError, profile, doctorById, rotationsByDoctorId, displayNames, pushUndo })
@@ -337,11 +338,11 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
             myRequestsBySaturday={myRequestsBySaturday} exceptionsBySaturday={exceptionsBySaturday} myName={myName}
             canViewRequests={canViewRequests} editingSaturday={editingSaturday} setEditingSaturday={setEditingSaturday}
             setClearWeekendTarget={setClearWeekendTarget} copyWeekend={copyWeekend} openWeekendPaste={openWeekendPaste}
-            clipboard={clipboard}
+            clipboard={clipboard} onLeaveBySaturday={onLeaveBySaturday}
             row={{
               byWeekend, monthSaturdays, inspectorSaturday, isAdmin, editingSaturday, setSelectedSaturday,
               exceptionsBySaturday, setExceptionsSaturday, doctorById, displayNames, swatch, saving,
-              setCellEditorSearch, setCellEditor,
+              setCellEditorSearch, setCellEditor, onLeaveBySaturday,
             }}
           />
         </>
@@ -351,6 +352,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
         <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
           <LeaveRequestForm onCancel={() => setRequestOpen(false)}
             initialLeaveType="weekend_exception"
+            leaveTypes={WEEKEND_PLANNER_LEAVE_TYPES}
             initialDateFrom={requestSaturday}
             initialDateTo={addDays(requestSaturday, 1)}
             onSubmitted={() => { setRequestOpen(false); load() }}
@@ -379,6 +381,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
           displayNames={displayNames}
           myRequest={myRequestsBySaturday.get(detailSaturday)}
           exceptions={exceptionsBySaturday.get(detailSaturday) || []}
+          onLeave={onLeaveBySaturday.get(detailSaturday)}
           myRequestName={myName}
           onClose={() => setDetailSaturday(null)}
           onDataChanged={load}
@@ -389,6 +392,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
         <WeekendCellEditor
           cellEditor={cellEditor} setCellEditor={setCellEditor} cellEditorSearch={cellEditorSearch}
           setCellEditorSearch={setCellEditorSearch} assignedDoctorIds={assignedDoctorIds} excusedBySaturday={excusedBySaturday}
+          onLeaveBySaturday={onLeaveBySaturday}
           assignableDoctors={assignableDoctors} rotationsByDoctorId={rotationsByDoctorId} doctorById={doctorById}
           entries={entries} displayNames={displayNames} removeEntry={removeEntry} addEntries={addEntries}
         />
@@ -401,6 +405,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
           doctors={assignableDoctors}
           assignedIds={assignedDoctorIds(openRolePicker.saturday)}
           excusedIds={excusedBySaturday.get(openRolePicker.saturday)}
+          onLeave={onLeaveBySaturday.get(openRolePicker.saturday)}
           rotationsByDoctorId={rotationsByDoctorId}
           swapping={openRolePicker.replaceEntryId ? (displayNames.get(entries.find(e => e.id === openRolePicker.replaceEntryId)?.profile_id) ?? 'doctor') : null}
           onAdd={async (groupKey, profileIds) => {

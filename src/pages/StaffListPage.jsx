@@ -165,7 +165,7 @@ export default function StaffListPage() {
           padding rather than going altogether because the bar is sticky:
           once stuck to the top of the screen, those 8px are what keep the
           tab labels off the very edge. */}
-      <div ref={stickyHeaderRef} className="sticky top-0 z-20 -mt-2 bg-canvas pb-3 pt-2 md:mt-0 md:pb-4 md:pt-0">
+      <div ref={stickyHeaderRef} className="sticky top-[var(--status-safe)] z-20 -mt-2 bg-canvas pb-3 pt-2 md:mt-0 md:pb-4 md:pt-0">
         <StaffListHeader
           isAdmin={isAdmin} tab={tab} setTab={setTab} sub={sub} setSub={setSub} isListTab={isListTab}
           pending={pending} locumContactCount={locumContactCount} history={history} historyNames={historyNames}
@@ -226,6 +226,7 @@ export default function StaffListPage() {
                 its own panel, the column names inside the panel. Fixed column
                 widths so the panels' columns line up down the page. */}
             <DesktopStaffTable
+              leaveDatesById={leaveDatesById}
               isAdmin={isAdmin} canContact={canContact} navigate={navigate} location={location}
               togglingId={togglingId} togglingAdminId={togglingAdminId} emailById={emailById}
               leaveProfileIds={leaveProfileIds} neverSignedInIds={neverSignedInIds}
@@ -347,7 +348,7 @@ export default function StaffListPage() {
 
       {/* ── Missing-contact toast ────────────────────── */}
       {toast && (
-        <div className="fixed inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-4">
+        <div className="fixed inset-x-0 bottom-[calc(70px+var(--tabbar-safe))] z-[60] flex justify-center px-4 md:bottom-4">
           <div className="rounded-lg bg-ink px-4 py-2.5 text-sm text-canvas shadow-raised">{toast}</div>
         </div>
       )}

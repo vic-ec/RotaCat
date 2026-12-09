@@ -165,7 +165,12 @@ describe('MyWeekendYearOverview', () => {
     expect(inspector.getByRole('button', { name: /Open month/ })).toHaveClass('btn-secondary')
     expect(inspector.getByRole('link', { name: 'My requests' })).toHaveAttribute('href', '/leave?tab=requests&from=weekends')
     // Exactly one filled button on the desktop page: the panel's action.
-    expect(screen.getByTestId('my-weekend-dashboard').querySelectorAll('.btn-primary')).toHaveLength(1)
+    // The request button twice: the phone's copy above the panel (lg:hidden)
+    // and the panel's own (lg only).
+    const filled = [...screen.getByTestId('my-weekend-dashboard').querySelectorAll('.btn-primary')]
+    expect(filled).toHaveLength(2)
+    expect(filled[0]).toHaveClass('lg:hidden')
+    expect(filled[1]).toHaveClass('hidden', 'lg:flex')
   })
 
   it('the panel eyebrow names the planner and the view', () => {
@@ -276,7 +281,7 @@ describe('MyWeekendYearOverview', () => {
   it('Request weekend off opens the form on the next weekend this doctor works', async () => {
     const user = userEvent.setup()
     renderOverview()
-    await user.click(dashboard().getByRole('button', { name: 'Request weekend off' }))
+    await user.click(within(dashboard().getByTestId('planner-request-panel')).getByRole('button', { name: 'Request weekend off' }))
     // p1 is rostered on aug1, which is today — the weekend they'd be asking
     // about, not merely the next Saturday on the calendar.
     expect(screen.getByText(`LeaveRequestFormStub: weekend_exception ${aug1} to ${addDays(aug1, 1)}`)).toBeInTheDocument()

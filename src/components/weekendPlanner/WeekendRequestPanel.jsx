@@ -1,5 +1,5 @@
 import DateStepper from '../DateStepper'
-import PlannerRequestPanel from '../PlannerRequestPanel'
+import PlannerRequestPanel, { PlannerRequestButton } from '../PlannerRequestPanel'
 import SelectMenu from '../SelectMenu'
 
   // The month stepper, "Showing", and the one action this page never
@@ -10,8 +10,13 @@ import SelectMenu from '../SelectMenu'
   // rendered: even a viewer with one scope and no request to make needs
   // the stepper, which lives nowhere else on this page now.
 export default function WeekendRequestPanel({ id, className, viewYear, viewMonth, goToMonth, setRequestOpen, filters, filter, setFilter, onBack, belowStepper }) {
+  // Phone: the request button leads, above the panel and its month
+  // stepper, as on the Annual and Special planners.
   return (
+    <>
+    <PlannerRequestButton label="Request weekend off" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
     <PlannerRequestPanel
+      actionAboveOnPhone
       className={className}
       onBack={onBack}
       belowStepper={belowStepper}
@@ -34,5 +39,6 @@ export default function WeekendRequestPanel({ id, className, viewYear, viewMonth
         </>
       )}
     </PlannerRequestPanel>
+    </>
   )
 }

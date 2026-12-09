@@ -282,7 +282,7 @@ describe('RosterGridPage day blocks', () => {
     }
     // Mon 24 opens the weekday block, so its header band sits above; it is
     // not tinted by the flags lower in the same column.
-    const header = within(rowFor('2026-08-24')).getByText('WD 12h-22h')
+    const header = within(rowFor('2026-08-24')).getByText('12h-22h')
     expect(header.className).not.toMatch(/flagRed|flagAmber/)
   })
 
@@ -455,7 +455,7 @@ describe('RosterGridPage editing: no cover, edit bar, undo', () => {
 
   it('tapping the struck-through name while editing opens the no-cover menu; Open slot calls addCover and shows the toast', async () => {
     const user = userEvent.setup()
-    mockEdits.addCover.mockResolvedValue({ batchId: 'b1', description: 'Locum slot opened for Alice Anderson\'s Tue 18 Aug · WD 08h-18h', logError: null })
+    mockEdits.addCover.mockResolvedValue({ batchId: 'b1', description: 'Locum slot opened for Alice Anderson\'s Tue 18 Aug · 08h-18h', logError: null })
     renderPage('/roster/rm1?mode=edit')
     await screen.findByText('August 2026')
     const row = rowFor('2026-08-18')

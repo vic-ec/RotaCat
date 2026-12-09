@@ -95,6 +95,24 @@ export function shortLeaveTypeLabel(value) {
   return label.replace(/ leave$/i, '')
 }
 
+// Which types each planner's request form offers. The Annual planner asks
+// for annual leave only; every other type is requested from the Special and
+// Weekend planners. Forms outside the planners (Dashboard, My year, My
+// leave, Capture leave) offer the whole list.
+export const ANNUAL_PLANNER_LEAVE_TYPES = ['annual']
+export const WEEKEND_PLANNER_LEAVE_TYPES = LEAVE_TYPE_OPTIONS.map(o => o.value).filter(v => v !== 'annual')
+// A weekend off is asked for from the Weekend planner, not the Special one.
+export const SPECIAL_PLANNER_LEAVE_TYPES = WEEKEND_PLANNER_LEAVE_TYPES.filter(v => v !== 'weekend_exception')
+
+// Leave a doctor can ask for over a shift they are already rostered on:
+// the kinds that come up at short notice, or that can't be moved. The
+// request goes to the admin as pending and the roster is left as it is; once
+// approved, the shift shows under the Dashboard's Needs attention as needing
+// cover. Every other type is refused over a rostered shift.
+export const ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES = [
+  'sick', 'family_responsibility', 'special_leave', 'paternity', 'maternity', 'injury_on_duty',
+]
+
 export const SPECIAL_LEAVE_TYPES = LEAVE_TYPE_OPTIONS
   .map(o => o.value)
   .filter(v => v !== 'annual' && v !== 'sick' && v !== 'weekend_exception')
@@ -613,6 +631,9 @@ export async function submitLeaveRequest({
       : "You're marked inactive with no scheduled return date. Contact an admin to submit this request.")
   }
 
+  if (leaveType === 'single_day' && dateFrom !== dateTo) {
+    throw new Error('A single day covers one day only. Use another leave type for more than one day.')
+  }
   if (leaveType === 'weekend_exception' && !isValidWeekendExceptionRange(dateFrom, dateTo)) {
     throw new Error('A weekend off must cover exactly one Saturday and the following Sunday.')
   }
@@ -656,18 +677,20 @@ export async function submitLeaveRequest({
       .gte('weekend_saturday', addDays(dateFrom, -1)).lte('weekend_saturday', dateTo),
   ])
 
-  const { hasConflict, leaveConflicts, rosterConflicts } = findDoubleBookingConflicts({
+  const { leaveConflicts, rosterConflicts } = findDoubleBookingConflicts({
     dateFrom,
     dateTo,
     existingLeaveRequests: leaveRes.data || [],
     rosterEntryDates: (entriesRes.data || []).map(e => e.date?.slice(0, 10)),
   })
   // A captured row only blocks on the doctor's own existing leave; a roster
-  // shift in the range is expected (see capturedBy above).
-  if (isCapture ? leaveConflicts.length > 0 : hasConflict) {
+  // shift in the range is expected (see capturedBy above). So is one under a
+  // doctor's own request of a type in ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES.
+  const rosterBlocks = !isCapture && !ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES.includes(leaveType) && rosterConflicts.length > 0
+  if (leaveConflicts.length > 0 || rosterBlocks) {
     const parts = []
     if (leaveConflicts.length) parts.push('an existing leave request')
-    if (rosterConflicts.length && !isCapture) parts.push('a shift already on the roster')
+    if (rosterBlocks) parts.push('a shift already on the roster')
     throw new Error(`This date range overlaps ${parts.join(' and ')}. Adjust the dates and try again.`)
   }
 

@@ -3,7 +3,8 @@ import { weeksForMonthMondayFirst, isWeekendDate, WEEKDAY_NAMES_MONDAY_FIRST, WE
 
 // The one month calendar the Annual and Special planners share. Monday
 // first, weekend columns shaded, public holidays outlined with their name,
-// today marked on its number, the selected day outlined and tinted in the
+// today's whole cell filled in the accent (as My year marks it), the
+// selected day outlined and tinted in the
 // accent, and SlotPips on EVERY day — a day with nobody out shows three
 // empty green-outlined pips, so "free" is a signal, not an absence.
 //
@@ -13,8 +14,9 @@ import { weeksForMonthMondayFirst, isWeekendDate, WEEKDAY_NAMES_MONDAY_FIRST, WE
 // abbreviation). A date with no entry in the map is a free day.
 //
 // Desktop (lg+): full weekday names, the taller 104px row, names in the
-// cell. Below lg: two-letter weekday names and a 44px-minimum tap target
-// holding just the number and the pips — names are read in the details
+// cell. Below lg: two-letter weekday names and rounded square cells (as My
+// year's month calendar, about 44px on a phone) holding just the number and
+// the pips, centred — names are read in the details
 // sheet a tap opens. Every cell is a real <button>, reachable from the
 // keyboard with a visible focus ring.
 export default function PlannerCalendarGrid({
@@ -25,19 +27,24 @@ export default function PlannerCalendarGrid({
   function cellClass(date, base) {
     const cell = cells.get(date)
     const selected = date === selectedDate
+    const isToday = date === today
+    // Today: filled in the accent whether or not it is selected; selected,
+    // it takes the ink ring (an accent ring would vanish on the fill).
     return [
       base,
       'relative text-left transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-      isWeekendDate(date) ? 'bg-dateWeekend-tint' : 'bg-canvas-raised',
-      selected ? 'z-[1] bg-accent-tint ring-2 ring-inset ring-accent' : cell?.isPublicHoliday ? 'ring-2 ring-inset ring-ink' : '',
-      selected ? '' : 'hover:bg-canvas-sunken',
+      isToday ? 'bg-accent text-on-fill' : selected ? '' : isWeekendDate(date) ? 'bg-dateWeekend-tint' : 'bg-canvas-raised',
+      isToday
+        ? (selected ? 'z-[1] ring-2 ring-inset ring-ink' : cell?.isPublicHoliday ? 'ring-2 ring-inset ring-ink' : '')
+        : selected ? 'z-[1] bg-accent-tint ring-2 ring-inset ring-accent' : cell?.isPublicHoliday ? 'ring-2 ring-inset ring-ink' : '',
+      selected || isToday ? '' : 'hover:bg-canvas-sunken',
     ].join(' ')
   }
 
   function dayNumber(date) {
     const isToday = date === today
     return (
-      <span className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold ${isToday ? 'bg-accent text-on-fill' : 'text-ink'}`}>
+      <span data-today={isToday || undefined} className={`flex h-5 w-5 items-center justify-center text-xs font-semibold ${isToday ? 'font-bold text-on-fill' : 'text-ink'}`}>
         {Number(date.slice(-2))}
       </span>
     )
@@ -68,17 +75,17 @@ export default function PlannerCalendarGrid({
               >
                 <div className="flex items-center justify-between gap-1">
                   {dayNumber(date)}
-                  <SlotPips used={cell?.used ?? 0} max={max} label={pipLabel?.(cell?.used ?? 0)} />
+                  <SlotPips used={cell?.used ?? 0} max={max} label={pipLabel?.(cell?.used ?? 0)} className={date === today ? 'rounded bg-canvas-raised px-1 py-0.5' : ''} />
                 </div>
-                {cell?.phName && <span className="truncate text-[10px] font-medium text-ink-muted">{cell.phName}</span>}
+                {cell?.phName && <span className={`truncate text-[10px] font-medium ${date === today ? 'text-on-fill' : 'text-ink-muted'}`}>{cell.phName}</span>}
                 <div className="flex-1 space-y-0.5 overflow-hidden">
                   {names.slice(0, 3).map(n => (
-                    <div key={n.key} className={`flex items-center gap-1 text-[11px] leading-tight ${n.pending ? 'italic text-ink-muted' : 'text-ink'}`}>
-                      {n.badge && <span className="w-6 flex-shrink-0 text-[10px] font-semibold uppercase text-ink-muted">{n.badge}</span>}
+                    <div key={n.key} className={`flex items-center gap-1 text-[11px] leading-tight ${date === today ? 'text-on-fill' : n.pending ? 'italic text-ink-muted' : 'text-ink'} ${n.pending ? 'italic' : ''}`}>
+                      {n.badge && <span className={`w-6 flex-shrink-0 text-[10px] font-semibold uppercase ${date === today ? 'text-on-fill' : 'text-ink-muted'}`}>{n.badge}</span>}
                       <span className="truncate">{n.label}</span>
                     </div>
                   ))}
-                  {names.length > 3 && <div className="text-[10px] text-ink-muted">+{names.length - 3} more</div>}
+                  {names.length > 3 && <div className={`text-[10px] ${date === today ? 'text-on-fill' : 'text-ink-muted'}`}>+{names.length - 3} more</div>}
                 </div>
               </button>
             )
@@ -102,10 +109,10 @@ export default function PlannerCalendarGrid({
                 onClick={() => onSelect(date)}
                 aria-pressed={date === selectedDate}
                 aria-label={`${date}${cell?.phName ? `, ${cell.phName}` : ''}`}
-                className={cellClass(date, 'flex min-h-[44px] flex-col items-start gap-1 rounded-md border border-slate-line p-1')}
+                className={cellClass(date, 'flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-slate-line')}
               >
                 {dayNumber(date)}
-                <SlotPips used={cell?.used ?? 0} max={max} label={pipLabel?.(cell?.used ?? 0)} className="pl-0.5" />
+                <SlotPips used={cell?.used ?? 0} max={max} label={pipLabel?.(cell?.used ?? 0)} className={date === today ? 'rounded bg-canvas-raised px-1 py-0.5' : ''} />
               </button>
             )
           })}

@@ -45,13 +45,10 @@ function whenLabel(daysUntil) {
 // across a month end and a year end (see daysUntilNextBirthday). Always
 // rendered once loaded: this used to disappear entirely whenever the window
 // was empty, which with few birthdays on record meant it was never seen and
-// nobody could tell whether it existed. An empty window now says so, and
-// says how many people have a birthday saved at all — usually the real
-// reason the list is short.
+// nobody could tell whether it existed. An empty window now says so.
 export default function UpcomingBirthdays() {
   const { profile } = useAuth()
   const [birthdays, setBirthdays] = useState([])
-  const [counts, setCounts] = useState({ total: 0, withBirthday: 0 })
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
@@ -72,7 +69,6 @@ export default function UpcomingBirthdays() {
           .filter(p => p.daysUntil <= UPCOMING_WINDOW_DAYS)
           .sort((a, b) => a.daysUntil - b.daysUntil || (a.surname || '').localeCompare(b.surname || ''))
         setBirthdays(upcoming)
-        setCounts({ total: people.length, withBirthday: known.length })
         setLoaded(true)
       })
     return () => { cancelled = true }
@@ -89,11 +85,6 @@ export default function UpcomingBirthdays() {
       {birthdays.length === 0 ? (
         <div className="card p-4">
           <p className="text-sm text-ink-muted">No birthdays in the next {UPCOMING_WINDOW_DAYS} days</p>
-          {counts.withBirthday < counts.total && (
-            <p className="mt-1 text-xs text-ink-muted">
-              {counts.withBirthday} of {counts.total} staff have a birthday saved. Each person can add theirs on their Account page.
-            </p>
-          )}
         </div>
       ) : (
         <ul className="card divide-y divide-slate-line overflow-hidden">

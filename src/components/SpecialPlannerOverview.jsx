@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import Modal from './Modal'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import LeaveRequestForm from './LeaveRequestForm'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import SectionBar from './SectionBar'
 import SelectMenu from './SelectMenu'
 import { monthsForYear, LEAVE_CAPACITY_STATES, monthCapacityChip } from '../lib/leaveYearGrid'
-import { SPECIAL_LEAVE_SOFT_CAP } from '../lib/leaveRequests'
+import { SPECIAL_LEAVE_SOFT_CAP, SPECIAL_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { todayStr } from '../lib/dateRange'
 import { daysBySlotsUsed } from '../lib/plannerCalendar'
 import { monthSummaryLine } from '../lib/annualPlannerOverview'
@@ -105,8 +105,13 @@ export default function SpecialPlannerOverview({
   // viewport: both copies are in the document at once in jsdom and at a
   // breakpoint boundary, and two controls can't share one id.
   function renderRequestPanel(id) {
+    // Phone (doctors and admins alike): the request button leads, above the
+    // panel and its year stepper, as on the month views.
     return (
+      <>
+      <PlannerRequestButton label="Request special leave" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
       <PlannerRequestPanel
+        actionAboveOnPhone
         eyebrow="Special leave · Overview"
         // The legend on the panel's own label row (every planner view).
         aside={<SpecialLegendTrigger ruleIntro={ruleIntro} ruleBullets={ruleBullets} showMonths={!isAdmin} />}
@@ -119,6 +124,7 @@ export default function SpecialPlannerOverview({
           <SelectMenu id={id} value={categoryKey} onChange={setCategoryKey} options={CATEGORY_FILTER_OPTIONS} />
         </div>
       </PlannerRequestPanel>
+      </>
     )
   }
 
@@ -226,7 +232,7 @@ export default function SpecialPlannerOverview({
 
       {requestOpen && (
         <Modal title="Request special leave" onClose={() => setRequestOpen(false)}>
-          <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="special_leave" onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
+          <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="special_leave" leaveTypes={SPECIAL_PLANNER_LEAVE_TYPES} onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
         </Modal>
       )}
     </div>

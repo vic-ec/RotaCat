@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { groupForCategory, resolvedCategoryForDoctor } from '../../lib/weekendPlanner'
+import { addDays } from '../../lib/dateRange'
 import { fetchInternRotationsForDoctorIds, groupRotationsByDoctorId } from '../../lib/internRotations'
 
 // The Weekend Planner month view's reads: doctors, their rotations, the
@@ -15,6 +16,7 @@ export function useWeekendPlannerData({ fetchBounds, profile, staffingRole }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [weekendExceptions, setWeekendExceptions] = useState([])
+  const [approvedLeave, setApprovedLeave] = useState([])
 
   useEffect(() => { load() }, [fetchBounds]) // eslint-disable-line react-hooks/exhaustive-deps -- load is redefined every render; fetchBounds is the only input that should trigger a refetch
 
@@ -22,7 +24,7 @@ export function useWeekendPlannerData({ fetchBounds, profile, staffingRole }) {
     setLoading(true)
     setError('')
 
-    const [profilesRes, entriesRes, myRequestsRes, allExceptionsRes] = await Promise.all([
+    const [profilesRes, entriesRes, myRequestsRes, allExceptionsRes, approvedLeaveRes] = await Promise.all([
       // No `is_active` filter: a doctor deactivated after being rostered
       // must keep showing their real name on every past weekend they were
       // ever assigned to (HR audit-trail requirement) — filtering the
@@ -49,6 +51,17 @@ export function useWeekendPlannerData({ fetchBounds, profile, staffingRole }) {
           .eq('leave_type', 'weekend_exception').in('status', ['approved', 'pending'])
           .gte('date_from', fetchBounds.from).lte('date_from', fetchBounds.through)
         : Promise.resolve({ data: [], error: null }),
+      // Everyone's other approved leave touching a fetched weekend (a
+      // course, annual leave, sick leave...), for a staffing viewer: shown
+      // on the weekend it covers, and it moves the doctor to the pickers'
+      // "On leave" section. An overlap range, a day past the last Saturday
+      // for its Sunday. See approvedLeaveBySaturday.
+      staffingRole
+        ? supabase.from('leave_requests')
+          .select('id, profile_id, leave_type, date_from, date_to, status')
+          .eq('status', 'approved').neq('leave_type', 'weekend_exception')
+          .lte('date_from', addDays(fetchBounds.through, 1)).gte('date_to', fetchBounds.from)
+        : Promise.resolve({ data: [], error: null }),
     ])
     if (profilesRes.error) { setError(profilesRes.error.message); setLoading(false); return }
     if (entriesRes.error) { setError(entriesRes.error.message); setLoading(false); return }
@@ -60,6 +73,8 @@ export function useWeekendPlannerData({ fetchBounds, profile, staffingRole }) {
     setEntries(entriesRes.data || [])
     setMyWeekendRequests(myRequestsRes.data || [])
     setWeekendExceptions(allExceptionsRes.data || [])
+    // Never blocks the planner: without it, nobody reads as on leave.
+    setApprovedLeave(approvedLeaveRes?.error ? [] : (approvedLeaveRes?.data || []))
     setLoading(false)
 
     // Batch-fetched ONCE for every rotation-eligible, currently-assignable
@@ -83,5 +98,5 @@ export function useWeekendPlannerData({ fetchBounds, profile, staffingRole }) {
     }
   }
 
-  return { doctors, rotationsByDoctorId, entries, setEntries, myWeekendRequests, weekendExceptions, loading, error, setError, load }
+  return { doctors, rotationsByDoctorId, entries, setEntries, myWeekendRequests, weekendExceptions, approvedLeave, loading, error, setError, load }
 }

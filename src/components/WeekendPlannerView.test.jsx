@@ -65,6 +65,7 @@ vi.mock('../lib/supabase', () => ({
         insert(args) { method = 'insert'; lastArgs = args; return builder },
         delete() { method = 'delete'; return builder },
         eq() { return builder },
+        neq() { return builder },
         in() { return builder },
         gte() { return builder },
         lte() { return builder },
@@ -1626,6 +1627,34 @@ describe('WeekendPlannerView', () => {
       expect(within(sheet).getByText(/Eaton/)).toBeInTheDocument()
       // The omission is explained rather than silent.
       expect(within(sheet).getByTestId('excused-note')).toHaveTextContent(/1 doctor is not listed/)
+    })
+
+    // Other approved leave over a weekend (a course, annual leave...) does
+    // not take the doctor off the list: they move to an "On leave" section.
+    it('admin: a doctor on other approved leave over the weekend is listed under "On leave", still selectable', async () => {
+      mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
+      mockResponses['leave_requests:select'] = {
+        data: [{ id: 'c1', profile_id: 'p2', leave_type: 'course', date_from: '2026-08-14', date_to: '2026-08-16', status: 'approved' }],
+        error: null,
+      }
+      renderView()
+      const view = await mobile()
+      await view.findByText('August 2026')
+
+      const aug15Card = (await view.findByText('Sat 15 - Sun 16 Aug 2026')).closest('.card')
+      await userEvent.click(within(aug15Card).getAllByRole('button', { name: 'Open' })[1]) // Registrar row
+      const sheet = await screen.findByRole('dialog', { name: 'Add doctor' })
+
+      const heading = within(sheet).getByText('On leave')
+      const botha = within(sheet).getByText(/Botha/).closest('label')
+      const eaton = within(sheet).getByText(/Eaton/).closest('label')
+      expect(botha).toHaveTextContent(/On course/i)
+      expect(eaton).not.toHaveTextContent(/On course/i)
+      // Eaton, then the heading, then Botha.
+      expect(eaton.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(heading.compareDocumentPosition(botha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      await userEvent.click(within(botha).getByRole('checkbox'))
+      expect(within(sheet).getByRole('button', { name: 'Add 1 doctor' })).toBeEnabled()
     })
 
     it('admin: the exclusion is per weekend, and a PENDING exception excludes nobody', async () => {

@@ -172,7 +172,8 @@ describe('MonthWorkspace', () => {
       // The phone cell carries the same pips, at a 44px minimum.
       const phone = mobileGrid().getByRole('button', { name: /^2026-08-12/ })
       expect(within(phone).getByRole('img', { name: '2 of 3 slots used' })).toBeInTheDocument()
-      expect(phone).toHaveClass('min-h-[44px]')
+      // A rounded square, as My year's month calendar.
+      expect(phone).toHaveClass('aspect-square', 'rounded-md', 'border')
     })
 
     it('filled pips take the day\'s capacity colour; an over-capacity day appends +N', () => {
@@ -193,7 +194,10 @@ describe('MonthWorkspace', () => {
       const holiday = desktopGrid().getByRole('button', { name: '2026-08-10, Some Holiday' })
       expect(holiday).toHaveClass('ring-ink')
       expect(within(holiday).getByText('Some Holiday')).toBeInTheDocument()
-      expect(within(desktopGrid().getByRole('button', { name: /^2026-08-06/ })).getByText('6')).toHaveClass('bg-accent') // today
+      // Today: the whole cell filled in the accent, not a dot on its number.
+      const todayCell = desktopGrid().getByRole('button', { name: /^2026-08-06/ })
+      expect(todayCell).toHaveClass('bg-accent', 'text-on-fill')
+      expect(within(todayCell).getByText('6')).not.toHaveClass('bg-accent')
       await selectDay(user)
       const selected = desktopGrid().getByRole('button', { name: /^2026-08-12/ })
       expect(selected).toHaveAttribute('aria-pressed', 'true')
@@ -278,7 +282,13 @@ describe('MonthWorkspace', () => {
         expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       }
       expect(action).toHaveClass('btn-primary')
-      expect(screen.getAllByRole('button').filter(b => b.className.includes('btn-primary'))).toHaveLength(1)
+      // One filled button per viewport: the phone's leads the page, above
+      // the box; the desktop's stays in the rail's panel.
+      const filled = screen.getAllByRole('button').filter(b => b.className.includes('btn-primary'))
+      expect(filled).toHaveLength(2)
+      expect(filled[0]).toHaveClass('lg:hidden')
+      expect(filled[1]).toHaveClass('hidden', 'lg:flex')
+      expect(filled[0].compareDocumentPosition(screen.getByTestId('planner-calendar-grid')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('the headline respects both caps: 1 MO + 1 Registrar on the 12th leaves 30 of 31 days with room for an MO', () => {
@@ -318,7 +328,7 @@ describe('MonthWorkspace', () => {
       expect(screen.queryByLabelText('Showing')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument()
       expect(screen.getByText('Open · 30 days')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Request annual leave' })).toBeInTheDocument()
+      expect(screen.getAllByRole('button', { name: 'Request annual leave' })).toHaveLength(2)
     })
 
     it('no action for a viewer who cannot submit leave', () => {
@@ -331,14 +341,14 @@ describe('MonthWorkspace', () => {
     it('an admin gets the action even without leave of their own, to capture for a doctor', () => {
       mockAuth = { user: { id: 'admin-auth-1' }, isAdmin: true, canSubmitLeave: false, profile: { category: 'MO' } }
       renderWorkspace()
-      expect(screen.getByRole('button', { name: 'Request annual leave' })).toBeInTheDocument()
+      expect(screen.getAllByRole('button', { name: 'Request annual leave' })).toHaveLength(2)
     })
 
     it('the panel\'s Request annual leave opens the form on today when today is in the month', async () => {
       mockAuth = { user: { id: 'doctor-1' }, isAdmin: false, canSubmitLeave: true, profile: { category: 'MO' } }
       const user = userEvent.setup()
       renderWorkspace()
-      await user.click(screen.getByRole('button', { name: 'Request annual leave' }))
+      await user.click(screen.getAllByRole('button', { name: 'Request annual leave' })[0])
       expect(screen.getByText(/LeaveRequestFormStub: 2026-08-06 to 2026-08-06/)).toBeInTheDocument()
     })
 

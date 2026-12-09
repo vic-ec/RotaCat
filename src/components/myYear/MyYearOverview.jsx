@@ -10,7 +10,8 @@ import { rosterLinkForDate } from '../../lib/myYearData'
 import { leaveDestination } from '../../lib/myYearLinks'
 import { LeaveTypePill } from '../LeaveTypeIcon'
 import { shortWeekdayDate } from '../../lib/whosAway'
-import YearGlance from './YearGlance'
+import YearGlance, { MonthCalendar, CalendarKey } from './YearGlance'
+import { daysByMonth } from '../../lib/myYear'
 import { ActionSheet } from '../ActionSheet'
 import { plural } from '../../lib/text'
 
@@ -18,11 +19,20 @@ const rangeWithYear = r => `${formatShortDateRange(r.from, r.to)} ${r.to.slice(0
 
 // Same shape as My leave's balance card, six figures instead of three:
 // six across on desktop, three across on a phone.
+// Under Pending requests, when some fall outside the year shown: the dates
+// of one ("18–19 Jan 2027"), or how many and which years.
+function pendingElsewhereLine(rows = []) {
+  if (!rows.length) return null
+  if (rows.length === 1) return `${formatShortDateRange(rows[0].date_from, rows[0].date_to)} ${rows[0].date_to.slice(0, 4)}`
+  const years = [...new Set(rows.map(r => r.date_from.slice(0, 4)))].join(', ')
+  return `${rows.length} in ${years}`
+}
+
 export function TotalsCard({ totals, holidaysWorked, lieuOwed }) {
   const stats = [
     { label: 'Days left', value: totals.daysLeft },
     { label: 'Days booked', value: totals.daysBooked, sub: `${totals.daysTaken} taken · ${totals.daysUpcoming} upcoming` },
-    { label: 'Pending requests', value: totals.pendingRequests },
+    { label: 'Pending requests', value: totals.pendingRequests, sub: pendingElsewhereLine(totals.pendingElsewhere) },
     { label: 'Sick days', value: totals.sickDays, sub: plural(totals.sickRequests, 'request') },
     { label: 'Public holidays worked', value: holidaysWorked },
     { label: 'Days in lieu owed', value: lieuOwed },
@@ -175,11 +185,11 @@ function DayCard({ day, data, profileId, isAdmin, own, heading = true }) {
 
 // The day row (a desktop): one slim line above the grid, today or the day
 // clicked: date · what's on · link (and × back to today).
-function DayRow({ day, data, profileId, isAdmin, own, onClose }) {
+function DayRow({ day, data, profileId, isAdmin, own, onClose, bare = false }) {
   const facts = useDayFacts(day, { data, profileId, isAdmin, own })
   const isToday = day.date === todayStr()
   return (
-    <div className="card mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2" data-testid="selected-day-card">
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${bare ? 'mt-4 border-t border-slate-line pt-3' : 'card mb-2 px-4 py-2'}`} data-testid="selected-day-card">
       <p className="text-sm">
         <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isToday ? 'Today' : 'Selected'}</span>
         <span className="text-ink-muted"> · </span>
@@ -187,7 +197,9 @@ function DayRow({ day, data, profileId, isAdmin, own, onClose }) {
       </p>
       <span aria-hidden="true" className="hidden h-5 w-px bg-slate-line sm:block" />
       <DayWhat day={day} facts={facts} />
-      <span className="ml-auto flex items-center gap-3">
+      {/* min-h: the × (28px) only shows for a day other than today, and
+          without a floor the Today row came out shorter than Selected. */}
+      <span className="ml-auto flex min-h-[28px] items-center gap-3">
         {facts.link && <Link to={facts.link.to} aria-label={facts.link.aria} className={linkClass}>{facts.link.label}</Link>}
         {onClose && !isToday && (
           <button type="button" onClick={onClose} aria-label="Back to today" className="btn-close h-7 w-7 text-ink-muted">
@@ -212,28 +224,72 @@ export default function MyYearOverview({
   const selected = isDesktop
     ? ((selectedDate && days.find(d => d.date === selectedDate)) || todayDay)
     : todayDay
+  // Desktop: the month in the calendar beside the grid — the selected
+  // day's, else this month (this year), else January. A click on a square
+  // or a month label moves it; ‹ › step it.
+  const startMonth = d => (d && d.startsWith(`${year}-`) ? Number(d.slice(5, 7)) - 1 : null)
+  const [calMonth, setCalMonth] = useState(() => startMonth(selectedDate) ?? startMonth(todayStr()) ?? 0)
+  const [calYear, setCalYear] = useState(year)
+  if (calYear !== year) { setCalYear(year); setCalMonth(startMonth(todayStr()) ?? 0) }
+  const months = daysByMonth(days)
+  const pickDay = date => { onSelectDate(date); if (date) setCalMonth(Number(date.slice(5, 7)) - 1) }
   return (
     <div className="space-y-6">
       <TotalsCard totals={totals} holidaysWorked={holidaysWorked} lieuOwed={lieu.owed} />
 
-      {/* The day above the grid: a slim row on a desktop (today, or the
-          day clicked), the Today panel on a phone (a day tapped in an
-          opened month opens in a sheet instead). */}
+      {/* Desktop: the year grid, with the selected day (today, or the day
+          clicked) under it, and beside it that month as a calendar of
+          shifts and leave. A phone: the Today panel above the grid, and a
+          day tapped in an opened month opens in a sheet. */}
       <section className="min-w-0">
         <h2 className="mb-2 text-sm font-semibold text-ink">Year at a glance · {year}</h2>
-        {selected && (isDesktop
-          ? <DayRow day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} onClose={() => onSelectDate(null)} />
-          : <DayCard day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} />)}
-        <div className="card p-4">
-          <YearGlance
-            days={days}
-            year={year}
-            selectedDate={isDesktop ? selectedDate : sheetDate}
-            openOn={todayStr()}
-            onSelect={isDesktop ? onSelectDate : setSheetDate}
-            showLate={showLate}
-          />
-        </div>
+        {isDesktop ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">
+            <div className="card p-4">
+              <YearGlance
+                days={days}
+                year={year}
+                selectedDate={selectedDate}
+                onSelect={pickDay}
+                onMonth={setCalMonth}
+                showLate={showLate}
+                profileId={profileId}
+              />
+              <p className="mt-3 text-xs text-ink-muted">Click a day or a month to open it in the calendar.</p>
+              {selected && <DayRow bare day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} onClose={() => onSelectDate(null)} />}
+            </div>
+            <div className="card px-4 pt-3" data-testid="year-month-panel">
+              <MonthCalendar
+                year={year}
+                monthIndex={calMonth}
+                monthDays={months[calMonth]}
+                selectedDate={selectedDate}
+                onSelect={pickDay}
+                showLate={showLate}
+                profileId={profileId}
+                onPrev={() => setCalMonth(m => Math.max(0, m - 1))}
+                onNext={() => setCalMonth(m => Math.min(11, m + 1))}
+                tall
+              />
+              <CalendarKey showLate={showLate} />
+            </div>
+          </div>
+        ) : (
+          <>
+            {selected && <DayCard day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} />}
+            <div className="card p-4">
+              <YearGlance
+                days={days}
+                year={year}
+                selectedDate={sheetDate}
+                openOn={todayStr()}
+                onSelect={setSheetDate}
+                showLate={showLate}
+                profileId={profileId}
+              />
+            </div>
+          </>
+        )}
       </section>
 
       {!isDesktop && sheetDay && (

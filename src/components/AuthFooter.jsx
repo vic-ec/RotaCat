@@ -13,17 +13,19 @@
 // `onSheen` is for the phone sheet, which sits directly on the auth pages'
 // deep brushed ground: the sheet's own muted ink, which stays light in both
 // themes (on-fill inverts to near-black on the dark theme and would vanish).
-import { APP_VERSION } from '../lib/appVersion'
+// It is also a size down there (11px, one above the version line), to keep
+// the short sheet quiet.
+import { versionLabel } from '../lib/appVersion'
 
 export default function AuthFooter({ onLight = false, onSheen = false, topGap = 'mt-3', compact = false }) {
   const tone = onSheen ? 'text-auth-sheet-ink-light' : onLight ? 'text-ink-light' : 'text-on-fill/70'
   return (
-    <p className={`${topGap} text-center ${compact ? 'text-[10px]' : 'text-xs'} ${tone}`}>
+    <p className={`${topGap} text-center ${compact ? 'text-[10px]' : onSheen ? 'text-[11px]' : 'text-xs'} ${tone}`}>
       © {new Date().getFullYear()} vic-ec. All rights reserved.
       {/* Which version this device is running — asked for when someone can't
           sign in. A size down and dimmer than the copyright line, so it reads
           as a footnote to it rather than a second line of the same weight. */}
-      <span className="mt-0.5 block text-[10px] opacity-60" data-testid="app-version">RotaCat {APP_VERSION.label}</span>
+      <span className="mt-0.5 block text-[10px] opacity-60" data-testid="app-version">RotaCat {versionLabel()}</span>
     </p>
   )
 }

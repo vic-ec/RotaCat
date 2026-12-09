@@ -142,7 +142,12 @@ describe('WeekendYearOverview', () => {
     await user.click(open)
     expect(onOpenMonth).toHaveBeenCalledWith(8)
     const filled = [...document.querySelectorAll('.btn-primary')]
-    expect(filled.map(b => b.textContent.trim())).toEqual(['Request weekend off', 'Plan now'])
+    // The request twice: the phone's copy leads, above the panel and its
+    // year stepper (lg:hidden); the panel keeps its own for lg+.
+    expect(filled.map(b => b.textContent.trim())).toEqual(['Request weekend off', 'Request weekend off', 'Plan now'])
+    expect(filled[0]).toHaveClass('lg:hidden')
+    expect(filled[0].compareDocumentPosition(screen.getByTestId('planner-request-panel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(filled[1]).toHaveClass('hidden', 'lg:flex')
   })
 
   it('the year stepper\'s label opens a jump-to-year sheet', async () => {

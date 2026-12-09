@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   readMyYearSettings, leaveBucket, leaveDaysByMonth, buildMonthRow, leaveTotals, breakRanges, breakSummary,
-  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord,
+  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord, requestInYear, dayPill,
   coverForRequest, coverSummary, shiftsAffected, coverNote, affectedShiftLines, buildYearDays, yearWeekColumns, daysByMonth,
 } from './myYear'
 
@@ -105,7 +105,7 @@ describe('leave days', () => {
     ]
     expect(leaveTotals(requests, 2026, '2026-11-24', 22)).toEqual({
       allowance: 22, daysLeft: 12, daysBooked: 10, daysTaken: 5, daysUpcoming: 5,
-      pendingRequests: 1, sickDays: 3, sickRequests: 2,
+      pendingRequests: 1, pendingElsewhere: [], sickDays: 3, sickRequests: 2,
     })
   })
 })
@@ -341,5 +341,52 @@ describe('affectedShiftLines', () => {
       { entryId: 'v-2026-11-25', rosterMonthId: 'm', date: '2026-11-25', time: '12h–22h', note: 'Covered by Bo Adams' },
       { entryId: 'v-2026-11-26', rosterMonthId: 'm', date: '2026-11-26', time: '12h–22h', note: 'Locum · Dr Smith' },
     ])
+  })
+})
+
+describe('pending requests are a queue, not a year total', () => {
+  it('counts a pending request for next year in this year\'s view, and says where it falls', () => {
+    const next = leave('single_day', '2027-01-18', '2027-01-18', { status: 'pending' })
+    const t = leaveTotals([next], 2026, '2026-12-07', 22)
+    expect(t.pendingRequests).toBe(1)
+    expect(t.pendingElsewhere.map(r => r.id)).toEqual([next.id])
+    // In 2027 itself it is in the year, so nothing to point at.
+    const t27 = leaveTotals([next], 2027, '2026-12-07', 22)
+    expect(t27).toMatchObject({ pendingRequests: 1, pendingElsewhere: [] })
+  })
+
+  it('leaves out a pending request that ended before the year shown and before today', () => {
+    const old = leave('annual', '2025-03-02', '2025-03-06', { status: 'pending' })
+    expect(leaveTotals([old], 2026, '2026-12-07', 22).pendingRequests).toBe(0)
+  })
+})
+
+describe('requestInYear: a request belongs to the years it touches and the year it was dealt with', () => {
+  const r = { leave_type: 'single_day', status: 'rejected', date_from: '2027-01-18', date_to: '2027-01-19', created_at: '2026-12-03T09:12:08Z', reviewed_at: '2026-12-07T15:10:30Z' }
+  it('shows in the year it was made or decided, and the year it applies to', () => {
+    expect(requestInYear(r, 2026)).toBe(true)
+    expect(requestInYear(r, 2027)).toBe(true)
+    expect(requestInYear(r, 2025)).toBe(false)
+  })
+  it('counts a cancellation the same way', () => {
+    const c = { ...r, created_at: '2025-11-01T08:00:00Z', reviewed_at: '2025-11-02T08:00:00Z', cancelled_at: '2026-12-01T08:00:00Z' }
+    expect(requestInYear(c, 2026)).toBe(true)
+    expect(requestInYear(c, 2025)).toBe(true)
+  })
+  it('puts it on My year\'s Leave tab in both years', () => {
+    expect(leaveRecord([r], 2026)).toHaveLength(1)
+    expect(leaveRecord([r], 2027)).toHaveLength(1)
+  })
+})
+
+describe('dayPill', () => {
+  const st = { code: 'WE_13', start_time: '13:00:00' }
+  it('leave wins over a shift; a held shift shows its start; on call shows OC; off is null', () => {
+    expect(dayPill({ leave: { leave_type: 'sick' }, shift: { profile_id: 'me', shift_types: st } }, 'me', () => 'SK')).toEqual({ kind: 'leave', text: 'SK', leaveType: 'sick' })
+    expect(dayPill({ shift: { profile_id: 'me', shift_types: st } }, 'me')).toEqual({ kind: 'shift', text: '13h', code: 'WE_13', adjusted: false })
+    expect(dayPill({ shift: { profile_id: 'me', start_time_override: '14:00:00', shift_types: st } }, 'me')).toMatchObject({ text: '14h*', adjusted: true })
+    expect(dayPill({ shift: { profile_id: 'other', vacated_profile_id: 'me', shift_types: st } }, 'me')).toBeNull()
+    expect(dayPill({ onCall: true }, 'me')).toEqual({ kind: 'oncall', text: 'OC' })
+    expect(dayPill({}, 'me')).toBeNull()
   })
 })

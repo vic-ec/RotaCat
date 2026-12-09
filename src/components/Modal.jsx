@@ -64,7 +64,7 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         style={centered ? undefined : swipe.style}
-        className={`flex ${heightClassName} w-full flex-col overflow-hidden border border-edge bg-canvas-raised md:rounded-b-xl md:shadow-raised ${
+        className={`flex ${heightClassName} w-full flex-col overflow-hidden border border-edge bg-canvas-raised pb-[env(safe-area-inset-bottom)] md:rounded-b-xl md:pb-0 md:shadow-raised ${
           centered ? 'rounded-xl shadow-raised' : 'rounded-t-xl rounded-b-none'
         } ${maxWidthClassName}`}
       >

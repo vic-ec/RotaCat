@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { PASSWORD_HINT_SHORT, passwordProblem } from '../lib/passwordPolicy'
@@ -10,13 +10,14 @@ import CapsLockNotice from '../components/CapsLockNotice'
 import PasswordRevealToggle from '../components/PasswordRevealToggle'
 // Left-anchored: the icon sits close to the sign-up sheet's left edge, so a
 // centred tooltip would spill past it and get clipped.
-import PasswordRequirementsInfo from '../components/PasswordRequirementsInfo'
 import { useCapsLockWarning } from '../lib/useCapsLockWarning'
 import { formatPhoneProgressive } from '../lib/phone'
 import DateFieldButton from '../components/DateFieldButton'
 import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
+import { authErrorMessage } from '../lib/authErrors'
+import { forgetCodeSent, noteCodeSent } from '../lib/signupCode'
 import TurnstileSlot from '../components/TurnstileSlot'
 import { authButtonClass, AUTH_LINK, AUTH_ERROR, AUTH_MODAL } from '../lib/authStyles'
 import { TURNSTILE_ENABLED } from '../components/TurnstileWidget'
@@ -115,6 +116,15 @@ function RoleModal({ role, onClose }) {
   const mismatch = confirm.length > 0 && password !== confirm
   const matches = confirm.length > 0 && password === confirm
 
+  // A submit error about the passwords is out of date as soon as either
+  // field is edited — the live match check under Confirm takes over — so
+  // it is withdrawn then rather than left contradicting it.
+  // Only the password errors: one about another field stays until that
+  // field is dealt with.
+  useEffect(() => {
+    setError(prev => (/^Password/.test(prev) ? '' : prev))
+  }, [password, confirm])
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
@@ -167,9 +177,12 @@ function RoleModal({ role, onClose }) {
     setCaptchaToken('')
 
     if (error) {
-      setError(error.message && error.message !== '{}' ? error.message : 'Something went wrong. Please try again.')
+      setError(authErrorMessage(error, 'signup'))
       return
     }
+    // signUp has just emailed the code — recorded so the code screen (and
+    // the sign-in page, if they leave and come back) does not replace it.
+    noteCodeSent(email)
     setSubmitted(true)
   }
 
@@ -202,7 +215,15 @@ function RoleModal({ role, onClose }) {
       )}
     >
       {submitted ? (
-        <ConfirmEmailForm email={email} onConfirmed={() => navigate('/')} />
+        <ConfirmEmailForm
+          email={email}
+          onConfirmed={() => navigate('/')}
+          // Back to the form with everything still filled in, to correct
+          // the address and register again. The sign-up under the mistyped
+          // address is left behind unconfirmed (nobody can confirm it); an
+          // admin sees it as an unverified registration and can reject it.
+          onChangeEmail={() => { forgetCodeSent(); setError(''); setSubmitted(false) }}
+        />
       ) : (
         <form id="role-details-form" onSubmit={handleSubmit}>
           {/* Honeypot — off-screen and unreachable by keyboard/AT, so a
@@ -359,7 +380,6 @@ function RoleModal({ role, onClose }) {
             <AuthField
               id="password"
               label="Password"
-              labelExtra={<PasswordRequirementsInfo />}
               icon="lock"
               span="full"
               name="new-password"

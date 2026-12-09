@@ -1,3 +1,5 @@
+// Catches the Android install offer, which fires once, early.
+import './lib/installPrompt'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'

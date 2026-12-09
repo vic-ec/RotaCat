@@ -213,6 +213,29 @@ export function weekendExceptionRequestsBySaturday(requests) {
   return new Map(requests.map(r => [r.date_from, r]))
 }
 
+// Who is on approved leave over each weekend, other than a weekend off:
+// Map<saturday, Map<profileId, leave row>>. Leave counts when it touches the
+// Saturday or the Sunday. A weekend off is left out (it has its own list and
+// its own rule: an approved one takes the doctor off the pickers entirely),
+// as is any row that isn't approved or carries no leave type. One row per
+// doctor per weekend; the earliest-starting wins.
+export function approvedLeaveBySaturday(leaveRows, saturdays) {
+  const rows = (leaveRows || [])
+    .filter(r => r.status === 'approved' && r.leave_type && r.leave_type !== 'weekend_exception' && r.date_from && r.date_to)
+    .map(r => ({ ...r, date_from: r.date_from.slice(0, 10), date_to: r.date_to.slice(0, 10) }))
+    .sort((a, b) => a.date_from.localeCompare(b.date_from))
+  const map = new Map()
+  for (const saturday of saturdays || []) {
+    const sunday = addDays(saturday, 1)
+    for (const r of rows) {
+      if (!rangesOverlap(saturday, sunday, r.date_from, r.date_to)) continue
+      if (!map.has(saturday)) map.set(saturday, new Map())
+      if (!map.get(saturday).has(r.profile_id)) map.get(saturday).set(r.profile_id, r)
+    }
+  }
+  return map
+}
+
 // Weekend-exception requests (approved or pending) touching a given month,
 // sorted chronologically — the Selected month panel's own list on the
 // admin/clerk year overview. Deliberately OVERLAP, not containment: a

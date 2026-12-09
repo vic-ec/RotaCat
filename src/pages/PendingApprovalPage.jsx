@@ -9,7 +9,7 @@ export default function PendingApprovalPage() {
 
   return (
     <div className="auth-page flex min-h-dvh flex-col items-center justify-center px-4">
-      <div className={`w-full max-w-sm p-8 text-center ${AUTH_PANEL}`}>
+      <div className={`w-full max-w-[560px] p-8 text-center ${AUTH_PANEL}`}>
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-flagAmber-bg">
           <svg className="h-6 w-6 text-flagAmber" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />

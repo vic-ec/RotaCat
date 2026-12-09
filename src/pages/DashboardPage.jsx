@@ -9,6 +9,7 @@ import OnShiftPanel from '../components/OnShiftPanel'
 import ContactQuickMenu from '../components/ContactQuickMenu'
 import UpcomingShiftsPanel from '../components/UpcomingShiftsPanel'
 import OnCallSwitch from '../components/OnCallSwitch'
+import { InstallPromptCard } from '../components/InstallApp'
 import { useOnCall, onCallDate, holderName } from '../lib/onCall'
 import { prefetchContactCards } from '../lib/contactCard'
 import { PanelRows, PanelRow, PanelLabel } from '../components/PanelRows'
@@ -51,10 +52,12 @@ function QuickActions({ children }) {
 }
 
 // My Year on a phone: the desktop sidebar has it under Dashboard, but the
-// tab bar stays at five, so it lives here instead.
-function MyYearButton() {
+// tab bar stays at five, so it lives here instead — a small chip in the
+// space to the right of the welcome line, which leaves the action buttons
+// one row of their own.
+function MyYearChip() {
   return (
-    <Link to="/my-year" data-testid="dashboard-my-year" className="btn-secondary flex min-h-[44px] w-full justify-center whitespace-nowrap text-sm md:hidden">
+    <Link to="/my-year" data-testid="dashboard-my-year" className="mt-0.5 inline-flex min-h-[36px] flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-line bg-canvas-raised px-3 text-[13px] font-semibold text-ink shadow-sm active:bg-canvas-sunken md:hidden">
       <Grid2x2Check className="h-4 w-4" aria-hidden="true" />
       My Year
     </Link>
@@ -472,7 +475,7 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl md:max-w-2xl">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold text-ink">
             Welcome, {profile?.name || 'there'}
@@ -491,7 +494,9 @@ export default function DashboardPage() {
             takes the page's top right corner. On a phone it is in the
             header beside the avatar (AppLayout). */}
         <div className="hidden flex-shrink-0 md:block"><OnCallSwitch /></div>
+        {canSubmitLeave && <MyYearChip />}
       </div>
+      <InstallPromptCard />
 
       {loading && <p className="mt-6 text-sm text-ink-muted">Loading…</p>}
 
@@ -511,7 +516,6 @@ export default function DashboardPage() {
               Request swap
             </Link>
           </QuickActions>
-          {canSubmitLeave && <div className="!mt-2"><MyYearButton /></div>}
           {/* 1. Next shifts */}
           <section>
             {/* Heading sits on the plain page background; the chips get
@@ -713,7 +717,6 @@ export default function DashboardPage() {
               Log late arrival
             </button>
           </QuickActions>
-          {canSubmitLeave && <div className="!mt-2"><MyYearButton /></div>}
           {/* Same shape as the doctor view: a heading on the page ground
               with its link out on the right, and a card underneath. The
               headings stay put when a section is empty — the empty message

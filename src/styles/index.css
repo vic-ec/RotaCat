@@ -88,6 +88,9 @@
   /* onCall — the consultant-on-call switch: orange on, grey off */
   --color-onCall: 217 119 11;                 /* #D9770B */
   --color-onCall-off: 138 151 148;            /* #8A9794 */
+  /* starting — a doctor whose first day in the EC is still ahead */
+  --color-starting: 91 91 214;                /* #5B5BD6 */
+  --color-starting-bg: 231 231 251;           /* #E7E7FB */
   --color-danger-dark: 185 28 28;             /* #B91C1C */
   --color-danger-bg: 254 226 226;             /* #FEE2E2 */
   /* dateWeekend */
@@ -241,6 +244,17 @@
   --chip-amber-bg: #FDF3D8;      --chip-amber-ink: #92600F;   /* pending / limited capacity */
   --chip-evening-bg: #E8F1EF;    --chip-evening-ink: #4B5563; /* evening-shift time chip */
   --shadow-tabbar: 0 -14px 30px -18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  /* The space kept clear at the top in the installed iPhone app: the status
+     bar's height and a quarter more (47px becomes about 59px). iOS softens
+     whatever sits right under the status bar, which blurred the top edge
+     of the app when content started exactly at the inset. A multiple, not
+     an added number, so it stays 0 in a browser and on desktop. */
+  --status-safe: calc(env(safe-area-inset-top) * 1.25);
+  /* The space kept clear under the phone tab bar. An installed iPhone app
+     reports 34px for the home indicator, which only needs about 22px; the
+     bar and everything stacked on it (edit bar, toasts, the + button) use
+     this instead of the raw inset, so they all move together. */
+  --tabbar-safe: max(0px, calc(env(safe-area-inset-bottom) - 12px));
 
   /* ── Action buttons: "calm, precise, softly tactile" ─────────────────
      The generic primary (deep teal) and secondary (quiet white) recipes
@@ -445,6 +459,8 @@
   /* onCall */
   --color-onCall: 224 138 30;                   /* #E08A1E */
   --color-onCall-off: 85 99 95;                 /* #55635F */
+  --color-starting: 157 157 242;                /* #9D9DF2 */
+  --color-starting-bg: 30 30 64;                /* #1E1E40 */
   --color-danger-dark: 240 158 158;             /* #F09E9E */
   --color-danger-bg: 51 19 19;                  /* #331313 */
   /* dateWeekend */

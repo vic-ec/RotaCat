@@ -6,10 +6,11 @@ import { todayStr, addDays, formatShortDate } from '../lib/dateRange'
 import { weekendCoverageSummary, formatWeekendRange, weekendExceptionsForMonth, nextSaturdayToRequestOff } from '../lib/weekendPlanner'
 import { useAuth } from '../context/AuthContext'
 import LeaveRequestForm from './LeaveRequestForm'
+import { WEEKEND_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import Modal from './Modal'
 import { monthWeekendMarkers, nextOpenWeekendInYear } from '../lib/weekendYearOverview'
 import DateStepper from './DateStepper'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerDetailsCard from './PlannerDetailsCard'
 
 // Small square fill + legend swatch + label per health state — kept to the
@@ -110,7 +111,11 @@ export default function WeekendYearOverview({ year, onYearChange, byWeekend, wee
             card under it, titled by the month the grid has selected. The
             year stepper is this view's only period control. */}
         <div className={`order-first ${PANEL_RAIL}`}>
+          {/* Phone: the request button leads, above the panel and its year
+              stepper, as on the Annual and Special planners. */}
+          <PlannerRequestButton label="Request weekend off" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
           <PlannerRequestPanel
+            actionAboveOnPhone
             eyebrow="Weekends · Overview"
             stepper={<DateStepper unit="year" year={year} onChange={onYearChange} showToday={false} centered />}
             actionLabel="Request weekend off"
@@ -215,6 +220,7 @@ export default function WeekendYearOverview({ year, onYearChange, byWeekend, wee
           <Modal title="Request weekend off" onClose={() => setRequestOpen(false)}>
             <LeaveRequestForm onCancel={() => setRequestOpen(false)}
               initialLeaveType="weekend_exception"
+              leaveTypes={WEEKEND_PLANNER_LEAVE_TYPES}
               initialDateFrom={saturday}
               initialDateTo={addDays(saturday, 1)}
               onSubmitted={() => { setRequestOpen(false); onDataChanged?.() }}

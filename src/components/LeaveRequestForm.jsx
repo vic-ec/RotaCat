@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import SelectMenu from './SelectMenu'
+import LeaveCoverStep from './LeaveCoverStep'
+import { applyLeaveCover, fetchCoverCandidates, fetchRosterOverlapEntries, DEFAULT_COVER_CHOICE } from '../lib/leaveCover'
 import LeaveCapacityBanner from './LeaveCapacityBanner'
 import { addDays, datesInRange, formatShortDateRange, rangesOverlap, todayStr } from '../lib/dateRange'
 import { LEAVE_CAPACITY_COLUMNS } from '../lib/leaveYearGrid'
 import {
   LEAVE_TYPE_OPTIONS, SPECIAL_LEAVE_TYPES, submitLeaveRequest, fetchAnnualCapacityPreview, fetchSpecialLeavePressure,
   fetchWeekendExceptionPreview, fetchLeaveCaptureCandidates, fetchRosterOverlapShifts, rosterShiftLink,
-  fetchActiveLeaveForProfile, LEAVE_TYPE_LABELS, leaveYearStart,
+  fetchActiveLeaveForProfile, LEAVE_TYPE_LABELS, leaveYearStart, ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES,
 } from '../lib/leaveRequests'
 import {
   INTERN_ROTATION_CATEGORY, fetchInternRotationsForDoctorIds, rotationBoundaryNote, resolveLeaveCapacityColumn,
@@ -54,6 +56,8 @@ function RosterLinks({ shifts, profileId }) {
 }
 
 const WEEKEND_EXCEPTION_HINT = 'Pick the Saturday — the Sunday is added automatically. Must be a single weekend.'
+// The Leave Rules page's single-day rules, short (see LeaveRulesPage).
+const SINGLE_DAY_HINT = 'One day off, any day of the week; the hours are made up on another day. It can’t be added on to annual leave, but can go with a weekend off. For a Friday post-call day, add (PC) to the motivation.'
 
 // initialDateFrom/initialDateTo: optional prefill for a specific date (or
 // range) — used by the Annual planner's month workspace when someone opens
@@ -68,9 +72,11 @@ const WEEKEND_EXCEPTION_HINT = 'Pick the Saturday — the Sunday is added automa
 // admin, and exempt from the checks that only make sense for a doctor asking
 // in advance (see submitLeaveRequest's capturedBy). Every preview below reads
 // `subject` (the doctor the leave is for), never the signed-in profile.
+// `leaveTypes`: the types this form offers, for a planner that is about some
+// types only (see ANNUAL_PLANNER_LEAVE_TYPES); left out, it offers them all.
 // `captureOnly`: opened from an admin-only "Capture leave" action, so the
 // picker starts empty instead of on the admin themself.
-export default function LeaveRequestForm({ onSubmitted, onCancel = null, initialDateFrom = '', initialDateTo = '', initialLeaveType = 'annual', captureOnly = false, initialSubjectId = null }) {
+export default function LeaveRequestForm({ onSubmitted, onCancel = null, initialDateFrom = '', initialDateTo = '', initialLeaveType = 'annual', captureOnly = false, initialSubjectId = null, leaveTypes = null }) {
   const { profile: ownProfile, isAdmin, canSubmitLeave } = useAuth()
   // An admin who isn't a doctor themself has nobody to default to either.
   const canFileForSelf = !captureOnly && (!isAdmin || canSubmitLeave !== false)
@@ -80,6 +86,12 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   const [subjectLeave, setSubjectLeave] = useState(null)   // null until read
   const [subjectLeaveVersion, setSubjectLeaveVersion] = useState(0)
   const [oldDateConfirmed, setOldDateConfirmed] = useState(false)
+  // Capture only: the second panel, shown when the dates touch a rostered
+  // shift — what happens to each one (see LeaveCoverStep, lib/leaveCover).
+  const [coverStep, setCoverStep] = useState(null) // { shifts } while open
+  const [coverChoices, setCoverChoices] = useState({})
+  const [coverReplacements, setCoverReplacements] = useState({})
+  const [coverCandidates, setCoverCandidates] = useState(null)
   useEffect(() => {
     if (!isAdmin) return
     let cancelled = false
@@ -100,7 +112,10 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
       label: `${c.surname || ''}, ${c.name || ''}${c.is_active === false ? ' (inactive)' : ''}`,
     })),
   ]
-  const [leaveType, setLeaveType] = useState(initialLeaveType)
+  const typeOptions = leaveTypes ? LEAVE_TYPE_OPTIONS.filter(o => leaveTypes.includes(o.value)) : LEAVE_TYPE_OPTIONS
+  const [leaveType, setLeaveType] = useState(
+    typeOptions.some(o => o.value === initialLeaveType) ? initialLeaveType : (typeOptions[0]?.value ?? initialLeaveType)
+  )
   const [dateFrom, setDateFrom] = useState(initialDateFrom)
   const [dateTo, setDateTo] = useState(initialDateTo)
   const [annualLeaveDays, setAnnualLeaveDays] = useState('')
@@ -116,6 +131,8 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   const [columnOverride, setColumnOverride] = useState(null)
 
   const isWeekendException = leaveType === 'weekend_exception'
+  // Single day: one date, and To is always the same day.
+  const isSingleDay = leaveType === 'single_day'
   const isAnnual = leaveType === 'annual'
   const isSpecial = SPECIAL_LEAVE_TYPES.includes(leaveType)
   const isIntern = profile?.category === INTERN_ROTATION_CATEGORY
@@ -222,16 +239,18 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
     return () => { cancelled = true }
   }, [isWeekendException, dateFrom])
 
-  // Capture only: shifts the doctor already holds in the range. A warning,
-  // not a block — the roster is left as it is.
+  // Shifts the doctor already holds in the range, for a capture or for a
+  // doctor's own request of a type a shift doesn't block. A warning, not a
+  // block — the roster is left as it is.
+  const ownOverShift = !isCapture && ROSTERED_SHIFT_ALLOWED_LEAVE_TYPES.includes(leaveType)
   useEffect(() => {
-    if (!isCapture || !hasValidRange || !profile?.id) { setRosterOverlaps([]); return }
+    if (!(isCapture || ownOverShift) || !hasValidRange || !profile?.id) { setRosterOverlaps([]); return }
     let cancelled = false
     fetchRosterOverlapShifts({ profileId: profile.id, dateFrom, dateTo }).then(shifts => {
       if (!cancelled) setRosterOverlaps(shifts)
     })
     return () => { cancelled = true }
-  }, [isCapture, hasValidRange, profile?.id, dateFrom, dateTo])
+  }, [isCapture, ownOverShift, hasValidRange, profile?.id, dateFrom, dateTo])
   const rosterOverlapDates = rosterOverlaps.map(s => s.date)
 
   // Capture only: the leave this doctor already has on record, read as soon
@@ -279,9 +298,24 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
   }
 
   async function handleSubmit(e) {
-    e.preventDefault()
+    e?.preventDefault()
     setMsg(null)
     if (!profile) { setMsg({ type: 'error', text: 'Choose who this leave is for.' }); return }
+    // Rostered inside the leave: ask what happens to those shifts first.
+    // Nothing is saved until the second panel's Capture leave.
+    if (isCapture && rosterOverlaps.length > 0 && !coverStep) {
+      setSubmitting(true)
+      const shifts = await fetchRosterOverlapEntries({ profileId: profile.id, dateFrom, dateTo })
+      setSubmitting(false)
+      if (shifts.length > 0) {
+        setCoverChoices(Object.fromEntries(shifts.map(s => [s.entryId, DEFAULT_COVER_CHOICE])))
+        setCoverReplacements({})
+        setCoverCandidates(null)
+        setCoverStep({ shifts })
+        fetchCoverCandidates({ dates: [...new Set(shifts.map(s => s.date))], excludeProfileId: profile.id }).then(setCoverCandidates)
+        return
+      }
+    }
     setSubmitting(true)
     try {
       const result = await submitLeaveRequest({
@@ -297,15 +331,33 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         ...(isCapture ? { capturedBy: ownProfile.id } : {}),
       })
       const flagged = result?.overCapacity ? ' Flagged as overbooked for the admin to decide.' : ''
-      const overlapCount = result?.rosterOverlapDates?.length || 0
+      // The leave is on record: now the roster, one shift at a time. A
+      // shift that could not be changed, or was left for later, still
+      // needs cover and is said so below.
+      let cover = null
+      if (coverStep && result?.leaveRequestId) {
+        cover = await applyLeaveCover({
+          shifts: coverStep.shifts, choices: coverChoices, replacements: coverReplacements,
+          leaveType, leaveRequestId: result.leaveRequestId, profileId: profile.id, adminId: ownProfile.id,
+        })
+      }
+      const stillRostered = coverStep
+        ? coverStep.shifts.filter(s => (coverChoices[s.entryId] || DEFAULT_COVER_CHOICE) === 'later' || cover?.failed.some(f => f.date === s.date) || !cover)
+        : null
+      const overlapCount = stillRostered ? stillRostered.length : (result?.rosterOverlapDates?.length || 0)
+      const coverText = cover
+        ? `${cover.changed ? ` Roster updated for ${cover.changed} shift${cover.changed === 1 ? '' : 's'}.` : ''}${cover.failed.length ? ` Could not update ${cover.failed.map(f => formatShortDateRange(f.date, f.date)).join(', ')}: ${cover.failed[0].message}` : ''}`
+        : ''
       setMsg({
         type: 'success',
         // The links outlive the form reset below, so the admin can still
         // jump to the shifts that now need replacing.
-        rosterShifts: isCapture && overlapCount ? rosterOverlaps : [],
+        rosterShifts: isCapture && overlapCount
+          ? (stillRostered ? stillRostered.map(s => ({ date: s.date, rosterMonthId: s.rosterMonthId })) : rosterOverlaps)
+          : [],
         rosterProfileId: profile.id,
         text: isCapture
-          ? `Leave captured for ${subjectName} and approved.${result?.overCapacity ? ' Recorded as overbooked.' : ''}${overlapCount ? ` ${overlapCount} shift${overlapCount === 1 ? '' : 's'} still need${overlapCount === 1 ? 's' : ''} cover.` : ''}`
+          ? `Leave captured for ${subjectName} and approved.${result?.overCapacity ? ' Recorded as overbooked.' : ''}${coverText}${overlapCount ? ` ${overlapCount} shift${overlapCount === 1 ? '' : 's'} still need${overlapCount === 1 ? 's' : ''} cover.` : ''}`
           : isAnnual
             ? `Leave request submitted — ${totalDays} total day${totalDays === 1 ? '' : 's'} (${annualLeaveDays} annual leave) — pending admin approval.${flagged}`
             : 'Leave request submitted — pending admin approval.',
@@ -315,11 +367,33 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
       setAnnualLeaveDays('')
       setNotes('')
       if (isCapture) setSubjectLeaveVersion(v => v + 1)
+      setCoverStep(null)
       onSubmitted?.()
     } catch (err) {
+      // A refusal (overlapping leave, over capacity with no note) belongs
+      // to the form's own fields: back to the first panel to fix it.
+      setCoverStep(null)
       setMsg({ type: 'error', text: err.message })
     }
     setSubmitting(false)
+  }
+
+  if (coverStep) {
+    return (
+      <LeaveCoverStep
+        heading={`${LEAVE_TYPE_OPTIONS.find(o => o.value === leaveType)?.label || 'Leave'} · ${subjectName} · ${formatShortDateRange(dateFrom, dateTo)}`}
+        shifts={coverStep.shifts}
+        choices={coverChoices}
+        onChoice={(entryId, value) => setCoverChoices(c => ({ ...c, [entryId]: value }))}
+        replacements={coverReplacements}
+        onReplacement={(entryId, cover) => setCoverReplacements(r => ({ ...r, [entryId]: cover }))}
+        candidatesByDate={coverCandidates}
+        submitting={submitting}
+        onBack={() => setCoverStep(null)}
+        onConfirm={() => handleSubmit()}
+        sheet={Boolean(onCancel)}
+      />
+    )
   }
 
   return (
@@ -366,7 +440,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
         <SelectMenu
           value={leaveType}
           onChange={v => { setLeaveType(v); setDateFrom(''); setDateTo(''); setAnnualLeaveDays('') }}
-          options={LEAVE_TYPE_OPTIONS}
+          options={typeOptions}
           showCodes
         />
       </div>
@@ -381,6 +455,17 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
             onChange={handleWeekendSaturdayChange}
           />
           <p className="mt-1 text-xs text-ink-muted">{WEEKEND_EXCEPTION_HINT}</p>
+        </div>
+      ) : isSingleDay ? (
+        <div>
+          <DateFieldButton
+            id="leave-date-single"
+            label="Date"
+            required
+            value={dateFrom}
+            onChange={v => { setDateFrom(v); setDateTo(v) }}
+          />
+          <p className="mt-1 text-xs text-ink-muted">{SINGLE_DAY_HINT}</p>
         </div>
       ) : (
         // Two equal columns that end flush with the fields above, rather
@@ -520,8 +605,18 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
           <p>
             Rostered on {rosterOverlapDates.length === 1
               ? formatShortDateRange(rosterOverlapDates[0], rosterOverlapDates[0])
-              : `${rosterOverlapDates.length} of these days`} — capturing leave will not remove the shift.{' '}
-            <RosterLinks shifts={rosterOverlaps} profileId={profile?.id} />
+              : `${rosterOverlapDates.length} of these days`}. You&rsquo;ll choose what happens to {rosterOverlapDates.length === 1 ? 'the shift' : 'each shift'} next.
+          </p>
+        </div>
+      )}
+
+      {ownOverShift && !alreadyOnLeave && rosterOverlapDates.length > 0 && (
+        <div className="flex items-start gap-2 rounded-lg bg-flagAmber-bg p-3 text-xs text-flagAmber" data-testid="own-roster-note">
+          <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <p>
+            You are rostered on {rosterOverlapDates.length === 1
+              ? formatShortDateRange(rosterOverlapDates[0], rosterOverlapDates[0])
+              : `${rosterOverlapDates.length} of these days`}. You can still submit for admin approval; the roster stays as it is until an admin approves. If it is urgent, also let the admin or the consultant on call know.
           </p>
         </div>
       )}
@@ -589,7 +684,7 @@ export default function LeaveRequestForm({ onSubmitted, onCancel = null, initial
       >
         <button type="submit" disabled={submitting || (isAdmin && !profile) || alreadyOnLeave} className={onCancel ? 'btn-primary btn-sheet' : 'btn-primary'}>
           {isCapture
-            ? (submitting ? 'Capturing…' : 'Capture leave')
+            ? (rosterOverlaps.length > 0 ? 'Next: cover' : submitting ? 'Capturing…' : 'Capture leave')
             : (submitting ? 'Submitting…' : overCapacity ? 'Submit for admin approval' : 'Submit request')}
         </button>
         {onCancel && (

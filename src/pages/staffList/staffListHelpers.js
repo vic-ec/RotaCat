@@ -50,3 +50,53 @@ export function contractTagText(person) {
 
 export const SORT_MODE_KEY = 'rotacat:staffSortMode'
 export const AZ_DIRECTION_KEY = 'rotacat:staffAzDirection'
+
+// ── Status ─────────────────────────────────────────────────────────────
+// Four states, worked out, never stored:
+//   starting  the first day in the EC is still ahead. Either the account is
+//             on (so it can be rostered from that day) with a future "In EC
+//             from" date, or it is off with a future scheduled start.
+//   inactive  the account is off.
+//   on_leave  on, here, and on approved leave today.
+//   active    on and working in the EC today.
+// Starting comes first: someone not here yet is neither active staff today
+// nor someone who has left. The account's own on/off switch is untouched,
+// and on the start date the status becomes Active by itself.
+
+// The start date that makes someone "starting", or null.
+export function startingDate(person, today) {
+  const date = person?.is_active ? person?.ec_start_date : person?.scheduled_active_date
+  return date && date > today ? date : null
+}
+
+export function staffStatusKey(person, { today, onLeave = false }) {
+  if (startingDate(person, today)) return 'starting'
+  if (!person.is_active) return 'inactive'
+  return onLeave ? 'on_leave' : 'active'
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// "1 Jan" — the date in a "Starting 1 Jan" label.
+export function shortDay(date) {
+  const [, m, d] = date.split('-').map(Number)
+  return `${d} ${MONTHS[m - 1]}`
+}
+
+// A rotating doctor's whole stay, when both ends are known: "In EC 1 Jan –
+// 31 Mar 2027" (the first year too when the stay crosses a new year).
+// null otherwise, and the caller falls back to the end date alone.
+export function ecPeriodLabel(person, endDate) {
+  const start = person?.ec_start_date
+  if (!start || !endDate || start > endDate) return null
+  if (person.category !== 'Intern' && person.category !== 'Registrar') return null
+  const [sy] = start.split('-').map(Number)
+  const [ey] = endDate.split('-').map(Number)
+  return `In EC ${shortDay(start)}${sy !== ey ? ` ${sy}` : ''} – ${shortDay(endDate)} ${ey}`
+}
+
+// The words before an active account's end date. Interns and registrars
+// rotate, so theirs is the end of a rotation; anyone else with an end date
+// (a fixed contract, say) is simply active until then.
+export function endDateLabel(person) {
+  return person.category === 'Intern' || person.category === 'Registrar' ? 'Rotation ends' : 'Active until'
+}

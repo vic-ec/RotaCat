@@ -15,23 +15,23 @@ describe('shiftLabels', () => {
   })
 
   it('gives the weekday set its four-shift clock', () => {
-    expect(labelForShiftCode('WD_08')).toBe('WD 08h-18h')
-    expect(labelForShiftCode('WD_12')).toBe('WD 12h-22h')
-    expect(labelForShiftCode('WD_15')).toBe('WD 15h-01h')
-    expect(labelForShiftCode('WD_22')).toBe('WD 22h-10h')
+    expect(labelForShiftCode('WD_08')).toBe('08h-18h')
+    expect(labelForShiftCode('WD_12')).toBe('12h-22h')
+    expect(labelForShiftCode('WD_15')).toBe('15h-01h')
+    expect(labelForShiftCode('WD_22')).toBe('22h-10h')
   })
 
   it('gives the weekend set its three-shift clock', () => {
-    expect(labelForShiftCode('WE_08')).toBe('WE 08h-20h')
-    expect(labelForShiftCode('WE_13')).toBe('WE 13h-23h')
-    expect(labelForShiftCode('WE_20')).toBe('WE 20h-10h')
+    expect(labelForShiftCode('WE_08')).toBe('08h-20h')
+    expect(labelForShiftCode('WE_13')).toBe('13h-23h')
+    expect(labelForShiftCode('WE_20')).toBe('20h-10h')
   })
 
   it('keeps the stored PHW_ prefix for a weekday public holiday', () => {
     // PHW_* is the database's "public holiday, weekday" — the four-shift
     // clock. Prefix and times agree: 08h-18h is only ever a weekday.
-    expect(labelForShiftCode('PHW_08')).toBe('PHW 08h-18h')
-    expect(labelForShiftCode('PHW_22')).toBe('PHW 22h-10h')
+    expect(labelForShiftCode('PHW_08')).toBe('PH 08h-18h')
+    expect(labelForShiftCode('PHW_22')).toBe('PH 22h-10h')
   })
 
   it('keeps the stored PH_ prefix for a weekend public holiday', () => {
@@ -65,8 +65,8 @@ describe('shiftLabels', () => {
 
   it('builds column headers in the order it is given', () => {
     expect(shiftColumns(['WE_08', 'WE_13'])).toEqual([
-      { code: 'WE_08', label: 'WE 08h-20h' },
-      { code: 'WE_13', label: 'WE 13h-23h' },
+      { code: 'WE_08', label: '08h-20h' },
+      { code: 'WE_13', label: '13h-23h' },
     ])
     expect(shiftColumns(['WE_08'], shiftTimeRange)).toEqual([{ code: 'WE_08', label: '08h-20h' }])
   })

@@ -3,7 +3,8 @@ import ProfileAvatar, { StatusPicker } from '../../components/ProfileAvatar'
 import TempPasswordIndicator from '../../components/TempPasswordIndicator'
 import { CATEGORY_LABELS } from '../../lib/categoryLabels'
 import { ROLE_LABELS } from '../../lib/usePendingApprovalReview'
-import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText } from './staffListHelpers'
+import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText, shortDay, staffStatusKey, startingDate } from './staffListHelpers'
+import { todayStr } from '../../lib/dateRange'
 import { KebabIcon } from './icons'
 
 // The staff list below `md`: stacked rows, grouped. Moved out of StaffListPage as it was.
@@ -17,8 +18,11 @@ export default function MobileStaffList({
       {groups.map(group => (
         <div key={group.key} className="mb-4 last:mb-0">
           {group.label && (() => {
-            const activeCount = group.items.filter(p => p.is_active).length
-            const inactiveCount = group.items.length - activeCount
+            const today = todayStr()
+            const keys = group.items.map(p => staffStatusKey(p, { today }))
+            const startingCount = keys.filter(k => k === 'starting').length
+            const inactiveCount = keys.filter(k => k === 'inactive').length
+            const activeCount = group.items.length - startingCount - inactiveCount
             return (
             <button
               onClick={() => toggleGroupCollapsed(group.key)}
@@ -36,7 +40,7 @@ export default function MobileStaffList({
               {/* "X active · Y inactive" instead of "X total · Y
                   active" — surfaces the exception (anyone inactive)
                   immediately instead of burying it in a total. */}
-              <span>{group.label} <span className="divider-meta ml-2 normal-case font-normal">{activeCount} active · {inactiveCount} inactive</span></span>
+              <span>{group.label} <span className="divider-meta ml-2 normal-case font-normal">{activeCount} active{startingCount > 0 ? ` · ${startingCount} starting` : ''} · {inactiveCount} inactive</span></span>
               <ChevronDownIcon className={`divider-meta h-3.5 w-3.5 flex-shrink-0 transition-transform ${collapsedGroups[group.key] ? 'rotate-180' : ''}`} />
             </button>
             )
@@ -73,6 +77,7 @@ export default function MobileStaffList({
                     <StatusPicker
                       active={person.is_active}
                       onLeave={leaveProfileIds.has(person.id)}
+                      starting={Boolean(startingDate(person, todayStr()))}
                       size={14}
                     />
                   </div>
@@ -116,7 +121,14 @@ export default function MobileStaffList({
                           {person.is_super_admin ? PERMISSION_LABELS.super_admin : PERMISSION_LABELS.admin}
                         </span>
                       )}
-                      {!person.is_active && (
+                      {/* Not here yet: the start date, in the Starting
+                          colour, in place of Inactive. */}
+                      {startingDate(person, todayStr()) && (
+                        <span className="flex items-center whitespace-nowrap rounded-full bg-starting-bg px-2 py-0.5 text-[11px] font-semibold text-starting">
+                          Starting {shortDay(startingDate(person, todayStr()))}
+                        </span>
+                      )}
+                      {!person.is_active && !startingDate(person, todayStr()) && (
                         <span className="flex items-center whitespace-nowrap rounded-md border border-flagRed/40 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-normal text-flagRed">
                           Inactive
                         </span>

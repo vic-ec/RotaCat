@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import LoginPage from './LoginPage'
+import { supabase } from '../lib/supabase'
 
 const { signIn, desktop } = vi.hoisted(() => ({
   signIn: vi.fn(),
@@ -12,17 +13,18 @@ const { signIn, desktop } = vi.hoisted(() => ({
 const resendSignupOtp = vi.fn().mockResolvedValue({ error: null })
 const verifySignupOtp = vi.fn().mockResolvedValue({ error: null })
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ signIn, resendSignupOtp, verifySignupOtp }) }))
-vi.mock('../lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: vi.fn() } } }))
+vi.mock('../lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: vi.fn(), verifyOtp: vi.fn() } } }))
 vi.mock('../lib/useIsDesktop', () => ({ useIsDesktop: () => desktop.current }))
 vi.mock('../lib/useAuthMascot', () => ({ useAuthMascot: () => 'mascot.png' }))
 vi.mock('../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 
-function renderPage() {
+function renderPage(entry = '/login') {
   return render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<p>Dashboard</p>} />
+        <Route path="/reset-password" element={<p>Choose a new password</p>} />
       </Routes>
     </MemoryRouter>
   )
@@ -53,8 +55,50 @@ describe('LoginPage — desktop (lg and up)', () => {
     renderPage()
     const focusable = [...inlineForm().querySelectorAll('input, button, a')]
     expect(focusable.map(el => el.id || el.getAttribute('aria-label') || el.textContent.trim())).toEqual([
-      'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account',
+      'email', 'password', 'Show password', 'Forgot password?', 'Sign in', 'Create an account', 'Enter it',
     ])
+  })
+
+  it('the confirmation email\'s link opens the code window for that address', async () => {
+    resendSignupOtp.mockClear()
+    renderPage('/login?code=1&email=new%40example.com')
+    expect(await screen.findByLabelText('Confirmation code')).toBeInTheDocument()
+    expect(screen.getByText('new@example.com')).toBeInTheDocument()
+    expect(resendSignupOtp).not.toHaveBeenCalled()
+  })
+
+  it('"Have a confirmation code?" asks for the email, then the code, without sending a new one', async () => {
+    const user = userEvent.setup()
+    resendSignupOtp.mockClear()
+    renderPage()
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Enter it' }))
+    await user.type(document.querySelector('#have-code-email'), 'new@example.com')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.type(screen.getByLabelText('Confirmation code'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Confirm email' }))
+    await waitFor(() => expect(verifySignupOtp).toHaveBeenCalledWith('new@example.com', '123456'))
+    expect(resendSignupOtp).not.toHaveBeenCalled()
+    expect(await screen.findByText('Dashboard')).toBeInTheDocument()
+  })
+
+  it('the confirmation-code email box is not marked wrong until an address is wrong', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Enter it' }))
+    const box = document.querySelector('#have-code-email')
+    // Empty and left: no error.
+    await user.click(box)
+    await user.tab()
+    expect(box).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText('Enter a valid email address.')).not.toBeInTheDocument()
+    // A wrong address, once left: error.
+    await user.type(box, 'nope')
+    await user.tab()
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+    // Continue with nothing typed: error.
+    await user.clear(box)
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
   })
 
   it('gives the eye toggle its pressed state and the field it controls', async () => {
@@ -128,7 +172,7 @@ describe('LoginPage — desktop (lg and up)', () => {
     expect(document.activeElement).toBe(document.getElementById('password'))
   })
 
-  it('on an unconfirmed email: offers "Resend code", which opens the confirm-email dialog for that address', async () => {
+  it('on an unconfirmed email: offers "Enter code", which opens the confirm-email dialog for that address', async () => {
     const user = userEvent.setup()
     signIn.mockResolvedValue({ error: { message: 'Email not confirmed' } })
     renderPage()
@@ -139,7 +183,7 @@ describe('LoginPage — desktop (lg and up)', () => {
 
     const alert = document.querySelector('[role="alert"]')
     await waitFor(() => expect(alert).toHaveTextContent('Email not confirmed.'))
-    await user.click(within(alert).getByRole('button', { name: 'Resend code' }))
+    await user.click(within(alert).getByRole('button', { name: 'Enter code' }))
 
     const dialog = document.querySelector('[aria-labelledby="confirm-email-title"]')
     expect(dialog).toHaveAttribute('role', 'dialog')
@@ -181,6 +225,50 @@ describe('LoginPage — desktop (lg and up)', () => {
     await user.keyboard('{Escape}')
     expect(forgotWrapper).toHaveAttribute('inert')
     expect(inlineForm().closest('[inert]')).toBeNull()
+  })
+
+  it('on an expired temporary password: offers "Reset it", which opens Forgot password', async () => {
+    const user = userEvent.setup()
+    signIn.mockResolvedValue({ error: { code: 'temp_password_expired', message: 'expired' } })
+    renderPage()
+
+    await user.type(document.getElementById('email'), 'lucy@example.com')
+    await user.type(document.getElementById('password'), 'secret-pass-1!')
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Sign in' }))
+
+    const alert = document.querySelector('[role="alert"]')
+    await waitFor(() => expect(alert).toHaveTextContent('Your temporary password has expired.'))
+    await user.click(within(alert).getByRole('button', { name: 'Reset it' }))
+    expect(forgotDialog().parentElement).not.toHaveAttribute('inert')
+  })
+
+  it('resets a password by emailed code: wrong code explained, right code goes on to choose a new password', async () => {
+    const user = userEvent.setup()
+    supabase.auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+    supabase.auth.verifyOtp
+      .mockResolvedValueOnce({ error: { code: 'otp_expired', message: 'Token has expired or is invalid' } })
+      .mockResolvedValueOnce({ error: null })
+    renderPage()
+
+    await user.click(within(inlineForm()).getByRole('button', { name: 'Forgot password?' }))
+    const dialog = forgotDialog()
+    await user.type(within(dialog).getByLabelText('Email'), ' lucy@example.com')
+    await user.click(within(dialog).getByRole('button', { name: 'Send code' }))
+
+    expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('lucy@example.com', expect.any(Object))
+    const code = await within(dialog).findByLabelText('Reset code')
+    // One email a minute: the resend link counts it down.
+    expect(within(dialog).getByRole('button', { name: /Send another in \d+s/ })).toBeDisabled()
+
+    await user.type(code, '111111')
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent(/newest email/))
+    expect(supabase.auth.verifyOtp).toHaveBeenLastCalledWith({ email: 'lucy@example.com', token: '111111', type: 'recovery' })
+
+    await user.clear(code)
+    await user.type(code, '482913')
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    await screen.findByText('Choose a new password')
   })
 })
 

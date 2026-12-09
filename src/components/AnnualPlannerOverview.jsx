@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import Modal from './Modal'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerDetailsCard from './PlannerDetailsCard'
 import MonthSummary from './annual/MonthSummary'
 import LeaveRequestForm from './LeaveRequestForm'
+import { ANNUAL_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import SectionBar from './SectionBar'
@@ -150,8 +151,13 @@ export default function AnnualPlannerOverview({
   // boundary) has both copies in the document, and two controls can't
   // share one id or the label points at whichever came first.
   function renderRequestPanel(id) {
+    // Phone (doctors and admins alike): the request button leads, above the
+    // panel and its year stepper, as on the month views.
     return (
+      <>
+      <PlannerRequestButton label="Request annual leave" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
       <PlannerRequestPanel
+        actionAboveOnPhone
         eyebrow="Annual leave · Overview"
         // The legend in one place on every planner view: the panel's own
         // label row, beside what it explains.
@@ -169,6 +175,7 @@ export default function AnnualPlannerOverview({
           </>
         )}
       </PlannerRequestPanel>
+      </>
     )
   }
 
@@ -284,7 +291,7 @@ export default function AnnualPlannerOverview({
 
       {requestOpen && (
         <Modal title="Request annual leave" onClose={() => setRequestOpen(false)}>
-          <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="annual" onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
+          <LeaveRequestForm onCancel={() => setRequestOpen(false)} initialLeaveType="annual" leaveTypes={ANNUAL_PLANNER_LEAVE_TYPES} onSubmitted={() => { setRequestOpen(false); onRequestSubmitted?.() }} />
         </Modal>
       )}
     </div>

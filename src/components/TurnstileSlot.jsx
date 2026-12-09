@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
-import TurnstileWidget, { TURNSTILE_ENABLED } from './TurnstileWidget'
+import TurnstileWidget, { TURNSTILE_ENABLED, TurnstileProblem } from './TurnstileWidget'
 
 // The Turnstile widget as the auth modals carry it: appearance
 // "interaction-only", so nothing is shown while Cloudflare verifies the
@@ -20,11 +20,16 @@ import TurnstileWidget, { TURNSTILE_ENABLED } from './TurnstileWidget'
 //
 // `gap` is the space the slot opens above itself when shown, matching the
 // form's group gap. `ref` is the widget's own (for reset()).
+//
+// If the check cannot load or finish, the notice saying so is drawn below
+// the slot rather than inside it, where the collapsed box would hide it.
 const EASE = 'transition-[height,margin-top] duration-200 ease-out'
 
 const TurnstileSlot = forwardRef(function TurnstileSlot({ onVerify, onExpire, gap = 16, className = '' }, ref) {
   const slotRef = useRef(null)
   const innerRef = useRef(null)
+  const widgetRef = useRef(null)
+  const [problem, setProblem] = useState(null)
   const [interactive, setInteractive] = useState(false)
   const [contentHeight, setContentHeight] = useState(0)
   const [compact, setCompact] = useState(false)
@@ -56,7 +61,14 @@ const TurnstileSlot = forwardRef(function TurnstileSlot({ onVerify, onExpire, ga
   const height = interactive ? (contentHeight || (compact ? 140 : 65)) : 0
   const visible = height > 0
 
+  function setWidgetRef(handle) {
+    widgetRef.current = handle
+    if (typeof ref === 'function') ref(handle)
+    else if (ref) ref.current = handle
+  }
+
   return (
+    <>
     <div
       ref={slotRef}
       aria-hidden={!visible}
@@ -66,16 +78,20 @@ const TurnstileSlot = forwardRef(function TurnstileSlot({ onVerify, onExpire, ga
     >
       <div ref={innerRef}>
         <TurnstileWidget
-          ref={ref}
+          ref={setWidgetRef}
           appearance="interaction-only"
           size={compact ? 'compact' : 'flexible'}
           onVerify={onVerify}
           onExpire={onExpire}
           onBeforeInteractive={handleBeforeInteractive}
           onAfterInteractive={handleAfterInteractive}
+          onProblem={setProblem}
+          externalNotice
         />
       </div>
     </div>
+    <TurnstileProblem problem={problem} onRetry={() => widgetRef.current?.retry()} className="mt-4" />
+    </>
   )
 })
 

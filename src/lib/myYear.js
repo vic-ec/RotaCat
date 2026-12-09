@@ -150,7 +150,15 @@ export function leaveTotals(requests, year, today, allowance) {
     daysBooked: booked,
     daysTaken: taken,
     daysUpcoming: booked - taken,
-    pendingRequests: rows.filter(r => r.status === 'pending' && r.date_from >= ys && r.date_from <= ye).length,
+    // Pending is a queue, not a year total: every request still waiting
+    // that touches the year shown or hasn't ended yet, whatever its year
+    // (a request for next January shows in December). `pendingElsewhere`
+    // is the part outside the year shown, for the line under the number.
+    ...(() => {
+      const pending = rows.filter(r => r.status === 'pending' && (touches(r, ys, ye) || r.date_to >= today))
+        .sort((a, b) => a.date_from.localeCompare(b.date_from))
+      return { pendingRequests: pending.length, pendingElsewhere: pending.filter(r => !touches(r, ys, ye)) }
+    })(),
     sickDays: sick.reduce((s, r) => s + clipDays(r, ys, ye), 0),
     sickRequests: sick.length,
   }
@@ -357,9 +365,20 @@ export function onCallDates(entries, profileId, year) {
 // ── Leave record ───────────────────────────────────────────────────────
 
 // Every request touching the year (any status), newest first.
+// Which years a leave request belongs to in a year-by-year list of
+// requests (All Requests, My year's Leave tab): every year its dates touch,
+// and also the year it was made, decided (approved or rejected) or
+// cancelled in. A December decision about January leave then shows in both
+// years: the year it was dealt with, and the year it applies to.
+const yearOfTimestamp = ts => (ts ? new Date(ts).getFullYear() : null)
+export function requestInYear(request, year) {
+  if (touches(request, yearStart(year), yearEnd(year))) return true
+  return [request.created_at, request.reviewed_at, request.cancelled_at].some(ts => yearOfTimestamp(ts) === year)
+}
+
 export function leaveRecord(requests, year) {
   return (requests || [])
-    .filter(r => !NOT_LEAVE_TYPES.has(r.leave_type) && touches(r, yearStart(year), yearEnd(year)))
+    .filter(r => !NOT_LEAVE_TYPES.has(r.leave_type) && requestInYear(r, year))
     .sort((a, b) => b.date_from.localeCompare(a.date_from) || b.date_to.localeCompare(a.date_to))
 }
 
@@ -501,6 +520,26 @@ export function buildYearDays(year, { requests = [], holidays = new Map(), entri
       late: lateDates.has(date),
     }
   })
+}
+
+// What a day's cell in the month calendar shows, as one pill (or null for
+// a day off): leave wins over a shift ({ kind: 'leave', text: 'AL',
+// leaveType }); else the start of the shift this person holds on a
+// published roster ({ kind: 'shift', text: '08h', code, adjusted }), the
+// actual start with a * when its times were changed; else the consultant's
+// on-call day ({ kind: 'oncall', text: 'OC' }).
+export function dayPill(day, profileId, leaveCodeOf = t => t) {
+  if (day.leave) return { kind: 'leave', text: leaveCodeOf(day.leave.leave_type), leaveType: day.leave.leave_type }
+  const e = day.shift
+  if (e && e.profile_id === profileId && e.shift_types) {
+    const start = String(e.start_time_override || e.shift_types.start_time || '').slice(0, 2)
+    if (start) {
+      const adjusted = Boolean(e.start_time_override) && String(e.start_time_override).slice(0, 5) !== String(e.shift_types.start_time || '').slice(0, 5)
+      return { kind: 'shift', text: `${start}h${adjusted ? '*' : ''}`, code: e.shift_types.code, adjusted }
+    }
+  }
+  if (day.onCall) return { kind: 'oncall', text: 'OC' }
+  return null
 }
 
 // The same days as week columns, rows Monday to Sunday; null pads the

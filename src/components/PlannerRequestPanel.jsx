@@ -34,14 +34,23 @@ import { useAuth } from '../context/AuthContext'
 // whether or not they can file leave themself. Everything else renders for
 // everyone.
 //
+// `phoneMerged` is for the leave planners' month views, where on a phone
+// the month grid shares this panel's box and the action leads the page:
+// below lg the panel drops its own box (the workspace draws one around
+// panel and grid together, PHONE_PANEL_BOX) and its button (the workspace
+// puts a PlannerRequestButton above the box, where a longer month cannot
+// move it). On a desktop nothing changes.
+//
 // Placement is the same on every planner page, overview and month view
 // alike: on a desktop (lg+) it leads the sticky right-hand rail beside the
 // grid (see PANEL_RAIL); below that it sits above the grid, full width.
-export default function PlannerRequestPanel({ eyebrow, aside, stepper, children, headline, capacityBar, actionLabel, onAction, className = '', onBack, backLabel = 'Back to overview', belowStepper }) {
-  const { canSubmitLeave, isAdmin } = useAuth()
+// `actionAboveOnPhone` (the year overviews): below lg the caller puts a
+// PlannerRequestButton above the panel, over the year stepper, as the
+// month views do, so the panel keeps its own button for lg+ only.
+export default function PlannerRequestPanel({ eyebrow, aside, stepper, children, headline, capacityBar, actionLabel, onAction, className = '', onBack, backLabel = 'Back to overview', belowStepper, phoneMerged = false, actionAboveOnPhone = false }) {
 
   return (
-    <div data-testid="planner-request-panel" className={`rounded-xl border border-slate-line bg-gradient-to-br from-accent-tint to-canvas p-3 ${className}`}>
+    <div data-testid="planner-request-panel" className={`${phoneMerged ? 'lg:rounded-xl lg:border lg:border-slate-line lg:bg-gradient-to-br lg:from-accent-tint lg:to-canvas lg:p-3' : PANEL_BOX} ${className}`}>
       {onBack ? (
         // One grid, each control once in the DOM. Phone: back, stepper and
         // aside share a row. Desktop (lg+): eyebrow and aside on the first
@@ -67,14 +76,27 @@ export default function PlannerRequestPanel({ eyebrow, aside, stepper, children,
       {children}
       {headline}
       {capacityBar && <div className="mt-3">{capacityBar}</div>}
-      {(canSubmitLeave || isAdmin) && actionLabel && (
-        // "+" in front, as the Dashboard's and My year's Request leave.
-        <button type="button" onClick={onAction} className="btn-primary btn-page mt-2 flex w-full items-center justify-center gap-1.5 text-center">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {actionLabel}
-        </button>
-      )}
+      <PlannerRequestButton label={actionLabel} onClick={onAction} className={phoneMerged || actionAboveOnPhone ? 'mt-2 hidden lg:flex' : 'mt-2 flex'} />
     </div>
+  )
+}
+
+const PANEL_BOX = 'rounded-xl border border-slate-line bg-gradient-to-br from-accent-tint to-canvas p-3'
+// The same box, below lg only — drawn by a month workspace around its
+// panel and grid together (see phoneMerged).
+export const PHONE_PANEL_BOX = 'max-lg:rounded-xl max-lg:border max-lg:border-slate-line max-lg:bg-gradient-to-br max-lg:from-accent-tint max-lg:to-canvas max-lg:p-3'
+
+// The panel's action. "+" in front, as the Dashboard's and My year's
+// Request leave. Gated here (see above), so it renders nothing for someone
+// who cannot file leave. `className` sets its display (flex / hidden).
+export function PlannerRequestButton({ label, onClick, className = 'flex' }) {
+  const { canSubmitLeave, isAdmin } = useAuth()
+  if (!(canSubmitLeave || isAdmin) || !label) return null
+  return (
+    <button type="button" onClick={onClick} className={`btn-primary btn-page w-full items-center justify-center gap-1.5 text-center ${className}`}>
+      <Plus className="h-4 w-4" aria-hidden="true" />
+      {label}
+    </button>
   )
 }
 

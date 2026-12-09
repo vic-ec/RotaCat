@@ -29,8 +29,28 @@ vi.mock('../lib/leaveRequests', async () => {
   }
 })
 
+const fetchRosterOverlapEntries = vi.fn()
+const fetchCoverCandidates = vi.fn()
+const applyLeaveCover = vi.fn()
+vi.mock('../lib/leaveCover', async () => {
+  const actual = await vi.importActual('../lib/leaveCover')
+  return {
+    ...actual,
+    fetchRosterOverlapEntries: (...args) => fetchRosterOverlapEntries(...args),
+    fetchCoverCandidates: (...args) => fetchCoverCandidates(...args),
+    applyLeaveCover: (...args) => applyLeaveCover(...args),
+  }
+})
+const coverShift = (date, n = 1) => ({ entryId: `e-${n}`, date, rosterMonthId: 'rm-nov', shiftCode: 'WD_12', shiftLabel: 'WD 12h-22h', entry: { id: `e-${n}` } })
+
 describe('LeaveRequestForm', () => {
   beforeEach(() => {
+    fetchRosterOverlapEntries.mockReset().mockResolvedValue([])
+    fetchCoverCandidates.mockReset().mockResolvedValue({})
+    // As the real one: every shift not left for later is changed.
+    applyLeaveCover.mockReset().mockImplementation(async ({ shifts, choices }) => ({
+      changed: shifts.filter(sh => choices[sh.entryId] !== 'later').length, failed: [],
+    }))
     mockAuth = { profile: { id: 'doctor-1' }, isAdmin: false }
     submitLeaveRequest.mockReset()
     fetchAnnualCapacityPreview.mockReset().mockResolvedValue(null)
@@ -70,10 +90,21 @@ describe('LeaveRequestForm', () => {
     expect(screen.getByRole('button', { name: 'Submit request' })).toBeInTheDocument()
   })
 
-  it('an admin captures sick leave for another doctor: warned about the roster, filed under the doctor with capturedBy', async () => {
+  // Fills the capture form for Sam Rivers, sick, over the given dates.
+  async function fillCapture(user, from, to) {
+    render(<LeaveRequestForm captureOnly initialLeaveType="sick" />)
+    await user.click(await screen.findByLabelText('Leave for'))
+    await user.click(await screen.findByText('Rivers, Sam'))
+    await user.type(screen.getByLabelText('From'), from)
+    await user.clear(screen.getByLabelText('To'))
+    await user.type(screen.getByLabelText('To'), to)
+  }
+
+  it('an admin captures sick leave for a rostered doctor: a second panel asks about the shift, and Decide later leaves the roster alone', async () => {
     mockAuth = { profile: { id: 'admin-1' }, isAdmin: true, canSubmitLeave: true }
     fetchRosterOverlapShifts.mockResolvedValue([{ date: '2026-11-20', rosterMonthId: 'rm-nov' }])
-    submitLeaveRequest.mockResolvedValue({ overCapacity: false, captured: true, rosterOverlapDates: ['2026-11-20'] })
+    fetchRosterOverlapEntries.mockResolvedValue([coverShift('2026-11-20')])
+    submitLeaveRequest.mockResolvedValue({ overCapacity: false, captured: true, rosterOverlapDates: ['2026-11-20'], leaveRequestId: 'lr-1' })
     const user = userEvent.setup()
     render(<LeaveRequestForm captureOnly initialLeaveType="sick" />)
 
@@ -89,19 +120,102 @@ describe('LeaveRequestForm', () => {
     await user.type(screen.getByLabelText('From'), '2026-11-20')
     await user.clear(screen.getByLabelText('To'))
     await user.type(screen.getByLabelText('To'), '2026-11-20')
-    expect(await screen.findByTestId('roster-overlap-note')).toHaveTextContent('Rostered on 20 Nov — capturing leave will not remove the shift.')
-    // The warning links to that day on the roster, in a new tab.
-    const rosterLink = screen.getByRole('link', { name: 'Arrange cover: 20 Nov' })
-    expect(rosterLink).toHaveAttribute('href', '/roster/rm-nov?date=2026-11-20&doctor=doctor-2&mode=edit&cover=1')
-    expect(rosterLink).toHaveAttribute('target', '_blank')
+    expect(await screen.findByTestId('roster-overlap-note')).toHaveTextContent('Rostered on 20 Nov. You’ll choose what happens to the shift next.')
+
+    // Nothing is saved by the first panel.
+    await user.click(screen.getByRole('button', { name: 'Next: cover' }))
+    const panel = await screen.findByTestId('leave-cover-step')
+    expect(submitLeaveRequest).not.toHaveBeenCalled()
+    expect(panel).toHaveTextContent('What happens to the shift')
+    // The roster's four choices and Decide later, which is the default.
+    expect(screen.getAllByRole('radio').map(r => r.value)).toEqual(['replace', 'advertise', 'open', 'none', 'later'])
+    expect(screen.getByRole('radio', { name: 'Decide later' })).toBeChecked()
 
     await user.click(screen.getByRole('button', { name: 'Capture leave' }))
     await waitFor(() => expect(submitLeaveRequest).toHaveBeenCalledWith(expect.objectContaining({
       profileId: 'doctor-2', capturedBy: 'admin-1', leaveType: 'sick', dateFrom: '2026-11-20', dateTo: '2026-11-20',
     })))
-    expect(await screen.findByText(/Leave captured for Sam Rivers and approved\./)).toBeInTheDocument()
-    // The link survives the form reset, so the shift can still be reached.
+    expect(applyLeaveCover).toHaveBeenCalledWith(expect.objectContaining({ choices: { 'e-1': 'later' }, leaveRequestId: 'lr-1', profileId: 'doctor-2', adminId: 'admin-1' }))
+    expect(await screen.findByText(/Leave captured for Sam Rivers and approved\. 1 shift still needs cover\./)).toBeInTheDocument()
+    // The shift left for later can still be reached from here.
     expect(screen.getByRole('link', { name: 'Arrange cover: 20 Nov' })).toHaveAttribute('href', '/roster/rm-nov?date=2026-11-20&doctor=doctor-2&mode=edit&cover=1')
+  })
+
+  it('choosing a cover option updates the roster with the leave, and Back returns to the form untouched', async () => {
+    mockAuth = { profile: { id: 'admin-1' }, isAdmin: true, canSubmitLeave: true }
+    fetchRosterOverlapShifts.mockResolvedValue([{ date: '2026-11-20', rosterMonthId: 'rm-nov' }])
+    fetchRosterOverlapEntries.mockResolvedValue([coverShift('2026-11-20')])
+    submitLeaveRequest.mockResolvedValue({ overCapacity: false, captured: true, rosterOverlapDates: ['2026-11-20'], leaveRequestId: 'lr-1' })
+    const user = userEvent.setup()
+    await fillCapture(user, '2026-11-20', '2026-11-20')
+
+    await user.click(await screen.findByRole('button', { name: 'Next: cover' }))
+    await screen.findByTestId('leave-cover-step')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByLabelText('From')).toHaveValue('2026-11-20')
+    expect(submitLeaveRequest).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Next: cover' }))
+    await user.click(await screen.findByRole('radio', { name: 'Advertise for a locum' }))
+    await user.click(screen.getByRole('button', { name: 'Capture leave' }))
+    await waitFor(() => expect(applyLeaveCover).toHaveBeenCalledWith(expect.objectContaining({ choices: { 'e-1': 'advertise' } })))
+    const done = await screen.findByText(/Leave captured for Sam Rivers and approved\. Roster updated for 1 shift\./)
+    expect(done).not.toHaveTextContent('still need')
+  })
+
+  it('Replace now needs someone chosen before the leave can be captured', async () => {
+    mockAuth = { profile: { id: 'admin-1' }, isAdmin: true, canSubmitLeave: true }
+    fetchRosterOverlapShifts.mockResolvedValue([{ date: '2026-11-20', rosterMonthId: 'rm-nov' }])
+    fetchRosterOverlapEntries.mockResolvedValue([coverShift('2026-11-20')])
+    fetchCoverCandidates.mockResolvedValue({ '2026-11-20': [{ kind: 'doctor', id: 'doctor-9', name: 'Ann', surname: 'Landes', label: 'Ann Landes' }] })
+    submitLeaveRequest.mockResolvedValue({ overCapacity: false, captured: true, rosterOverlapDates: ['2026-11-20'], leaveRequestId: 'lr-1' })
+    const user = userEvent.setup()
+    await fillCapture(user, '2026-11-20', '2026-11-20')
+
+    await user.click(await screen.findByRole('button', { name: 'Next: cover' }))
+    await user.click(await screen.findByRole('radio', { name: 'Replace now' }))
+    expect(screen.getByRole('button', { name: 'Capture leave' })).toBeDisabled()
+    await user.click(await screen.findByLabelText(/Who takes the shift on/))
+    await user.click(await screen.findByText('Ann Landes'))
+    await user.click(screen.getByRole('button', { name: 'Capture leave' }))
+    await waitFor(() => expect(applyLeaveCover).toHaveBeenCalledWith(expect.objectContaining({
+      choices: { 'e-1': 'replace' },
+      replacements: { 'e-1': expect.objectContaining({ kind: 'doctor', id: 'doctor-9' }) },
+    })))
+  })
+
+  it('leave over several shifts: one row each, and Set all fills them in one go', async () => {
+    mockAuth = { profile: { id: 'admin-1' }, isAdmin: true, canSubmitLeave: true }
+    fetchRosterOverlapShifts.mockResolvedValue([{ date: '2026-11-20', rosterMonthId: 'rm-nov' }, { date: '2026-11-21', rosterMonthId: 'rm-nov' }])
+    fetchRosterOverlapEntries.mockResolvedValue([coverShift('2026-11-20', 1), coverShift('2026-11-21', 2)])
+    submitLeaveRequest.mockResolvedValue({ overCapacity: false, captured: true, rosterOverlapDates: ['2026-11-20', '2026-11-21'], leaveRequestId: 'lr-1' })
+    const user = userEvent.setup()
+    await fillCapture(user, '2026-11-20', '2026-11-21')
+
+    await user.click(await screen.findByRole('button', { name: 'Next: cover' }))
+    expect(await screen.findAllByTestId('leave-cover-shift')).toHaveLength(2)
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Set all 2 shifts to'))
+    await user.click(await screen.findByRole('option', { name: 'No cover' }))
+    // One of them is then left for later after all.
+    await user.click(screen.getByLabelText(/What happens to the shift on Sat, 21 Nov/))
+    await user.click(await screen.findByRole('option', { name: 'Decide later' }))
+    await user.click(screen.getByRole('button', { name: 'Capture leave' }))
+    await waitFor(() => expect(applyLeaveCover).toHaveBeenCalledWith(expect.objectContaining({ choices: { 'e-1': 'none', 'e-2': 'later' } })))
+    expect(await screen.findByText(/Roster updated for 1 shift\. 1 shift still needs cover\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Arrange cover: 21 Nov' })).toBeInTheDocument()
+  })
+
+  it('a doctor not rostered in the range captures in one panel, as before', async () => {
+    mockAuth = { profile: { id: 'admin-1' }, isAdmin: true, canSubmitLeave: true }
+    submitLeaveRequest.mockResolvedValue({ overCapacity: false, captured: true, rosterOverlapDates: [], leaveRequestId: 'lr-1' })
+    const user = userEvent.setup()
+    await fillCapture(user, '2026-11-20', '2026-11-20')
+    await user.click(screen.getByRole('button', { name: 'Capture leave' }))
+    await waitFor(() => expect(submitLeaveRequest).toHaveBeenCalled())
+    expect(screen.queryByTestId('leave-cover-step')).not.toBeInTheDocument()
+    expect(applyLeaveCover).not.toHaveBeenCalled()
   })
 
   it('the doctor picker filters as the admin types a name, and Enter picks the first match', async () => {
@@ -215,6 +329,24 @@ describe('LeaveRequestForm', () => {
     await user.click(screen.getByRole('button', { name: /submit request/i }))
 
     expect(await screen.findByText(/overlaps an existing leave request/i)).toBeInTheDocument()
+  })
+
+  it('single day: one Date field, filed as the same day at both ends, with an explainer', async () => {
+    const user = userEvent.setup()
+    render(<LeaveRequestForm />)
+    await user.click(screen.getByText('Annual leave'))
+    await user.click(await screen.findByRole('option', { name: /Single day/ }))
+
+    expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('To')).not.toBeInTheDocument()
+    expect(screen.getByText(/One day off, any day of the week; the hours are made up on another day/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Date'), '2027-01-18')
+    submitLeaveRequest.mockResolvedValue(undefined)
+    await user.click(screen.getByRole('button', { name: /submit request/i }))
+    await waitFor(() => expect(submitLeaveRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ leaveType: 'single_day', dateFrom: '2027-01-18', dateTo: '2027-01-18' })
+    ))
   })
 
   it('auto-fills Sunday when a Saturday is picked for a weekend exception', async () => {

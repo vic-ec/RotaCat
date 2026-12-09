@@ -155,7 +155,7 @@ describe('History batches', () => {
 
   it('summarises a batch in one line, naming the doctor affected', () => {
     const names = new Map([['doc-a', 'Alice Anderson']])
-    expect(summarizeRosterBatch({ changes: [change()] }, names)).toBe('Vacated · Mon 10 Aug · WD 08h-18h · Alice Anderson')
-    expect(summarizeRosterBatch({ changes: [change({ action: 'slot_remove' }), change({ id: 'c2', changed_at: '2026-08-09T10:00:01Z' })] }, names)).toBe('Locum slot removed · Mon 10 Aug · WD 08h-18h · Alice Anderson · +1 more')
+    expect(summarizeRosterBatch({ changes: [change()] }, names)).toBe('Vacated · Mon 10 Aug · 08h-18h · Alice Anderson')
+    expect(summarizeRosterBatch({ changes: [change({ action: 'slot_remove' }), change({ id: 'c2', changed_at: '2026-08-09T10:00:01Z' })] }, names)).toBe('Locum slot removed · Mon 10 Aug · 08h-18h · Alice Anderson · +1 more')
   })
 })

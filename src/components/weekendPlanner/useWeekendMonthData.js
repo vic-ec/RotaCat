@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import {
   saturdaysInRange, saturdaysInMonth, groupEntriesByWeekend, weekendExceptionRequestsBySaturday,
-  nextSaturdayToRequestOff, weekendCoverageSummary,
+  nextSaturdayToRequestOff, weekendCoverageSummary, approvedLeaveBySaturday,
 } from '../../lib/weekendPlanner'
 import { buildDoctorDisplayNames } from '../../lib/doctorNames'
 import { quarterMonthsFrom } from './viewHelpers'
@@ -9,7 +9,7 @@ import { quarterMonthsFrom } from './viewHelpers'
 // Everything the month view derives from the loaded data: weekends,
 // entries by weekend, names, requests and exceptions by weekend, and the
 // month's counts. Moved out of WeekendPlannerView as it was.
-export function useWeekendMonthData({ fetchBounds, entries, doctors, myWeekendRequests, weekendExceptions, profile, today, viewYear, viewMonth }) {
+export function useWeekendMonthData({ fetchBounds, entries, doctors, myWeekendRequests, weekendExceptions, approvedLeave = [], profile, today, viewYear, viewMonth }) {
   const saturdays = useMemo(
     () => saturdaysInRange(fetchBounds.from, fetchBounds.through),
     [fetchBounds]
@@ -94,6 +94,11 @@ export function useWeekendMonthData({ fetchBounds, entries, doctors, myWeekendRe
     return map
   }, [weekendExceptions])
 
+  // Doctors on other approved leave over each fetched weekend. Unlike an
+  // approved weekend off they can still be planned: the pickers list them
+  // apart, under "On leave".
+  const onLeaveBySaturday = useMemo(() => approvedLeaveBySaturday(approvedLeave, saturdays), [approvedLeave, saturdays])
+
   const monthSaturdays = useMemo(
     () => saturdaysInMonth(viewYear, viewMonth).filter(s => fetchedSet.has(s)),
     [viewYear, viewMonth, fetchedSet]
@@ -128,6 +133,6 @@ export function useWeekendMonthData({ fetchBounds, entries, doctors, myWeekendRe
   return {
     byWeekend, doctorById, displayNames, assignableDoctors, activeDoctorIds, myRequestsBySaturday, myName,
     requestSaturday, fetchedSet, exceptionsBySaturday, excusedBySaturday, monthSaturdays, monthEntryCount,
-    quarterEntryCount, monthStatusCounts,
+    quarterEntryCount, monthStatusCounts, onLeaveBySaturday,
   }
 }

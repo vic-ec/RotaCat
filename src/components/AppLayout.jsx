@@ -15,7 +15,7 @@ import ProfileAvatar, { StatusPicker } from '../components/ProfileAvatar'
 import { CATEGORY_LABELS } from '../lib/categoryLabels'
 import LogoutIcon from './icons/LogoutIcon'
 import WhatsNewToast from './WhatsNewToast'
-import { APP_VERSION } from '../lib/appVersion'
+import { versionLabel } from '../lib/appVersion'
 
 // ── Nav sets per role ──────────────────────────────────────
 // Each role sees a tailored nav — preserving the original
@@ -271,7 +271,7 @@ export default function AppLayout() {
             <span className="hidden lg:inline">Sign out</span>
           </button>
           {/* Version: the wide sidebar only; everyone has it on Account → About RotaCat. */}
-          <p className="mt-1 hidden px-3 text-[11px] text-ink-muted lg:block">{APP_VERSION.label}</p>
+          <p className="mt-1 hidden px-3 text-[11px] text-ink-muted lg:block">{versionLabel()}</p>
         </div>
       </aside>
 
@@ -281,7 +281,17 @@ export default function AppLayout() {
           lib/swipeNavigation). overflow-x-clip (not hidden — clip makes no
           scroll container, so the sticky header keeps working) contains the
           few pixels the incoming screen slides in from. */}
-      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pb-[calc(54px+env(safe-area-inset-bottom))] md:pb-0">
+      {/* Installed on an iPhone, the page is drawn under the status bar
+          (clock, signal, battery), which hid the top of every page. The
+          content starts below it (pt = the status bar's height, which is 0
+          in a browser and on desktop, so nothing moves there), and a strip
+          in the page colour is kept over that band so scrolled content
+          never shows through behind the clock. The Dashboard needs no
+          strip: its sheen header runs up under the status bar instead. */}
+      {!isDashboard && (
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[var(--status-safe)] bg-canvas md:hidden" />
+      )}
+      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pt-[var(--status-safe)] pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
         {/* Top bar — mobile only, and Dashboard-only: every other mobile
             page starts straight into its own content/nav instead, the same
             way a native app only brands its home tab. Sign-out lives on the
@@ -296,7 +306,7 @@ export default function AppLayout() {
             within the normal scroll flow instead, which tracks the visual
             viewport correctly through that. */}
         {isDashboard && (
-          <header className="sheen sheen-pinned sticky top-0 z-10 flex items-center justify-between gap-2 px-4 py-2 md:hidden">
+          <header className="sheen sheen-pinned sticky top-0 z-10 mt-[calc(var(--status-safe)*-1)] flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(0.5rem+var(--status-safe))] md:hidden">
             {/* Chrome role (docs/app-theme/SPEC.md): sheen, wordmark left,
                 avatar with its status dot right, no page title. Same
                 height as before. */}
@@ -346,7 +356,10 @@ export default function AppLayout() {
           tab is a state, not a button, so it takes no bevel (a deliberate
           departure from the spec's "mint filled square with the bevel").
           Icons unchanged. */}
-      <nav data-app-chrome className="sheen sheen-pinned fixed inset-x-0 bottom-0 z-10 flex rounded-t-[22px] pb-[env(safe-area-inset-bottom)] shadow-tabbar md:hidden">
+      {/* Exactly 54px of bar (plus --tabbar-safe under it): the edit bar,
+          toasts and the + button above it are all positioned against that
+          number, and a taller bar sat under the roster's edit bar. */}
+      <nav data-app-chrome className="sheen sheen-pinned fixed inset-x-0 bottom-0 z-10 flex rounded-t-[22px] pb-[var(--tabbar-safe)] shadow-tabbar md:hidden">
         {navItems.map((item) => (
           <NavLink
             state={{ navTab: true }}
@@ -354,7 +367,7 @@ export default function AppLayout() {
             to={item.to}
             end={item.end ?? false}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-1 py-1.5 text-[11px] transition-colors ${
+              `flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors ${
                 isActive ? 'font-semibold text-on-sheen' : 'font-medium text-on-sheen-2'
               }`
             }
@@ -362,7 +375,7 @@ export default function AppLayout() {
             {({ isActive }) => (
               <>
                 <span
-                  className={`relative inline-flex h-7 w-9 items-center justify-center rounded-lg transition-colors ${
+                  className={`relative inline-flex h-6 w-9 items-center justify-center rounded-lg transition-colors ${
                     isActive ? 'bg-on-sheen-accent/20 text-on-sheen-accent' : ''
                   }`}
                 >

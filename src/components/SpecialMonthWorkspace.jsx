@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { COLUMN_BADGE_LABEL, LEAVE_OTHER_COLUMN, LEAVE_CAPACITY_COLUMNS, LEAVE_CAPACITY_STATES, CAPACITY_DAY_WORDS } from '../lib/leaveYearGrid'
 import { resolveLeaveCapacityColumn } from '../lib/internRotations'
-import { SPECIAL_LEAVE_SOFT_CAP } from '../lib/leaveRequests'
+import { SPECIAL_LEAVE_SOFT_CAP, SPECIAL_PLANNER_LEAVE_TYPES } from '../lib/leaveRequests'
 import { todayStr, addDays } from '../lib/dateRange'
 import { daysBySlotsUsed } from '../lib/plannerCalendar'
 import {
@@ -11,7 +11,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import DateStepper from './DateStepper'
 import Modal from './Modal'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PHONE_PANEL_BOX, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerToolbar from './PlannerToolbar'
 import PlannerCalendarGrid from './PlannerCalendarGrid'
 import PlannerDetailsCard from './PlannerDetailsCard'
@@ -145,7 +145,11 @@ export default function SpecialMonthWorkspace({
           on both: "Overview" is the way out of this view, and a doctor
           shouldn't have to scroll past a whole panel to find the way
           back. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      {/* Phone: the request button leads, above the box, so a month with
+          more weeks cannot move it; the box below holds the panel's
+          controls and the month grid together. */}
+      <PlannerRequestButton label="Request special leave" onClick={() => openRequestLeave()} className="mb-3 flex lg:hidden" />
+      <div className={`flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start ${PHONE_PANEL_BOX}`}>
         {/* Desktop only: on a phone the way back is the arrow in the
             panel's top row (PlannerRequestPanel's onBack), and this
             toolbar had nothing else to show there. */}
@@ -172,6 +176,7 @@ export default function SpecialMonthWorkspace({
 
         <div className={`order-2 lg:order-none ${PANEL_RAIL}`}>
           <PlannerRequestPanel
+            phoneMerged
             onBack={onBack}
             eyebrow="Special leave · Month"
             // The legend on the panel's own label row (every planner view).
@@ -213,6 +218,7 @@ export default function SpecialMonthWorkspace({
             // Opened from the Special tab, so the type leads with Special
             // leave — still a plain dropdown the requester can change.
             initialLeaveType="special_leave"
+            leaveTypes={SPECIAL_PLANNER_LEAVE_TYPES}
             onSubmitted={() => { setRequestFormDate(null); onDataChanged?.() }}
           />
         </Modal>

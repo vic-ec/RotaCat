@@ -13,6 +13,9 @@ import TurnstileSlot from '../components/TurnstileSlot'
 import AuthModal from '../components/AuthModal'
 import AuthField from '../components/AuthField'
 import ConfirmEmailForm from '../components/ConfirmEmailForm'
+import { authErrorMessage, secondsToWait } from '../lib/authErrors'
+import { ADMIN_EMAIL } from '../lib/support'
+import { TEMP_PASSWORD_EXPIRED_SHORT } from '../lib/tempPassword'
 import {
   authButtonClass, AUTH_BUTTON_OUTLINE, AUTH_PANEL, AUTH_PANEL_TITLE, AUTH_CLOSE_BUTTON, AUTH_ERROR,
 } from '../lib/authStyles'
@@ -109,17 +112,43 @@ function SignInModal({ isOpen, onClose, triggerRef, formProps }) {
 // need its own submitted/not-submitted branch anyway. Stays mounted always
 // (isOpen just toggles visibility) for the same reason SignInModal does, so
 // the fade-free open/close stays instant and consistent between the two.
-function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
+//
+// Two steps, like sign-up: the email, then the 6-digit code that was sent
+// to it. A code rather than a link because mail scanners (the kind a
+// government mailbox sits behind) open every link in an email before the
+// person does, which spends a single-use reset link and left people on
+// "Link expired" at their first click. A correct code signs the person in
+// and `onVerified` takes them to /reset-password to choose the new
+// password. Links from emails sent before this change still land there too.
+function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, onVerified, triggerRef }) {
   const [email, setEmail] = useState('')
   const [emailTouched, setEmailTouched] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [code, setCode] = useState('')
+  const [checking, setChecking] = useState(false)
+  const [resent, setResent] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const turnstileRef = useRef(null)
   const emailRef = useRef(null)
 
   const emailInvalid = emailTouched && email.length > 0 && !isValidEmail(email)
+
+  // Auth's "you can only request this after N seconds": shown as a live
+  // countdown, with Send held until it runs out.
+  const [waitUntil, setWaitUntil] = useState(0)
+  const [wait, setWait] = useState(0)
+  useEffect(() => {
+    if (!waitUntil) { setWait(0); return undefined }
+    const tick = () => {
+      const left = Math.ceil((waitUntil - Date.now()) / 1000)
+      if (left <= 0) { setWait(0); setWaitUntil(0) } else setWait(left)
+    }
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [waitUntil])
 
   // Closing (X, backdrop, Escape, or "Back to sign in") resets the form —
   // otherwise reopening after a successful request would keep showing
@@ -127,23 +156,22 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
   useEffect(() => {
     if (!isOpen) {
       setSubmitted(false)
+      setCode('')
+      setResent(false)
       setEmail('')
       setEmailTouched(false)
       setError('')
+      setWaitUntil(0)
     }
   }, [isOpen])
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setError('')
-
-    if (TURNSTILE_ENABLED && !captchaToken) {
-      setError('Please complete the verification check.')
-      return
-    }
-
+  // Asks Auth to email a code. Used by the first step and by "Send a new
+  // one" on the second; either way the Turnstile token is spent.
+  async function sendCode() {
     setSubmitting(true)
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      // Only used by a link, which the current email no longer carries;
+      // kept so a project still on the older template keeps working.
       redirectTo: `${window.location.origin}/reset-password`,
       captchaToken,
     })
@@ -155,17 +183,55 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
     setCaptchaToken('')
 
     if (error) {
-      setError(error.message)
+      // "Wait N seconds": count it down and hold the button until then.
+      const seconds = secondsToWait(error.message)
+      if (seconds !== null) setWaitUntil(Date.now() + seconds * 1000)
+      else setError(authErrorMessage(error, 'code'))
+      return false
+    }
+    // Auth allows one email a minute per address.
+    setWaitUntil(Date.now() + 60 * 1000)
+    return true
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+
+    if (TURNSTILE_ENABLED && !captchaToken) {
+      setError('Please complete the verification check.')
       return
     }
-    setSubmitted(true)
+    if (await sendCode()) setSubmitted(true)
+  }
+
+  async function handleResend() {
+    setError('')
+    setResent(false)
+    if (await sendCode()) {
+      setResent(true)
+      setCode('')
+    }
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault()
+    setError('')
+    setChecking(true)
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'recovery' })
+    setChecking(false)
+    if (error) {
+      setError(authErrorMessage(error, 'code'))
+      return
+    }
+    onVerified?.()
   }
 
   return (
     <AuthModal
       open={isOpen}
-      size="small"
-      title={submitted ? 'Check your email' : 'Reset your password'}
+      size="medium"
+      title={submitted ? 'Enter your code' : 'Reset your password'}
       titleId="forgot-title"
       onClose={onClose}
       initialFocusRef={emailRef}
@@ -175,10 +241,10 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
           <button
             type="submit"
             form="forgot-password-form"
-            disabled={submitting || (TURNSTILE_ENABLED && !captchaToken)}
+            disabled={submitting || wait > 0 || (TURNSTILE_ENABLED && !captchaToken)}
             className={authButtonClass({ large: false })}
           >
-            {submitting ? 'Sending…' : 'Send reset link'}
+            {submitting ? 'Sending…' : wait > 0 ? `Send code in ${wait}s` : 'Send code'}
           </button>
           <p className="mt-3 text-center text-sm text-ink-light">
             Remembered it after all?{' '}
@@ -191,14 +257,62 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
     >
       {submitted ? (
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success-bg">
-            <svg className="h-6 w-6 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
           <p className="text-sm text-ink-muted">
-            If an account exists for {email}, we&apos;ve sent a link to reset your password.
-            It&apos;ll expire after a while, so use it soon.
+            {/* Kept short so it fits one row on the dialog's width and the
+                instruction below stays on the second. */}
+            If <span className="font-medium text-ink">{email.trim()}</span> has an account, we&apos;ve sent it a code.
+            <span className="block">Enter it below to choose a new password.</span>
+          </p>
+
+          <form onSubmit={handleVerify} className="mt-4 text-left">
+            <AuthField
+              id="reset-code"
+              label="Reset code"
+              name="reset-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              placeholder="123456"
+              controlClassName="text-center text-lg tracking-[0.3em] placeholder:tracking-normal"
+            />
+
+            {error && (
+              <div role="alert" className={`mt-4 ${AUTH_ERROR}`}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={checking || code.length !== 6}
+              className={authButtonClass({ large: false, extra: 'mt-4' })}
+            >
+              {checking ? 'Checking…' : 'Continue'}
+            </button>
+          </form>
+
+          <TurnstileSlot ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
+
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={submitting || wait > 0 || (TURNSTILE_ENABLED && !captchaToken)}
+            className={`mt-3 text-sm ${LINK_CLASS} disabled:no-underline disabled:opacity-60`}
+          >
+            {submitting ? 'Sending…'
+              : wait > 0 ? `${resent ? 'New code sent. ' : ''}Send another in ${wait}s`
+              : "Didn't get a code? Send a new one"}
+          </button>
+          <p className="mt-2 text-xs text-ink-light">
+            Check your junk folder too. Only the newest code works, and it lasts one hour.
+            <span className="block">
+              Still nothing after a few minutes? Email{' '}
+              <a href={`mailto:${ADMIN_EMAIL}`} className={LINK_CLASS}>{ADMIN_EMAIL}</a>.
+            </span>
           </p>
           <button
             type="button"
@@ -211,7 +325,7 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
       ) : (
         <form id="forgot-password-form" onSubmit={handleSubmit}>
           <p className="text-sm text-ink-muted">
-            Enter your account email and we&apos;ll send a password-reset link.
+            Enter your account email and we&apos;ll send you a 6-digit code to reset your password.
           </p>
 
           <AuthField
@@ -234,11 +348,84 @@ function ForgotPasswordModal({ isOpen, onClose, onBackToSignIn, triggerRef }) {
 
           <TurnstileSlot ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
 
-          {error && (
+          {(error || wait > 0) && (
             <div role="alert" className={`mt-4 ${AUTH_ERROR}`}>
-              {error}
+              {wait > 0 ? `Please wait ${wait} second${wait === 1 ? '' : 's'} before asking for another email.` : error}
             </div>
           )}
+        </form>
+      )}
+    </AuthModal>
+  )
+}
+
+// "Have a confirmation code?": for someone who registered, closed the page
+// before entering the emailed code, and has come back with it. Asks for
+// the email only, then shows the usual code form without sending a new
+// code (a new one would cancel the one in their hand).
+// `initialEmail` is the address from the confirmation email's own button
+// (/login?code=1&email=…): with it the email step is skipped.
+// Stays mounted while closed (`open` toggles it), like the sign-in and
+// reset dialogs: on an iPhone, a box created in the same tap that focuses it
+// lost focus again as the keyboard rose, so the dialog opened with the
+// keyboard closing. A box that already exists keeps its focus.
+function HaveCodeModal({ open, onClose, onConfirmed, initialEmail = '' }) {
+  const [email, setEmail] = useState(initialEmail)
+  const [touched, setTouched] = useState(false)
+  const [confirmedEmail, setConfirmedEmail] = useState(() => (isValidEmail(initialEmail) ? initialEmail : ''))
+  const [submitted, setSubmitted] = useState(false)
+  const emailRef = useRef(null)
+  // An empty box is never an error on its own: the dialog opens with the box
+  // focused, and focus leaving it (a tap elsewhere, the keyboard closing)
+  // must not turn it red. Only a typed address that is wrong, or pressing
+  // Continue with nothing valid, shows the error.
+  const valid = isValidEmail(email.trim())
+  const invalid = !valid && (submitted || (touched && email.trim().length > 0))
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    setSubmitted(true)
+    if (!isValidEmail(email.trim())) return
+    setConfirmedEmail(email.trim())
+  }
+
+  return (
+    <AuthModal
+      open={open}
+      size="medium"
+      title={confirmedEmail ? 'Confirm your email' : 'Enter your confirmation code'}
+      titleId="have-code-title"
+      onClose={onClose}
+      initialFocusRef={emailRef}
+    >
+      {confirmedEmail ? (
+        <ConfirmEmailForm email={confirmedEmail} haveCode showBackLink={false} onConfirmed={onConfirmed} />
+      ) : (
+        <form onSubmit={handleSubmit} noValidate>
+          <p className="text-sm text-ink-muted">
+            Enter the email you registered with, then use the code already in your inbox.
+            We won&apos;t send a new one unless you ask.
+          </p>
+          <AuthField
+            ref={emailRef}
+            id="have-code-email"
+            label="Email"
+            icon="mail"
+            className="mt-4"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); setSubmitted(false) }}
+            onBlur={() => setTouched(true)}
+            placeholder="Your email"
+            error={invalid ? 'Enter a valid email address.' : undefined}
+          />
+          <button type="submit" className={authButtonClass({ large: false, extra: 'mt-4' })}>
+            Continue
+          </button>
         </form>
       )}
     </AuthModal>
@@ -258,10 +445,18 @@ export default function LoginPage() {
   const [showSignInModal, setShowSignInModal] = useState(false)
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false)
   // Set when Supabase answers "Email not confirmed": the person registered
-  // but never entered the code. The error banner then offers "Resend code",
-  // which opens the confirm-email dialog for that address.
+  // but never entered the code. The error banner then offers "Enter code",
+  // which opens the confirm-email dialog for that address (it sends a code
+  // unless one went out in the last few minutes — see ConfirmEmailForm).
   const [unconfirmedEmail, setUnconfirmedEmail] = useState('')
   const [showConfirmEmail, setShowConfirmEmail] = useState(false)
+  // Set when sign-in refuses an admin-issued password past its 14 days.
+  // The banner then offers "Reset it", which opens Forgot password: a code
+  // to their inbox lets them choose a password without waiting for an admin.
+  const [tempExpired, setTempExpired] = useState(false)
+  const [showHaveCode, setShowHaveCode] = useState(false)
+  const [haveCodeEmail, setHaveCodeEmail] = useState('')
+  const [haveCodeRound, setHaveCodeRound] = useState(0)
   const signInTriggerRef = useRef(null)
   const forgotTriggerRef = useRef(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -274,6 +469,9 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const turnstileRef = useRef(null)
+  // Set while the security check has failed or stalled; its own notice says
+  // so, and "Checking your connection is secure…" steps aside for it.
+  const [captchaProblem, setCaptchaProblem] = useState(null)
   const verifying = TURNSTILE_ENABLED && !captchaToken
 
   // Deep link from ResetPasswordPage's "Request a new link" (an expired
@@ -282,6 +480,17 @@ export default function LoginPage() {
   // param is stripped right back out so it doesn't reopen on a later
   // back-navigation to this same URL.
   useEffect(() => {
+    // The confirmation email's "Enter this code in RotaCat" button. A "+"
+    // in an address arrives as a space in a query string; put it back.
+    if (searchParams.get('code') === '1') {
+      setHaveCodeEmail((searchParams.get('email') || '').trim().replace(/ /g, '+'))
+      setShowHaveCode(true)
+      const next = new URLSearchParams(searchParams)
+      next.delete('code')
+      next.delete('email')
+      setSearchParams(next, { replace: true })
+      return
+    }
     if (searchParams.get('forgot') === '1') {
       setShowForgotPasswordModal(true)
       setSearchParams(prev => {
@@ -303,6 +512,7 @@ export default function LoginPage() {
   async function handleSignIn(email, password) {
     setError(null)
     setUnconfirmedEmail('')
+    setTempExpired(false)
 
     if (verifying) {
       setError('Please complete the verification check.')
@@ -323,12 +533,13 @@ export default function LoginPage() {
       if (invalidCredentials) {
         setError('Incorrect email or password.')
       } else if (signInError.code === 'temp_password_expired') {
-        setError(signInError.message)
+        setError(TEMP_PASSWORD_EXPIRED_SHORT)
+        setTempExpired(true)
       } else if (signInError.message === 'Email not confirmed') {
         setError('Email not confirmed.')
         setUnconfirmedEmail(email)
       } else {
-        setError(signInError.message && signInError.message !== '{}' ? signInError.message : 'Something went wrong. Please try again.')
+        setError(authErrorMessage(signInError, 'signin'))
       }
       return { ok: false, invalidCredentials }
     }
@@ -354,20 +565,24 @@ export default function LoginPage() {
     if (!isDesktop) setShowSignInModal(true)
   }
 
-  const modalOpen = showSignInModal || showForgotPasswordModal || showConfirmEmail
+  const modalOpen = showSignInModal || showForgotPasswordModal || showConfirmEmail || showHaveCode
 
   const formProps = {
     onSubmit: handleSignIn,
     error,
     submitting,
     verifying,
+    captchaProblem: Boolean(captchaProblem),
     onForgotPassword: openForgotPasswordModal,
-    onDismissError: () => { setError(null); setUnconfirmedEmail('') },
+    onHaveCode: () => setShowHaveCode(true),
+    onDismissError: () => { setError(null); setUnconfirmedEmail(''); setTempExpired(false) },
     errorAction: unconfirmedEmail
-      ? { label: 'Resend code', onClick: () => { setShowSignInModal(false); setShowConfirmEmail(true) } }
-      : null,
+      ? { label: 'Enter code', onClick: () => { setShowSignInModal(false); setShowConfirmEmail(true) } }
+      : tempExpired
+        ? { label: 'Reset it', onClick: openForgotPasswordModal }
+        : null,
     captcha: TURNSTILE_ENABLED
-      ? <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
+      ? <TurnstileWidget ref={turnstileRef} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} onProblem={setCaptchaProblem} />
       : null,
   }
 
@@ -412,6 +627,12 @@ export default function LoginPage() {
               <Link to="/signup" className={SHEET_LINK_CLASS}>
                 Create an account
               </Link>
+            </p>
+            <p className="mt-2 text-center text-xs text-auth-sheet-ink-light">
+              Have a confirmation code?{' '}
+              <button type="button" onClick={() => setShowHaveCode(true)} className={SHEET_LINK_CLASS}>
+                Enter it
+              </button>
             </p>
           </div>
 
@@ -470,7 +691,7 @@ export default function LoginPage() {
       )}
       {showConfirmEmail && (
         <AuthModal
-          size="small"
+          size="medium"
           title="Confirm your email"
           titleId="confirm-email-title"
           onClose={() => setShowConfirmEmail(false)}
@@ -483,9 +704,19 @@ export default function LoginPage() {
           />
         </AuthModal>
       )}
+      {/* The key starts the dialog afresh after each close, and when the
+          confirmation email's link supplies the address. */}
+      <HaveCodeModal
+        key={`${haveCodeRound}:${haveCodeEmail}`}
+        open={showHaveCode}
+        initialEmail={haveCodeEmail}
+        onClose={() => { setShowHaveCode(false); setHaveCodeEmail(''); setHaveCodeRound(n => n + 1) }}
+        onConfirmed={() => { setShowHaveCode(false); navigate('/') }}
+      />
       <ForgotPasswordModal
         isOpen={showForgotPasswordModal}
         onClose={() => setShowForgotPasswordModal(false)}
+        onVerified={() => { setShowForgotPasswordModal(false); navigate('/reset-password') }}
         onBackToSignIn={backToSignInFromForgot}
         triggerRef={forgotTriggerRef}
       />

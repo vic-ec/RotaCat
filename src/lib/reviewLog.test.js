@@ -39,15 +39,15 @@ describe('rosterLogParts', () => {
   const base = { entry_date: '2026-11-01', shift_code: 'WE_08', changed_at: at }
   it('an assign over another doctor is a replacement: before is taken off, after is put on', () => {
     expect(rosterLogParts({ ...base, action: 'assign', profile_id_before: 'jenna', profile_id_after: 'musa' }))
-      .toEqual({ type: 'replaced', shift: 'Sun 1 Nov · WE 08h-20h', before: 'jenna', after: 'musa' })
+      .toEqual({ type: 'replaced', shift: 'Sun 1 Nov · 08h-20h', before: 'jenna', after: 'musa' })
   })
   it('a locum with no account is named from the row, not shown as unassigned', () => {
     expect(rosterLogParts({ ...base, action: 'assign', locum_name: 'Jo Marsh' }))
-      .toEqual({ type: 'assigned', shift: 'Sun 1 Nov · WE 08h-20h', person: null, personName: 'Jo Marsh' })
+      .toEqual({ type: 'assigned', shift: 'Sun 1 Nov · 08h-20h', person: null, personName: 'Jo Marsh' })
     // Taking over from a doctor: a replacement, and never the doctor who
     // came off shown as the one assigned.
     expect(rosterLogParts({ ...base, action: 'assign', profile_id_before: 'jenna', locum_name: 'Jo Marsh' }))
-      .toEqual({ type: 'replaced', shift: 'Sun 1 Nov · WE 08h-20h', before: 'jenna', after: null, afterName: 'Jo Marsh' })
+      .toEqual({ type: 'replaced', shift: 'Sun 1 Nov · 08h-20h', before: 'jenna', after: null, afterName: 'Jo Marsh' })
   })
   it('carries why a doctor came off the shift, as one phrase', () => {
     expect(rosterLogParts({ ...base, action: 'assign', profile_id_before: 'jenna', profile_id_after: 'musa', reason: 'leave', note: 'Sick leave' }).reason).toBe('Sick leave')
@@ -64,7 +64,7 @@ describe('rosterLogParts', () => {
   })
   it('move names both shifts', () => {
     expect(rosterLogParts({ ...base, action: 'move', profile_id_after: 'a', date_before: '2026-11-07', shift_code_before: 'WE_20' }))
-      .toMatchObject({ type: 'moved', moveFrom: 'Sat 7 Nov · WE 20h-10h', shift: 'Sun 1 Nov · WE 08h-20h' })
+      .toMatchObject({ type: 'moved', moveFrom: 'Sat 7 Nov · 20h-10h', shift: 'Sun 1 Nov · 08h-20h' })
   })
 })
 

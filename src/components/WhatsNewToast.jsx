@@ -43,7 +43,7 @@ export default function WhatsNewToast({ version = APP_VERSION }) {
       type="button"
       onClick={dismiss}
       data-testid="whats-new-toast"
-      className="fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-[rgb(var(--color-toast-edge)/0.55)] bg-[rgb(var(--color-toast-bg))] px-4 py-3 text-left text-sm text-[rgb(var(--color-toast-ink))] shadow-lg md:bottom-4 md:left-auto md:right-4 md:w-auto md:max-w-sm md:translate-x-0"
+      className="fixed bottom-[calc(70px+var(--tabbar-safe))] left-1/2 z-50 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-[rgb(var(--color-toast-edge)/0.55)] bg-[rgb(var(--color-toast-bg))] px-4 py-3 text-left text-sm text-[rgb(var(--color-toast-ink))] shadow-lg md:bottom-4 md:left-auto md:right-4 md:w-auto md:max-w-sm md:translate-x-0"
     >
       <span className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">What’s new in {version.label}</span>

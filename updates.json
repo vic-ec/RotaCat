@@ -1,5 +1,11 @@
 [
   {
+    "number": 572,
+    "version": "v1.572",
+    "mergedAt": "2026-12-09T12:15:24Z",
+    "summary": "Staff list: the columns are spaced evenly across the table"
+  },
+  {
     "number": 571,
     "version": "v1.571",
     "mergedAt": "2026-12-09T12:14:23Z",

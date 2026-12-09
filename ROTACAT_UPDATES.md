@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.572 | 9 Dec 2026 | 14:15 | Staff list: the columns are spaced evenly across the table |
 | v1.571 | 9 Dec 2026 | 14:14 | Install the app is now on the Account page on every device |
 | v1.570 | 9 Dec 2026 | 09:07 | Account: Install the app is there on every device |
 | v1.569 | 9 Dec 2026 | 08:49 | Planners: Request leave sits above the year on phones |

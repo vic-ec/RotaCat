@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import Modal from './Modal'
-import PlannerRequestPanel, { PANEL_RAIL } from './PlannerRequestPanel'
+import PlannerRequestPanel, { PANEL_RAIL, PlannerRequestButton } from './PlannerRequestPanel'
 import PlannerDetailsCard from './PlannerDetailsCard'
 import MonthSummary from './annual/MonthSummary'
 import LeaveRequestForm from './LeaveRequestForm'
@@ -150,8 +150,13 @@ export default function AnnualPlannerOverview({
   // boundary) has both copies in the document, and two controls can't
   // share one id or the label points at whichever came first.
   function renderRequestPanel(id) {
+    // Phone (doctors and admins alike): the request button leads, above the
+    // panel and its year stepper, as on the month views.
     return (
+      <>
+      <PlannerRequestButton label="Request annual leave" onClick={() => setRequestOpen(true)} className="mb-3 flex lg:hidden" />
       <PlannerRequestPanel
+        actionAboveOnPhone
         eyebrow="Annual leave · Overview"
         // The legend in one place on every planner view: the panel's own
         // label row, beside what it explains.
@@ -169,6 +174,7 @@ export default function AnnualPlannerOverview({
           </>
         )}
       </PlannerRequestPanel>
+      </>
     )
   }
 

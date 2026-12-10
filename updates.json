@@ -1,5 +1,11 @@
 [
   {
+    "number": 586,
+    "version": "v1.586",
+    "mergedAt": "2026-12-10T16:35:45Z",
+    "summary": "Swap alerts are now one short sentence, without anyone's hours"
+  },
+  {
     "number": 585,
     "version": "v1.585",
     "mergedAt": "2026-12-10T16:02:54Z",

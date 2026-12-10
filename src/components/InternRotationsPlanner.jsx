@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { todayStr } from '../lib/dateRange'
-import { fetchAllInternRotations, createInternRotation, updateInternRotation, deleteInternRotation } from '../lib/internRotations'
+import { fetchAllInternRotations, createInternRotation, updateInternRotation, deleteInternRotation, scheduledEndAfterRotationChange } from '../lib/internRotations'
 import InternRotationsMatrix from './InternRotationsMatrix'
 import EndOfRotationQueue from './EndOfRotationQueue'
 import RotationStatusTable from './RotationStatusTable'
@@ -160,15 +160,30 @@ export default function InternRotationsPlanner({ onChanged }) {
       startDate: rotation.start_date, endDate: rotation.end_date, ...patch,
     }
     await updateInternRotation(rotation.id, next)
+    await followRotationEnd(rotation.doctor_id, rows => rows.map(r => (r.id === rotation.id ? { ...r, end_date: next.endDate } : r)))
     await reload()
   }
   async function createRotationRaw(draft) {
     await createInternRotation(draft)
+    await followRotationEnd(draft.doctorId, rows => [...rows, { end_date: draft.endDate }])
     await reload()
   }
   async function deleteRotationRaw(rotation) {
     await deleteInternRotation(rotation.id, rotation.doctor_id)
+    await followRotationEnd(rotation.doctor_id, rows => rows.filter(r => r.id !== rotation.id))
     await reload()
+  }
+  // Keeps a scheduled deactivation on the end of the doctor's rotations
+  // when an edit moves that end (see scheduledEndAfterRotationChange).
+  async function followRotationEnd(doctorId, change) {
+    const doctor = interns.find(d => d.id === doctorId)
+    const before = rotations.filter(r => r.doctor_id === doctorId)
+    const nextDate = scheduledEndAfterRotationChange(doctor?.scheduled_inactive_date, before, change(before))
+    if (nextDate === undefined) return
+    const { error: updateError } = await supabase.from('profiles')
+      .update({ scheduled_inactive_date: nextDate })
+      .eq('id', doctorId)
+    if (updateError) throw new Error(updateError.message)
   }
 
   // End-of-rotation queue actions (EndOfRotationQueue below).

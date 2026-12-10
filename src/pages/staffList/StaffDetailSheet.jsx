@@ -37,13 +37,13 @@ export default function StaffDetailSheet({
 
   return (
     <>
-    <div className="fixed inset-0 z-40 scrim md:hidden" aria-hidden="true" />
+    <div className="fixed inset-0 z-40 scrim lg:hidden" aria-hidden="true" />
     <div
       ref={detailSheetRef}
       role="dialog"
       aria-modal="true"
       style={detailSheetSwipe.style}
-      className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-edge bg-canvas-raised px-5 pb-6 pt-3 shadow-raised md:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-edge bg-canvas-raised px-5 pb-6 pt-3 shadow-raised md:mx-auto md:max-w-xl lg:hidden"
     >
       <div {...detailSheetSwipe.handleProps} className="touch-none">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-line" />

@@ -91,6 +91,34 @@ describe('checkSwap: clean', () => {
   })
 })
 
+describe('checkSwap: a senior and a junior', () => {
+  const a = () => E('Dlamini', '2026-12-15', 'WD_08')
+  const b = () => E('Intern', '2026-12-17', 'WD_12')
+  const seniorIds = ['Dlamini', 'Jacobs', 'Reg']
+  const mate = (who, date, code) => E(who, date, code)
+  it('goes to an administrator when both shifts keep a senior', () => {
+    const [x, y] = [a(), b()]
+    const r = run({ a: x, b: y, cover: { entries: [x, y, mate('Jacobs', '2026-12-15', 'WD_08')], seniorIds } })
+    expect(r.tier).toBe('admin')
+    expect(r.findings.map(f => f.code)).toEqual(['cross_group'])
+  })
+  it('is blocked when the senior leaves a shift with no other senior', () => {
+    const [x, y] = [a(), b()]
+    const r = run({ a: x, b: y, cover: { entries: [x, y, mate('Junior', '2026-12-15', 'WD_08'), mate('Jacobs', '2026-12-15', 'WD_12')], seniorIds } })
+    expect(r.tier).toBe('blocked')
+    expect(r.findings.filter(f => f.tier === 'blocked').map(f => f.code)).toEqual(['senior_cover'])
+  })
+  it('does not count a locum as senior cover', () => {
+    const [x, y] = [a(), b()]
+    const r = run({ a: x, b: y, cover: { entries: [x, y, { ...mate('Jacobs', '2026-12-15', 'WD_08'), is_locum: true }], seniorIds } })
+    expect(r.tier).toBe('blocked')
+  })
+  it('stays blocked when nobody says who else is on the shifts', () => {
+    const r = run({ a: a(), b: b() })
+    expect(r.findings.map(f => f.code)).toContain('swap_group')
+  })
+})
+
 describe('checkSwap: blocked (4.1)', () => {
   const a = () => E('Dlamini', '2026-12-15', 'WD_08')
   it.each([

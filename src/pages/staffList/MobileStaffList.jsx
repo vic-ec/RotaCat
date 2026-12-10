@@ -7,14 +7,15 @@ import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText, shortDay, staff
 import { todayStr } from '../../lib/dateRange'
 import { KebabIcon } from './icons'
 
-// The staff list below `md`: stacked rows, grouped. Moved out of StaffListPage as it was.
+// The staff list below `lg` (phones, tablets and narrow windows — the
+// table's columns collide under about 1000px): stacked rows, grouped. Moved out of StaffListPage as it was.
 export default function MobileStaffList({
   isAdmin, canContact, stickyHeaderHeight, leaveProfileIds, neverSignedInIds, collapsedGroups,
   toggleGroupCollapsed, handleRowPointerDown, handleRowTouchEnd, cancelLongPress, handleRowClick,
   toggleQuickActions, groups,
 }) {
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       {groups.map(group => (
         <div key={group.key} className="mb-4 last:mb-0">
           {group.label && (() => {
@@ -82,9 +83,14 @@ export default function MobileStaffList({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">
-                      {person.name ? `${person.name} ` : ''}{person.surname}
-                    </span>
+                    {/* The temporary-password shield sits straight after
+                        the name, as in the desktop table. */}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="min-w-0 truncate text-sm font-medium text-ink">
+                        {person.name ? `${person.name} ` : ''}{person.surname}
+                      </span>
+                      {isAdmin && person.must_change_password && <TempPasswordIndicator className="flex-shrink-0" notSignedIn={!person.is_active || neverSignedInIds.has(person.id)} person={person} />}
+                    </div>
                     {/* line-clamp-2, not truncate: a long category
                         combo (e.g. "COSMO (Psych)") wraps to a
                         second line instead of silently cutting
@@ -101,17 +107,8 @@ export default function MobileStaffList({
                       )}
                     </div>
                   </div>
-                  {/* Chips, then the temp-password shield in a slot
-                      of its own just left of the kebab. The shield
-                      used to sit between the Admin and Inactive
-                      chips in one right-aligned run, so it landed
-                      beside the kebab on one row and a chip's width
-                      further left on the next. The slot is reserved
-                      on every row an admin sees (only admins ever
-                      get the shield), which also keeps the chips
-                      themselves lined up down the list. An inactive
-                      admin's two chips sit side by side on one line
-                      (the name truncates to make room). */}
+                  {/* Chips. An inactive admin's two sit side by side
+                      on one line (the name truncates to make room). */}
                   <div className="flex flex-shrink-0 items-center gap-1.5">
                     <div className="flex items-center gap-1">
                       {isAdmin && person.is_admin && (
@@ -134,11 +131,6 @@ export default function MobileStaffList({
                         </span>
                       )}
                     </div>
-                    {isAdmin && (
-                      <span className="flex w-5 flex-shrink-0 justify-center">
-                        {person.must_change_password && <TempPasswordIndicator notSignedIn={!person.is_active || neverSignedInIds.has(person.id)} person={person} />}
-                      </span>
-                    )}
                   </div>
                   {canContact && (
                     <button

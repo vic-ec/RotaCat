@@ -144,8 +144,15 @@ export function useStaffData({ isAdmin, location }) {
   }
 
   // The date an active account stops being active: an admin-set
-  // scheduled_inactive_date first, else the end of their rotation timeline.
-  const activeUntilFor = person => person.scheduled_inactive_date || rotationEndById[person.id] || null
+  // scheduled_inactive_date, or the end of their rotation timeline.
+  // When both are known the earlier one is shown: a deactivation scheduled
+  // for the day after the last rotation day reads as that last day.
+  const activeUntilFor = person => {
+    const scheduled = person.scheduled_inactive_date || null
+    const rotationEnd = rotationEndById[person.id] || null
+    if (scheduled && rotationEnd) return scheduled < rotationEnd ? scheduled : rotationEnd
+    return scheduled || rotationEnd
+  }
 
   return {
     activeAccounts, pending, locumContactCount, setLocumContactCount, loading, error, emailById,

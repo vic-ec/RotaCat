@@ -300,6 +300,32 @@ const END_OF_ROTATION_CATEGORIES = new Set(['Intern', 'Registrar'])
 // fully re-derivable from profiles + intern_rotations on every read.
 // Returns the flagged rotation block, or null if this doctor doesn't
 // belong in the queue.
+// A scheduled deactivation is normally set for the end of a doctor's
+// rotation timeline (that day or the next). When the timeline's end then
+// moves — a block extended, shortened, added or removed — the scheduled
+// date has to move with it, or the account switches off on the old date
+// while the rotation is still running. Returns the new
+// scheduled_inactive_date, or undefined when nothing should change: no
+// date scheduled, the end didn't move, or the date was never tied to the
+// rotation end (an admin picked some other day on purpose).
+// `before`/`after` are the doctor's rotations either side of the edit.
+export function scheduledEndAfterRotationChange(scheduledInactiveDate, before, after) {
+  if (!scheduledInactiveDate) return undefined
+  const lastEnd = rows => {
+    if (!rows || rows.length === 0) return undefined
+    if (rows.some(r => r.end_date === null)) return null
+    return rows.map(r => r.end_date).sort().pop()
+  }
+  const oldEnd = lastEnd(before)
+  const newEnd = lastEnd(after)
+  if (!oldEnd || newEnd === undefined || newEnd === oldEnd) return undefined
+  const gapDays = Math.round((Date.parse(scheduledInactiveDate) - Date.parse(oldEnd)) / 86400000)
+  if (gapDays !== 0 && gapDays !== 1) return undefined
+  // Open-ended now: nothing to deactivate at.
+  if (newEnd === null) return null
+  return new Date(Date.parse(newEnd) + gapDays * 86400000).toISOString().slice(0, 10)
+}
+
 export function endOfRotationFlag({ category, scheduledInactiveDate, rotations }, today = todayStr()) {
   if (!END_OF_ROTATION_CATEGORIES.has(category)) return null
   if (scheduledInactiveDate) return null

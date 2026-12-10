@@ -87,8 +87,8 @@ export default function StaffListPage() {
     historySort, setHistorySort,
   } = useRequestHistory({ isAdmin, tab, sub })
   const {
-    togglingId, togglingAdminId, statusConfirm, setStatusConfirm, statusConfirmSaving, requestToggleActive,
-    confirmStatusChange, toggleAdmin, approveAccount, rejectAccount,
+    togglingId, statusConfirm, setStatusConfirm, statusConfirmSaving, requestToggleActive,
+    confirmStatusChange, approveAccount, rejectAccount,
   } = useAccountActions({ loadAll })
   const {
     requestActioningId, approveRequest, rejectRequest,
@@ -228,11 +228,11 @@ export default function StaffListPage() {
             <DesktopStaffTable
               leaveDatesById={leaveDatesById}
               isAdmin={isAdmin} canContact={canContact} navigate={navigate} location={location}
-              togglingId={togglingId} togglingAdminId={togglingAdminId} emailById={emailById}
+              togglingId={togglingId} emailById={emailById}
               leaveProfileIds={leaveProfileIds} neverSignedInIds={neverSignedInIds}
               collapsedGroups={collapsedGroups} toggleGroupCollapsed={toggleGroupCollapsed}
               activeUntilFor={activeUntilFor} requestToggleActive={requestToggleActive}
-              toggleAdmin={toggleAdmin} openContactFlyout={openContactFlyout} contactMissing={contactMissing}
+              openContactFlyout={openContactFlyout} contactMissing={contactMissing}
               groups={groups}
             />
             {/* One button for both lists: with every category shut, the

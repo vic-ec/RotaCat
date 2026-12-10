@@ -13,7 +13,6 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
   const [adminCategory, setAdminCategory] = useState('')
   const [adminContractType, setAdminContractType] = useState('full')
   const [adminSubtype, setAdminSubtype] = useState(null)
-  const [adminIsAdmin, setAdminIsAdmin] = useState(false)
   const [adminIsActive, setAdminIsActive] = useState(true)
   // First day in the EC (profiles.ec_start_date): days before it aren't
   // held against the contracted minimum (lib/contractMinimum.js).
@@ -48,7 +47,6 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
     adminCategory !== (profile?.category || '') ||
     (categoryNeedsContractChoice(adminCategory) && adminContractType !== (profile?.contract_type || 'full')) ||
     (categoryNeedsContractChoice(adminCategory) && adminContractType === 'Junior_Doctor_Overtime' && adminSubtype !== (profile?.psych_subcategory || null)) ||
-    adminIsAdmin !== (profile?.is_admin === true) ||
     (adminRole === 'doctor' && adminEcStart !== (profile?.ec_start_date || ''))
 
   async function saveAdminAccountFields() {
@@ -77,7 +75,9 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
         // The scheduler reads this and only knows senior/junior: a locum
         // who becomes a doctor must not keep the locum group.
         ...(adminRole === 'doctor' ? { swap_group: defaultSwapGroupForCategory(finalCategory) } : {}),
-        is_admin: adminRole === 'clerk' ? false : adminIsAdmin,
+        // Admin status has its own confirmed save (saveAdminFlag below);
+        // a clerk account just never carries it.
+        ...(adminRole === 'clerk' ? { is_admin: false } : {}),
         ...(adminRole === 'doctor' ? { ec_start_date: adminEcStart || null } : {}),
       })
       .eq('id', targetId)
@@ -107,6 +107,15 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
     setAdminSaving(false)
     flashSaved(setAdminJustSaved)
     reloadTarget()
+  }
+
+  // ── Admin status: saved by itself, after the inline confirmation ──
+  // (AdminAccessConfirm). Returns an error message, or null when saved.
+  async function saveAdminFlag(nextIsAdmin) {
+    const { error } = await supabase.from('profiles').update({ is_admin: nextIsAdmin }).eq('id', targetId)
+    if (error) return error.message.replace(/^.*?: /, '')
+    await reloadTarget()
+    return null
   }
 
   // ── Status: active/inactive (admin-editable, its own section) ──
@@ -139,9 +148,9 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
 
   return {
     adminRole, setAdminRole, adminCategory, setAdminCategory, adminContractType, setAdminContractType,
-    adminSubtype, setAdminSubtype, adminIsAdmin, setAdminIsAdmin, adminIsActive, setAdminIsActive, adminEcStart,
+    adminSubtype, setAdminSubtype, adminIsActive, setAdminIsActive, adminEcStart,
     setAdminEcStart, adminSaving, adminJustSaved, adminMsg, statusMsg, statusConfirmNextActive,
     setStatusConfirmNextActive, statusConfirmSaving, handleAdminRoleChange, handleAdminCategoryChange,
-    adminFieldsDirty, saveAdminAccountFields, confirmStatusChange,
+    adminFieldsDirty, saveAdminAccountFields, saveAdminFlag, confirmStatusChange,
   }
 }

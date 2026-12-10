@@ -1,5 +1,11 @@
 [
   {
+    "number": 582,
+    "version": "v1.582",
+    "mergedAt": "2026-12-10T07:48:11Z",
+    "summary": "Staff list is simpler; making someone an admin now asks you to confirm; rotation end dates show correctly"
+  },
+  {
     "number": 581,
     "version": "v1.581",
     "mergedAt": "2026-12-09T18:38:07Z",

@@ -3,7 +3,7 @@ import Modal from '../Modal'
 import SheetFooter from '../SheetFooter'
 import Tag from '../Tag'
 import DayStrip from '../DayStrip'
-import { ThumbsUp } from 'lucide-react'
+import { Info, ThumbsUp } from 'lucide-react'
 import { SwapRuleIcon } from './SwapRuleTags'
 import {
   callSwap, fetchMyUpcomingShifts, fetchPeople, fullName, longDate, nameAndCategory, reasonRequired, shiftHours, shiftKindLabel,
@@ -242,7 +242,10 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
             </ul>
           )}
           {kind === 'swap' && candidates.length > 0 && (
-            <p className="mt-1.5 text-xs text-ink-muted" data-testid="swap-key">Thumbs up: swaps as soon as they accept. (!): needs admin approval, tap to see why.</p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted" data-testid="swap-key">
+              <span className="inline-flex items-center gap-1"><ThumbsUp className="h-3.5 w-3.5 text-success" aria-label="Thumbs up" />swaps as soon as they accept</span>
+              <span className="inline-flex items-center gap-1"><Info className="h-3.5 w-3.5 text-flagAmber" aria-label="Info" />needs admin approval, tap to see why</span>
+            </p>
           )}
           {list?.unavailable > 0 && (
             <p className="mt-1.5 text-xs text-ink-muted">

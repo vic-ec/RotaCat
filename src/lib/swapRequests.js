@@ -306,7 +306,11 @@ const FINDING_LABEL = {
 }
 
 // Each rule in one plain sentence, for the explainer behind every alert.
-const OTHER_RULE = { title: 'Needs admin approval', rule: 'Something about this swap touches a scheduling rule, so an administrator checks it before the roster changes.' }
+const OTHER_RULE = {
+  title: 'Scheduling rule',
+  rule: 'This swap touches a scheduling rule that affects you or the person you want to swap with.',
+  fallback: 'Admin needs to review the swap request to see what it does to the roster. If admin approves it, the roster is updated.',
+}
 export const RULE_INFO = {
   cover_only: { title: 'Cover only', rule: 'When nobody gives a shift back, hours have to be made up elsewhere, so an administrator always decides.' },
   inside_48_hours: { title: 'Inside 48 hours', rule: 'A swap for a shift that starts within 48 hours always goes to an administrator, so the team on the floor is never surprised.' },
@@ -328,13 +332,13 @@ export const RULE_NEXT = {
   admin: 'It is your decision. If you approve, the roster changes at once and both doctors are told.',
 }
 
-// What one doctor may read of a request's findings: their own in full, and
-// anything about the other doctor only as "needs admin" (the same cut the
-// server makes in its review answer). Administrators read everything.
+// What one doctor may read of a request's findings (the same cut the
+// server makes): every rule that needs an administrator, and what blocks
+// the swap only when it is about them. Administrators read everything.
 export function findingsFor(findings, viewerId, admin = false) {
-  return (findings || []).map(f => (admin || f.doctorId == null || f.doctorId === viewerId
+  return (findings || []).map(f => (admin || f.tier !== 'blocked' || f.doctorId == null || f.doctorId === viewerId
     ? f
-    : { code: 'other', tier: f.tier, doctorId: null, message: f.tier === 'blocked' ? '' : 'Something on the other doctor\'s side needs an administrator to look at it.' }))
+    : { code: 'other', tier: f.tier, doctorId: null, message: '' }))
 }
 
 // The alerts on a request, one per rule: [{ code, title, rule, effects }].
@@ -348,6 +352,8 @@ export function ruleAlerts(findings, kind) {
     if (f.message && !byCode.get(code).effects.includes(f.message)) byCode.get(code).effects.push(f.message)
   }
   if (kind === 'cover' && !byCode.has('cover_only')) byCode.set('cover_only', { code: 'cover_only', ...RULE_INFO.cover_only, effects: [] })
+  // An alert with nothing specific to say still says what happens.
+  for (const a of byCode.values()) if (a.effects.length === 0 && a.fallback) a.effects.push(a.fallback)
   return [...byCode.values()]
 }
 

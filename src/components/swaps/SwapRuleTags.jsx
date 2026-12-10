@@ -5,11 +5,12 @@ import SwapRuleExplainer from './SwapRuleExplainer'
 import { ruleAlerts } from '../../lib/swapRequests'
 
 // "No rules affected", or one alert per rule. Each alert is a button that
-// opens its explainer: the rule, what this swap does to it, what happens
-// next. `context`: 'ask' | 'reply' | 'waiting' | 'admin'.
-export default function SwapRuleTags({ findings, kind, context = 'waiting' }) {
+// opens its explainer: why it appeared and what happens next.
+// `context`: 'ask' | 'reply' | 'waiting' | 'admin'. `who`: { viewerId,
+// people, admin }, for the wording (see ruleAlerts).
+export default function SwapRuleTags({ findings, kind, context = 'waiting', who = {} }) {
   const [open, setOpen] = useState(null)
-  const alerts = ruleAlerts(findings, kind)
+  const alerts = ruleAlerts(findings, kind, who)
   if (alerts.length === 0) {
     return <Tag variant="status" tone="success" className="gap-1"><Check className="h-3.5 w-3.5" aria-hidden="true" />No rules affected</Tag>
   }
@@ -26,9 +27,9 @@ export default function SwapRuleTags({ findings, kind, context = 'waiting' }) {
 }
 
 // The same alerts collapsed to one info button, for a tight list row.
-export function SwapRuleIcon({ findings, kind, context = 'ask', label = 'Needs admin approval: see why' }) {
+export function SwapRuleIcon({ findings, kind, context = 'ask', label = 'Needs admin approval: see why', who = {} }) {
   const [open, setOpen] = useState(false)
-  const alerts = ruleAlerts(findings, kind)
+  const alerts = ruleAlerts(findings, kind, who)
   const shown = alerts.length ? alerts : ruleAlerts([{ code: 'other', tier: 'admin' }])
   return (
     <>

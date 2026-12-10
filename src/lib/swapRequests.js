@@ -305,31 +305,28 @@ const FINDING_LABEL = {
   weekend_split: 'Weekend split',
 }
 
-// Each rule in one plain sentence, for the explainer behind every alert.
-const OTHER_RULE = {
-  title: 'Scheduling rule',
-  rule: 'This swap touches a scheduling rule that affects you or the person you want to swap with.',
-  fallback: 'Admin needs to review the swap request to see what it does to the roster. If admin approves it, the roster is updated.',
+// Why each alert appears, in one sentence. `who` is "You" or a colleague's
+// full name. No figures: a colleague's hours are not the reader's to see.
+const RULE_INFO = {
+  cover_only: { title: 'Cover only', why: () => 'Nobody gives a shift back, so the hours have to be made up elsewhere.' },
+  inside_48_hours: { title: 'Inside 48 hours', why: () => 'A shift in this swap starts in less than 48 hours.' },
+  backward_rotation: { title: 'Earlier shift next day', why: who => `${who} would start earlier than the shift the day before.` },
+  day_run: { title: 'Too many days in a row', why: who => `${who} would work too many day shifts in a row.` },
+  night_run: { title: 'Too many nights in a row', why: who => `${who} would work too many night shifts in a row.` },
+  hours_over: { title: 'Hours over the limit', why: who => `${who} would be over the monthly hours limit.` },
+  hours_under: { title: 'Hours under the minimum', why: who => `${who} would be under the monthly minimum hours.` },
+  days_off: { title: 'Too few days off', why: who => `${who} would have too few days off in the month.` },
+  registrar_teaching_if_necessary: { title: 'Teaching day', why: who => `${who} would work on the registrars' teaching day.` },
+  weekend_split: { title: 'Weekend split', why: who => `${who} would work only one day of a weekend, or a day and a night shift on it.` },
 }
-export const RULE_INFO = {
-  cover_only: { title: 'Cover only', rule: 'When nobody gives a shift back, hours have to be made up elsewhere, so an administrator always decides.' },
-  inside_48_hours: { title: 'Inside 48 hours', rule: 'A swap for a shift that starts within 48 hours always goes to an administrator, so the team on the floor is never surprised.' },
-  backward_rotation: { title: 'Earlier shift next day', rule: 'A shift should not start earlier than the one the day before, so there is enough rest in between.' },
-  day_run: { title: 'Too many days in a row', rule: 'There is a limit on how many day shifts a doctor works in a row.' },
-  night_run: { title: 'Too many nights in a row', rule: 'There is a limit on how many night shifts a doctor works in a row.' },
-  hours_over: { title: 'Hours over the limit', rule: 'Each doctor has a monthly hours limit set by their contract.' },
-  hours_under: { title: 'Hours under the minimum', rule: 'Each doctor has a minimum number of hours to work each month, set by their contract.' },
-  days_off: { title: 'Too few days off', rule: 'Each doctor needs a minimum number of days off.' },
-  registrar_teaching_if_necessary: { title: 'Teaching day', rule: 'Registrars are kept free for teaching where possible.' },
-  weekend_split: { title: 'Weekend split', rule: 'A doctor normally works both days of a weekend or neither, and the same kind of shift on both, so everyone gets whole weekends off.' },
-}
+const OTHER_RULE = { title: 'Scheduling rule', why: () => 'This swap touches a scheduling rule, so admin reviews it before the roster is updated.' }
 
 // What happens next, by where the alert is being read.
 export const RULE_NEXT = {
-  ask: 'You can still ask. If your colleague accepts, an administrator decides, and the roster changes only once they approve.',
-  reply: 'If you accept, an administrator decides. The roster changes only once they approve.',
-  waiting: 'An administrator has been told and will approve or decline. Both doctors are notified.',
-  admin: 'It is your decision. If you approve, the roster changes at once and both doctors are told.',
+  ask: 'You can still ask: admin decides once your colleague accepts.',
+  reply: 'If you accept, admin decides before the roster changes.',
+  waiting: 'Admin has been told and will decide.',
+  admin: '',
 }
 
 // What one doctor may read of a request's findings (the same cut the
@@ -341,19 +338,34 @@ export function findingsFor(findings, viewerId, admin = false) {
     : { code: 'other', tier: f.tier, doctorId: null, message: '' }))
 }
 
-// The alerts on a request, one per rule: [{ code, title, rule, effects }].
-// `effects` are the server's own sentences about this particular swap.
-export function ruleAlerts(findings, kind) {
+// Everyone named on a request, by id, for the alerts' wording.
+export function peopleOf(request) {
+  const out = {}
+  if (request?.requester_id) out[request.requester_id] = request.requester
+  if (request?.target_id && request.winner) out[request.target_id] = request.winner
+  for (const t of request?.targets || []) if (t.person) out[t.target_id] = t.person
+  return out
+}
+
+// The alerts on a request, one per rule: [{ code, title, lines }].
+// A doctor reads one short sentence a rule ("You would be over the monthly
+// hours limit."). An administrator reads the server's own sentences, with
+// the figures, because they decide.
+export function ruleAlerts(findings, kind, { viewerId = null, people = {}, admin = false } = {}) {
   const byCode = new Map()
+  const add = (code, line) => {
+    const info = RULE_INFO[code] || OTHER_RULE
+    const key = RULE_INFO[code] ? code : 'other'
+    if (!byCode.has(key)) byCode.set(key, { code: key, title: info.title, lines: [] })
+    if (line && !byCode.get(key).lines.includes(line)) byCode.get(key).lines.push(line)
+  }
   for (const f of findings || []) {
     if (f.tier === 'blocked') continue
-    const code = RULE_INFO[f.code] ? f.code : 'other'
-    if (!byCode.has(code)) byCode.set(code, { code, ...(RULE_INFO[code] || OTHER_RULE), effects: [] })
-    if (f.message && !byCode.get(code).effects.includes(f.message)) byCode.get(code).effects.push(f.message)
+    const info = RULE_INFO[f.code] || OTHER_RULE
+    const who = f.doctorId == null ? 'One of you' : f.doctorId === viewerId ? 'You' : people[f.doctorId] ? fullName(people[f.doctorId]) : 'Your colleague'
+    add(f.code, admin && f.message ? f.message : info.why(who))
   }
-  if (kind === 'cover' && !byCode.has('cover_only')) byCode.set('cover_only', { code: 'cover_only', ...RULE_INFO.cover_only, effects: [] })
-  // An alert with nothing specific to say still says what happens.
-  for (const a of byCode.values()) if (a.effects.length === 0 && a.fallback) a.effects.push(a.fallback)
+  if (kind === 'cover') add('cover_only', RULE_INFO.cover_only.why())
   return [...byCode.values()]
 }
 

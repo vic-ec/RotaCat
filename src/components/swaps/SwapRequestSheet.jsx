@@ -230,7 +230,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
                     {kind === 'cover'
                       ? <span className="px-3"><Tag variant="status" tone="neutral">+{c.hours_after - c.hours_before}h</Tag></span>
                       : c.tier === 'admin'
-                        ? <SwapRuleIcon findings={c.findings} context="ask" label={`Needs admin approval: see why (${fullName(person)}, ${shortDate(c.date)})`} />
+                        ? <SwapRuleIcon findings={c.findings} context="ask" who={{ viewerId: profile.id, people }} label={`Needs admin approval: see why (${fullName(person)}, ${shortDate(c.date)})`} />
                         : (
                           <span role="img" aria-label="Swaps at once, no approval needed" title="Swaps at once" className="flex h-11 w-11 flex-shrink-0 items-center justify-center md:h-9 md:w-9">
                             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success-bg text-success"><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></span>

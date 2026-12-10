@@ -18,7 +18,7 @@ import { notifyBadgesChanged } from '../lib/navBadges'
 import { todayStr, MONTH_ABBR } from '../lib/dateRange'
 import { swapParticipantProblem } from '../lib/swapRules'
 import {
-  askedSummary, fetchSwapRequests, findingsFor, fullName, nameAndCategory, requestStatus, splitAdminSwaps, splitMySwaps, statusForViewer,
+  askedSummary, fetchSwapRequests, findingsFor, fullName, peopleOf, nameAndCategory, requestStatus, splitAdminSwaps, splitMySwaps, statusForViewer,
 } from '../lib/swapRequests'
 
 const STATUS_FILTERS = [
@@ -67,7 +67,7 @@ function SwapRow({ request, mode, viewerId, selected, onOpen }) {
         onClick={onOpen}
       >
         {request.status === 'awaiting_admin' && (mode === 'admin' || mode === 'mine') && (
-          <SwapRuleTags findings={findingsFor(request.admin_reasons, viewerId, mode === 'admin')} kind={request.kind} context={mode === 'admin' ? 'admin' : 'waiting'} />
+          <SwapRuleTags findings={findingsFor(request.admin_reasons, viewerId, mode === 'admin')} kind={request.kind} context={mode === 'admin' ? 'admin' : 'waiting'} who={{ viewerId, people: peopleOf(request), admin: mode === 'admin' }} />
         )}
       </RequestRow>
     </div>

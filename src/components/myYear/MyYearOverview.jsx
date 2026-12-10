@@ -13,6 +13,7 @@ import { shortWeekdayDate } from '../../lib/whosAway'
 import YearGlance, { MonthCalendar, MonthKey } from './YearGlance'
 import { daysByMonth } from '../../lib/myYear'
 import { ActionSheet } from '../ActionSheet'
+import DetailInfoButton from '../DetailInfoButton'
 import { plural } from '../../lib/text'
 
 const rangeWithYear = r => `${formatShortDateRange(r.from, r.to)} ${r.to.slice(0, 4)}`
@@ -73,7 +74,7 @@ export function BreaksCard({ breaks, year, longBreakDays }) {
   return (
     <div className="card overflow-hidden" data-testid="my-year-breaks">
       <dl className="divide-y divide-slate-line">
-        <Line label="Last break">
+        <Line label={<span className="inline-flex items-center gap-1">Last break<DetailInfoButton text="A break is 5 or more days of annual leave in a row." label="What counts as a break" /></span>}>
           {noneSinceJoining ? 'None since joining' : (
             <>
               <span>{rangeWithYear(last)} · {last.ongoing ? 'on a break now' : `${plural(last.daysAgo, 'day')} ago`}</span>
@@ -86,9 +87,6 @@ export function BreaksCard({ breaks, year, longBreakDays }) {
           {next ? `${rangeWithYear(next)} · in ${plural(next.daysAway, 'day')}` : 'None booked'}
         </Line>
       </dl>
-      <p className="border-t border-slate-line px-4 py-2 text-xs text-ink-muted">
-        A break is 5 or more days of annual leave in a row.
-      </p>
     </div>
   )
 }

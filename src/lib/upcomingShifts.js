@@ -22,19 +22,21 @@ export function shiftWindow(entry) {
   return { start, end }
 }
 
-// 'night' is the shift type's own flag, never guessed from the hours. A
-// 'late' is any other shift that starts at midday or later, or runs past
-// midnight; the rest are 'day'.
+// 'night' is the shift type's own flag, never guessed from the hours.
+// Otherwise by start, as the roster names them: 'midday' from 12:00 (the
+// weekday 12h, the weekend and public holiday 13h), 'late' from 15:00 or
+// any shift that runs past midnight; the rest are 'day' (08h).
 export function shiftKind(entry) {
   const st = entry?.shift_type
   if (st?.is_night_shift) return 'night'
   const start = timeToMinutes(st?.start_time)
   const end = timeToMinutes(st?.end_time)
   if (start == null || end == null) return 'day'
-  return start >= 12 * 60 || end <= start ? 'late' : 'day'
+  if (start >= 15 * 60 || end <= start) return 'late'
+  return start >= 12 * 60 ? 'midday' : 'day'
 }
 
-export const KIND_LABEL = { day: 'Day', late: 'Late', night: 'Night' }
+export const KIND_LABEL = { day: 'Day', midday: 'Midday', late: 'Late', night: 'Night' }
 
 // "12h", "9h 30m" — a shift's length.
 export function shiftLength(entry) {

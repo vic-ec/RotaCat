@@ -565,12 +565,28 @@ export function daysByMonth(days) {
   return months
 }
 
-// The month calendar's key: only what the month shows. Shifts by start
-// (morning to night) with the times they ran, each leave type once (in
-// order of first appearance), then on call, times changed and late
+// The month calendar's key: only what the month shows. Shifts by kind,
+// morning to night, each with the starts worked that month ("08h Day",
+// "12h 13h Midday", "15h Late", "22h 20h Night"); each leave type once (in
+// order of first appearance); then on call, times changed and late
 // arrivals when any day has them. `empty`: some day carries nothing.
+const KEY_KINDS = [
+  { kind: 'day', label: 'Day' },
+  { kind: 'midday', label: 'Midday' },
+  { kind: 'late', label: 'Late' },
+  { kind: 'night', label: 'Night' },
+]
+
+function kindForStart(start, night) {
+  const h = Number(start)
+  if (night || h >= 20) return 'night'
+  if (h >= 15) return 'late'
+  if (h >= 12) return 'midday'
+  return 'day'
+}
+
 export function monthKeyItems(monthDays, profileId, { showLate = false } = {}) {
-  const shifts = new Map()
+  const starts = new Map()
   const leave = []
   let onCall = false
   let adjusted = false
@@ -582,22 +598,15 @@ export function monthKeyItems(monthDays, profileId, { showLate = false } = {}) {
     if (!pill) { empty = true; continue }
     if (pill.kind === 'leave') { if (!leave.includes(pill.leaveType)) leave.push(pill.leaveType); continue }
     if (pill.kind === 'oncall') { onCall = true; continue }
-    if (pill.adjusted) adjusted = true
+    if (pill.adjusted) { adjusted = true; continue }
     const start = pill.text.slice(0, 2)
     const st = day.shift.shift_types
-    const from = String(day.shift.start_time_override || st.start_time || '').slice(0, 5)
-    const to = String(st.end_time || '').slice(0, 5)
-    const entry = shifts.get(start) || { start, code: st.code, night: Boolean(st.is_night_shift), times: [] }
-    const times = to ? `${from}–${to}` : from
-    if (!pill.adjusted && !entry.times.includes(times)) entry.times.push(times)
-    shifts.set(start, entry)
+    if (!starts.has(start)) starts.set(start, { start, code: st.code, kind: kindForStart(start, st.is_night_shift) })
   }
-  return {
-    shifts: [...shifts.values()].sort((a, b) => a.start.localeCompare(b.start)),
-    leave,
-    onCall,
-    adjusted,
-    late,
-    empty,
-  }
+  // Night reads 22h before 20h (the weekday first, as the other kinds).
+  const order = (a, b) => (a.kind === 'night' ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start))
+  const shifts = KEY_KINDS
+    .map(k => ({ ...k, starts: [...starts.values()].filter(s => s.kind === k.kind).sort(order) }))
+    .filter(k => k.starts.length)
+  return { shifts, leave, onCall, adjusted, late, empty }
 }

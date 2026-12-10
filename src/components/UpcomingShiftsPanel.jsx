@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Moon, Smartphone, Sun, Sunset } from 'lucide-react'
+import { ChevronRight, Moon, Smartphone, Sun, SunMedium, Sunset } from 'lucide-react'
 import { parseLocalDate } from '../lib/dateRange'
 import {
   KIND_LABEL, dayBarSpan, nextShift, parseCoworker, restBetween, shiftHoursLabel, shiftKind,
@@ -21,6 +21,7 @@ import {
 // flag*/success colours — a time of day is not a roster state.
 const KIND = {
   day: { Icon: Sun, pip: 'bg-accent', bar: 'bg-accent', badge: 'bg-accent-tint text-accent-dark' },
+  midday: { Icon: SunMedium, pip: 'bg-accent/70', bar: 'bg-accent/70', badge: 'bg-shift-12 text-accent-dark' },
   late: { Icon: Sunset, pip: 'bg-accent-dark', bar: 'bg-accent-dark', badge: 'bg-accent-panel text-accent-dark' },
   night: { Icon: Moon, pip: 'bg-rose-dark', bar: 'bg-rose-dark', badge: 'bg-rose-tint text-rose-dark' },
 }

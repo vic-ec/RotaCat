@@ -56,6 +56,20 @@ function MonthEdges({ edges }) {
   )
 }
 
+// The week columns each month covers: [{ m, from, to }], column indexes.
+function monthSpans(columns) {
+  const spans = []
+  columns.forEach((column, c) => {
+    for (const day of column) {
+      if (!day) continue
+      const m = Number(day.date.slice(5, 7)) - 1
+      const span = spans[m] || (spans[m] = { m, from: c, to: c })
+      span.to = c
+    }
+  })
+  return spans.filter(Boolean)
+}
+
 function monthEdges(columns, c, r) {
   const month = d => (d ? d.date.slice(0, 7) : null)
   const here = month(columns[c][r])
@@ -123,28 +137,38 @@ function DayPill({ pill, className = '' }) {
   return <span className={`${PILL} bg-accent-light text-accent-dark ${className}`}>{pill.text}</span>
 }
 
-// The month calendar's key: only what that month shows (monthKeyItems):
-// each shift start with the times worked, each leave type as its icon and
-// code, then on call, times changed, late arrivals and "Empty: off".
+// The month calendar's key: only what that month shows (monthKeyItems).
+// The shifts on one line ("08h Day · 12h 13h Midday · 15h Late · 22h
+// Night"), then each leave type as its icon and code, on call, times
+// changed, late arrivals and "Empty: off".
 export function MonthKey({ monthDays, profileId, showLate = false }) {
   const k = monthKeyItems(monthDays, profileId, { showLate })
-  const item = 'flex items-center gap-1.5'
+  const item = 'flex items-center gap-1'
+  const others = k.leave.length || k.onCall || k.adjusted || k.late || k.empty
   return (
-    <ul className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted" aria-label="Calendar key" data-testid="month-key">
-      {k.shifts.map(s => (
-        <li key={s.start} className={item}>
-          <DayPill pill={{ kind: 'shift', text: `${s.start}h`, code: s.code }} />
-          {s.times.length ? s.times.join(' · ') : 'times changed'}{s.night ? ' night' : ''}
-        </li>
-      ))}
-      {k.leave.map(t => (
-        <li key={t} className={item}><LeaveTypePill leaveType={t} className="text-[13px]" />{LEAVE_TYPE_LABELS[t] || 'Leave'}</li>
-      ))}
-      {k.onCall && <li className={item}><DayPill pill={{ kind: 'oncall', text: 'OC' }} />On call</li>}
-      {k.adjusted && <li>* times changed</li>}
-      {k.late && <li className={item}><span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />Late arrival</li>}
-      {k.empty && <li>Empty: off</li>}
-    </ul>
+    <div className="mb-3 space-y-2 text-xs text-ink-muted" aria-label="Calendar key" role="group" data-testid="month-key">
+      {k.shifts.length > 0 && (
+        <ul className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="month-key-shifts">
+          {k.shifts.map(s => (
+            <li key={s.kind} className={item}>
+              {s.starts.map(x => <DayPill key={x.start} pill={{ kind: 'shift', text: `${x.start}h`, code: x.code }} />)}
+              <span className="ml-0.5">{s.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {others ? (
+        <ul className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {k.leave.map(t => (
+            <li key={t} className={`${item} gap-1.5`}><LeaveTypePill leaveType={t} className="text-[13px]" />{LEAVE_TYPE_LABELS[t] || 'Leave'}</li>
+          ))}
+          {k.onCall && <li className={`${item} gap-1.5`}><DayPill pill={{ kind: 'oncall', text: 'OC' }} />On call</li>}
+          {k.adjusted && <li>* times changed</li>}
+          {k.late && <li className={`${item} gap-1.5`}><span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />Late arrival</li>}
+          {k.empty && <li>Empty: off</li>}
+        </ul>
+      ) : null}
+    </div>
   )
 }
 
@@ -329,15 +353,15 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
           </div>
         </div>
         <div className="min-w-0 flex-1">
+          {/* Each month's name centred over its block of weeks. */}
           <div className="mb-1 grid h-4 gap-[3px] text-[10px] font-medium leading-none text-ink-muted" style={template} aria-hidden={onMonth ? undefined : 'true'}>
-            {columns.map((column, i) => {
-              const first = column.find(d => d && d.date.endsWith('-01'))
-              const m = first ? Number(first.date.slice(5, 7)) - 1 : null
-              const cls = `overflow-visible whitespace-nowrap text-left ${m !== null && m === currentMonth ? 'font-bold text-accent' : ''}`
-              if (m !== null && onMonth) {
-                return <button key={i} type="button" onClick={() => onMonth(m)} aria-label={`Show ${MONTH_NAMES[m]} in the calendar`} className={`${cls} hover:text-ink hover:underline`} data-current-month={m === currentMonth || undefined}>{MONTH_ABBR[m]}</button>
+            {monthSpans(columns).map(({ m, from, to }) => {
+              const cls = `overflow-visible whitespace-nowrap text-center ${m === currentMonth ? 'font-bold text-accent' : ''}`
+              const style = { gridColumn: `${from + 1} / ${to + 2}`, gridRow: 1 }
+              if (onMonth) {
+                return <button key={m} type="button" onClick={() => onMonth(m)} aria-label={`Show ${MONTH_NAMES[m]} in the calendar`} className={`${cls} hover:text-ink hover:underline`} style={style} data-current-month={m === currentMonth || undefined}>{MONTH_ABBR[m]}</button>
               }
-              return <span key={i} className={cls} data-current-month={(m !== null && m === currentMonth) || undefined}>{m !== null ? MONTH_ABBR[m] : ''}</span>
+              return <span key={m} className={cls} style={style} data-current-month={m === currentMonth || undefined}>{MONTH_ABBR[m]}</span>
             })}
           </div>
           <div className="grid gap-[3px]" style={template}>

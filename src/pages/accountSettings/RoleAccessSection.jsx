@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { StatusBadge } from '../../components/ProfileAvatar'
 import SelectMenu from '../../components/SelectMenu'
 import DetailInfoButton from '../../components/DetailInfoButton'
@@ -7,6 +8,7 @@ import { ROLE_LABELS, ROLE_OPTIONS } from '../../lib/usePendingApprovalReview'
 import { CATEGORY_LABELS, categoryOptionsForRole, formatRequestedValue } from './accountSettingsHelpers'
 import SectionRow from './SectionRow'
 import Toggle from './Toggle'
+import AdminAccessConfirm from './AdminAccessConfirm'
 import { ShieldIcon } from './icons'
 
 // Role & Access (see the comment where AccountSettingsPage renders it): an
@@ -16,13 +18,30 @@ import { ShieldIcon } from './icons'
 export default function RoleAccessSection({
   isAdmin, adminIsActive, isOnLeave, setStatusConfirmNextActive, statusMsg, adminRole, handleAdminRoleChange,
   adminCategory, handleAdminCategoryChange, adminContractType, setAdminContractType, setAdminSubtype, adminSubtype,
-  profile, adminIsAdmin, setAdminIsAdmin, adminEcStart, setAdminEcStart, saveAdminAccountFields, adminSaving,
+  profile, saveAdminFlag, adminEcStart, setAdminEcStart, saveAdminAccountFields, adminSaving,
   adminFieldsDirty, adminJustSaved, adminMsg, currentYear, annualLeaveDays, setAnnualLeaveDays,
   saveAnnualLeaveDays, annualLeaveDaysSaving, annualLeaveDaysLoaded, annualLeaveDaysJustSaved, annualLeaveDaysMsg,
   isOwnAccount, isSuperAdmin, otherAdmins, transferConfirming, transferSuperAdmin, transferSaving,
   setTransferConfirming, transferTargetId, setTransferTargetId, transferMsg, pendingRoleOrCategory,
   submitChangeRequest, requestForm, setRequestForm, requestSaving, requestMsg,
 }) {
+  // Admin status is asked about before it changes: ticking or unticking
+  // opens AdminAccessConfirm with the value about to be saved (null = no
+  // question open). The tick shows that pending value until it is
+  // confirmed or cancelled.
+  const [pendingAdmin, setPendingAdmin] = useState(null)
+  const [adminFlagSaving, setAdminFlagSaving] = useState(false)
+  const [adminFlagError, setAdminFlagError] = useState('')
+  const currentlyAdmin = profile?.is_admin === true
+  async function confirmAdminChange() {
+    setAdminFlagSaving(true)
+    setAdminFlagError('')
+    const error = await saveAdminFlag(pendingAdmin)
+    setAdminFlagSaving(false)
+    if (error) setAdminFlagError(error)
+    else setPendingAdmin(null)
+  }
+
   return (
     <SectionRow
       icon={<ShieldIcon className="h-5 w-5" />}
@@ -97,11 +116,9 @@ export default function RoleAccessSection({
 
       {adminRole !== 'clerk' && (
         <div>
-          {/* Current persisted state, distinct from the checkbox below
-              (which reflects the draft `adminIsAdmin` value) — so an
-              admin can see what's true right now separately from what
-              they're about to change it to, rather than reading that
-              off the checkbox alone. */}
+          {/* What is true right now, separate from the tick below, which
+              shows the change being asked about while the confirmation
+              is open. */}
           <p className="mb-1.5 text-xs font-medium text-ink-muted">
             {profile.is_admin ? 'Administrator access enabled' : 'Standard staff access'}
           </p>
@@ -109,8 +126,9 @@ export default function RoleAccessSection({
             <input
               id="admin-permissions-checkbox"
               type="checkbox"
-              checked={adminIsAdmin}
-              onChange={e => setAdminIsAdmin(e.target.checked)}
+              checked={pendingAdmin ?? currentlyAdmin}
+              onChange={e => { setAdminFlagError(''); setPendingAdmin(e.target.checked === currentlyAdmin ? null : e.target.checked) }}
+              disabled={profile.is_super_admin || adminFlagSaving}
               aria-describedby="admin-permissions-help"
               className="h-4 w-4 rounded border-slate-line accent-accent"
             />
@@ -120,6 +138,16 @@ export default function RoleAccessSection({
           <p id="admin-permissions-help" className="mt-1 pl-6 text-xs text-ink-muted">
             Can manage staff, leave requests, planners and settings.
           </p>
+          {pendingAdmin !== null && (
+            <AdminAccessConfirm
+              name={[profile.name, profile.surname].filter(Boolean).join(' ') || 'this person'}
+              granting={pendingAdmin}
+              saving={adminFlagSaving}
+              error={adminFlagError}
+              onConfirm={confirmAdminChange}
+              onCancel={() => { setPendingAdmin(null); setAdminFlagError('') }}
+            />
+          )}
         </div>
       )}
 

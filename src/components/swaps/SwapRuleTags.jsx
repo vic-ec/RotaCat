@@ -25,7 +25,7 @@ export default function SwapRuleTags({ findings, kind, context = 'waiting' }) {
   )
 }
 
-// The same alerts collapsed to one (!) button, for a tight list row.
+// The same alerts collapsed to one info button, for a tight list row.
 export function SwapRuleIcon({ findings, kind, context = 'ask', label = 'Needs admin approval: see why' }) {
   const [open, setOpen] = useState(false)
   const alerts = ruleAlerts(findings, kind)
@@ -37,7 +37,7 @@ export function SwapRuleIcon({ findings, kind, context = 'ask', label = 'Needs a
         onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(true) }}
         className="flex h-11 w-11 flex-shrink-0 items-center justify-center md:h-9 md:w-9"
       >
-        <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-flagAmber-bg text-sm font-bold text-flagAmber">!</span>
+        <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-flagAmber-bg text-flagAmber"><Info className="h-3.5 w-3.5" /></span>
       </button>
       {open && <SwapRuleExplainer alerts={shown} context={context} onClose={() => setOpen(false)} />}
     </>

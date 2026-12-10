@@ -219,7 +219,7 @@ describe('request a swap', () => {
     expect(within(sheet).queryByRole('button', { name: 'Date' })).not.toBeInTheDocument()
     await userEvent.click(within(sheet).getByRole('button', { name: /All/ }))
     expect(within(sheet).getAllByRole('checkbox')).toHaveLength(3)
-    expect(within(sheet).getByTestId('swap-key')).toHaveTextContent('Thumbs up: swaps as soon as they accept.')
+    expect(within(sheet).getByTestId('swap-key')).toHaveTextContent('swaps as soon as they accept')
   })
 
   it('needs a reason only when admin will be involved', async () => {

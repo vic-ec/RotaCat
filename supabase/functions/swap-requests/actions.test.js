@@ -571,16 +571,26 @@ describe('review', () => {
     expect(res).toMatchObject({ live: true, tier: 'clean', findings: [], within_48_hours: false })
     expect(Object.keys(res.hours)).toEqual(['Jacobs'])
   })
-  it('a colleague is not shown the wording of a finding about the other doctor', async () => {
+  it('both doctors are told which rule needs an administrator, in their own terms', async () => {
     const { id } = await open(swapWith(['Jacobs', 'j17']))
     // Dlamini (the requester) now has a late shift the day before the one they would take.
     store.db.entries.d16 = { ...store.db.entries.d15, id: 'd16', date: '2026-12-16', shift_type_id: 'WD_15' }
     const res = await reviewRequest(store, as(store, 'Jacobs'), { request_id: id }, NOW)
     expect(res.tier).toBe('admin')
-    expect(res.findings).toEqual([{ code: 'other', tier: 'admin', doctorId: null, message: 'Something on the other doctor\'s side needs an administrator to look at it.' }])
+    expect(res.findings).toHaveLength(1)
+    expect(res.findings[0]).toMatchObject({ code: 'backward_rotation', tier: 'admin', doctorId: 'Dlamini' })
+    expect(res.findings[0].message).toMatch(/^Dr Dlamini would go from a later shift/)
+    const own = await reviewRequest(store, as(store, 'Dlamini'), { request_id: id }, NOW)
+    expect(own.findings[0].message).toMatch(/^You would go from a later shift/)
     const admin = await reviewRequest(store, as(store, 'Admin'), { request_id: id }, NOW)
-    expect(admin.findings[0].message).toMatch(/Dlamini would go from a later shift/)
+    expect(admin.findings[0].message).toMatch(/Dr Dlamini would go from a later shift/)
     expect(Object.keys(admin.hours).sort()).toEqual(['Dlamini', 'Jacobs'])
+  })
+  it('does not list a colleague on the very same shift as the one being swapped', async () => {
+    store.db.entries.same = { ...store.db.entries.d15, id: 'same', profile_id: 'Naidoo' }
+    const res = await listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15' }, NOW)
+    expect(res.candidates.map(c => c.target_entry_id)).not.toContain('same')
+    expect(res.candidates.some(c => c.date === '2026-12-15' && c.start === res.entry.start && c.end === res.entry.end)).toBe(false)
   })
   it('refuses a stranger, and returns the stored findings for a closed request', async () => {
     const { id } = await open()

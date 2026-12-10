@@ -230,7 +230,7 @@ describe('request a swap', () => {
     const why = await screen.findByTestId('rule-explainer')
     expect(why).toHaveTextContent('You can still ask: admin decides once your colleague accepts.')
     await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(within(sheet).getByText('2 other seniors are not available for this shift.')).toBeInTheDocument()
+    expect(within(sheet).getByText('2 other colleagues are not available for this shift.')).toBeInTheDocument()
     const send = () => within(sheet).getByRole('button', { name: /^Send to/ })
     expect(send()).toBeDisabled()
 

@@ -7,14 +7,15 @@ import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText, shortDay, staff
 import { todayStr } from '../../lib/dateRange'
 import { KebabIcon } from './icons'
 
-// The staff list below `md`: stacked rows, grouped. Moved out of StaffListPage as it was.
+// The staff list below `lg` (phones, tablets and narrow windows — the
+// table's columns collide under about 1000px): stacked rows, grouped. Moved out of StaffListPage as it was.
 export default function MobileStaffList({
   isAdmin, canContact, stickyHeaderHeight, leaveProfileIds, neverSignedInIds, collapsedGroups,
   toggleGroupCollapsed, handleRowPointerDown, handleRowTouchEnd, cancelLongPress, handleRowClick,
   toggleQuickActions, groups,
 }) {
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       {groups.map(group => (
         <div key={group.key} className="mb-4 last:mb-0">
           {group.label && (() => {

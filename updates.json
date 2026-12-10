@@ -1,5 +1,11 @@
 [
   {
+    "number": 578,
+    "version": "v1.578",
+    "mergedAt": "2026-12-10T09:06:54Z",
+    "summary": "Swap a shift with a colleague from the new Swaps page"
+  },
+  {
     "number": 584,
     "version": "v1.584",
     "mergedAt": "2026-12-10T08:10:23Z",

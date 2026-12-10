@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.578 | 10 Dec 2026 | 11:06 | Swap a shift with a colleague from the new Swaps page |
 | v1.584 | 10 Dec 2026 | 10:10 | Staff list on phones: the temporary-password shield sits beside the name |
 | v1.583 | 10 Dec 2026 | 10:06 | Staff list no longer overlaps on tablets and narrow windows |
 | v1.582 | 10 Dec 2026 | 09:48 | Staff list is simpler; making someone an admin now asks you to confirm; rotation end dates show correctly |

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import GiveGetBlock from './GiveGetBlock'
 import SwapRuleTags from './SwapRuleTags'
-import { callSwap, dateTimeLabel, fetchTargetCount, pendingRowsFor, fullName, personMeta } from '../../lib/swapRequests'
+import { callSwap, dateTimeLabel, fetchTargetCount, pendingRowsFor, fullName, peopleOf, personMeta } from '../../lib/swapRequests'
 
 // A request waiting on the viewer: who asks, the two shifts, whether a rule
 // is touched, and Accept / Decline, which both open the reply screen.
@@ -31,7 +31,7 @@ export default function NeedsReplyCard({ request, viewerId, onOpen }) {
         give={cover ? { label: `${fullName(request.requester)} gives`, entry: request.requester_entry, doctorId: request.requester_id } : { label: 'You give', entry: row?.entry, doctorId: viewerId }}
         get={cover ? null : { label: 'You get', entry: request.requester_entry, doctorId: request.requester_id }}
       />
-      {(review || cover) && <SwapRuleTags findings={review?.findings} kind={request.kind} context="reply" />}
+      {(review || cover) && <SwapRuleTags findings={review?.findings} kind={request.kind} context="reply" who={{ viewerId, people: peopleOf(request) }} />}
       <div className="flex gap-2">
         <button type="button" className="btn-success btn-sheet" onClick={onOpen}>Accept</button>
         <button type="button" className="btn-danger-outline btn-sheet" onClick={onOpen}>Decline</button>

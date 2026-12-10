@@ -12,7 +12,7 @@ import { CONTRACT_TAG_TITLE, PERMISSION_LABELS, contractTagText, ecPeriodLabel, 
 import { todayStr } from '../../lib/dateRange'
 import { MessageIcon } from './icons'
 
-// The staff list from `md` up: one table panel per section. Moved out of StaffListPage as it was.
+// The staff list from `lg` up (narrower windows get MobileStaffList): one table panel per section. Moved out of StaffListPage as it was.
 //
 // A single promoted contact action, inline in the desktop table's Actions
 // column — message/call/email get one-click icon buttons here instead of
@@ -31,7 +31,7 @@ export default function DesktopStaffTable({
   openContactFlyout, contactMissing, groups,
 }) {
   return (
-    <div className="hidden md:block">
+    <div className="hidden lg:block">
       {groups.map(group => (
         <div key={group.key} className="mb-4 last:mb-0">
           {group.label && (() => {
@@ -172,8 +172,10 @@ export default function DesktopStaffTable({
                               </div>
                             </div>
                           </td>
-                          <td className="px-2.5 py-1.5">
-                            <div className="flex items-center gap-1.5">
+                          {/* The status text wraps inside its column rather
+                              than running under the action icons. */}
+                          <td className="overflow-hidden px-2.5 py-1.5">
+                            <div className="flex min-w-0 items-center gap-1.5">
                               {isAdmin ? (
                                 <>
                                   <button
@@ -194,7 +196,7 @@ export default function DesktopStaffTable({
                               ) : (
                                 <StatusBadge active={person.is_active} onLeave={leaveProfileIds.has(person.id)} starting={Boolean(startingDate(person, todayStr()))} size={14} />
                               )}
-                              <span className={`whitespace-nowrap text-[11px] font-medium leading-tight ${
+                              <span className={`min-w-0 text-[11px] font-medium leading-tight ${
                                 startingDate(person, todayStr()) ? 'text-starting' : !person.is_active ? 'text-flagRed' : leaveProfileIds.has(person.id) ? 'text-ink-muted' : 'text-success'
                               }`}>
                                 {/* The activity period, for anyone whose
@@ -230,7 +232,7 @@ export default function DesktopStaffTable({
                                   onClick={e => { e.stopPropagation(); navigate(`/account/${person.id}`, { state: { backgroundLocation: location } }) }}
                                   title="Edit this account"
                                   aria-label={`Edit ${person.name} ${person.surname}`}
-                                  className="text-[11px] font-medium text-accent hover:text-accent-dark hover:underline"
+                                  className="flex-shrink-0 text-[11px] font-medium text-accent hover:text-accent-dark hover:underline"
                                 >
                                   Edit
                                 </button>

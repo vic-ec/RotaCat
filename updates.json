@@ -1,5 +1,11 @@
 [
   {
+    "number": 588,
+    "version": "v1.588",
+    "mergedAt": "2026-12-10T19:15:50Z",
+    "summary": "Seniors and juniors can now swap shifts when senior cover is kept"
+  },
+  {
     "number": 586,
     "version": "v1.586",
     "mergedAt": "2026-12-10T16:35:45Z",

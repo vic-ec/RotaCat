@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.588 | 10 Dec 2026 | 21:15 | Seniors and juniors can now swap shifts when senior cover is kept |
 | v1.586 | 10 Dec 2026 | 18:35 | Swap alerts are now one short sentence, without anyone's hours |
 | v1.585 | 10 Dec 2026 | 18:02 | Swap alerts now say exactly which rule is affected |
 | v1.578 | 10 Dec 2026 | 11:06 | Swap a shift with a colleague from the new Swaps page |

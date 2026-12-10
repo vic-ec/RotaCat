@@ -23,6 +23,12 @@ describe('buildAttentionItems', () => {
     expect(buildAttentionItems(quiet)).toEqual([])
   })
 
+  it('sends swaps waiting for approval to the Swaps page', () => {
+    const items = buildAttentionItems({ ...quiet, swapsAwaitingAdmin: 2 })
+    expect(items).toEqual([{ key: 'swaps', count: 2, to: '/swaps', label: 'swaps need approval' }])
+    expect(buildAttentionItems({ ...quiet, swapsAwaitingAdmin: 1 })[0].label).toBe('swap needs approval')
+  })
+
   it('counts unfilled locum placeholders per published roster, this month onward only', () => {
     const items = buildAttentionItems({
       ...quiet,

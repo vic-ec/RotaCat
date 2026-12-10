@@ -42,7 +42,7 @@ export default function PageHeader({ title, badge, action, aside }) {
           className="btn-primary btn-page flex-shrink-0 justify-center md:w-auto"
         >
           {action.icon}
-          <span className="hidden md:inline">{action.label}</span>
+          <span className={action.showLabel ? '' : 'hidden md:inline'}>{action.label}</span>
         </button>
       )}
     </div>

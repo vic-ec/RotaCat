@@ -326,48 +326,15 @@ describe('DashboardPage', () => {
     expect(screen.queryByText(/No pending swap requests/)).not.toBeInTheDocument()
   })
 
-  it('doctor: shows an incoming swap with both shifts, and accepting hands it to an admin', async () => {
+  it('doctor: a swap waiting on a reply is one link to the Swaps page', async () => {
     mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
-    mockResponses['swap_requests:select'] = {
-      data: [{
-        id: 'sw1', status: 'pending', requester_id: 'doctor-2', target_id: 'doctor-1',
-        requester: { name: 'Sam', surname: 'Swapper' },
-        requester_entry: { date: '2026-08-12', shift_type: { label: 'Night', start_time: '22:00:00', end_time: '08:00:00', is_night_shift: true } },
-        target_entry: { date: '2026-08-15', shift_type: { label: 'Day', start_time: '08:00:00', end_time: '18:00:00', is_night_shift: false } },
-      }],
-      error: null,
-    }
+    mockResponses['swap_request_targets:select'] = { data: [{ swap_request_id: 'sw1' }, { swap_request_id: 'sw1' }, { swap_request_id: 'sw2' }], error: null }
 
     renderDashboard()
 
-    expect(await screen.findByText('Sam Swapper wants to swap with you')).toBeInTheDocument()
-    expect(screen.getByText('Their shift')).toBeInTheDocument()
-    expect(screen.getByText('Your shift')).toBeInTheDocument()
-    expect(screen.getByText('22:00 - 08:00')).toBeInTheDocument()
-    expect(screen.getByText('08:00 - 18:00')).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Accept' }))
-
-    expect(updateCalls).toContainEqual(['swap_requests', { status: 'accepted' }])
-    expect(screen.queryByText('Sam Swapper wants to swap with you')).not.toBeInTheDocument()
-  })
-
-  it('doctor: declining a swap rejects it', async () => {
-    mockAuth = { profile: { id: 'doctor-1', name: 'Jane' }, isAdmin: false }
-    mockResponses['swap_requests:select'] = {
-      data: [{
-        id: 'sw1', status: 'pending', requester_id: 'doctor-2', target_id: 'doctor-1',
-        requester: { name: 'Sam', surname: 'Swapper' },
-        requester_entry: { date: '2026-08-12', shift_type: { label: 'Night', start_time: '22:00:00', end_time: '08:00:00', is_night_shift: true } },
-        target_entry: { date: '2026-08-15', shift_type: { label: 'Day', start_time: '08:00:00', end_time: '18:00:00', is_night_shift: false } },
-      }],
-      error: null,
-    }
-
-    renderDashboard()
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Decline' }))
-    expect(updateCalls).toContainEqual(['swap_requests', { status: 'rejected' }])
+    const link = await screen.findByRole('link', { name: /2 swap requests need your reply/ })
+    expect(link).toHaveAttribute('href', '/swaps')
+    expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument()
   })
 
   it('admin: needs-attention rows link to the approval queue, and carry no hours rows (those are the Rosters list Flags)', async () => {

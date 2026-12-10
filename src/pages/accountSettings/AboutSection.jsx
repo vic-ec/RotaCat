@@ -4,7 +4,7 @@ import SpinnerRing from '../../components/icons/SpinnerRing'
 import { versionLabel } from '../../lib/appVersion'
 import { appUpdater } from '../../lib/appUpdate'
 import { UPDATES_PAGE_URL, fetchUpdates } from '../../lib/whatsNew'
-import { canOfferInstall } from '../../lib/installPrompt'
+import { isStandalone } from '../../lib/installPrompt'
 import { InstallAppSheet } from '../../components/InstallApp'
 
 const row = 'flex min-h-[48px] items-center justify-between gap-3 px-5 py-2 text-sm'
@@ -27,10 +27,11 @@ export default function AboutSection() {
   const updater = appUpdater()
   const { checking, available, applying, checkedAt, latest } = useSyncExternalStore(updater.subscribe, updater.getState)
   const [hasUpdatesList, setHasUpdatesList] = useState(false)
-  // Phone browser only: always here, for anyone who closed the Dashboard's
-  // card and wants it after all.
+  // Always here, on every device: how to install from a browser (phone or
+  // desktop), or simply "Installed" when this is the installed app. The
+  // Dashboard's card is the phone-only nudge; this is the standing entry.
   const [installOpen, setInstallOpen] = useState(false)
-  const offerInstall = canOfferInstall()
+  const installed = isStandalone()
 
   useEffect(() => {
     updater.check()
@@ -77,8 +78,16 @@ export default function AboutSection() {
           {status}
         </span>
       </div>
-      {offerInstall && (
-        <button type="button" onClick={() => setInstallOpen(true)} className={`${row} w-full text-left transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken`}>
+      {installed ? (
+        <div className={row} data-testid="install-row">
+          <span className={title}>Install the app</span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap text-ink-muted">
+            Installed on this device
+            <CircleCheck className="h-5 w-5 text-accent" aria-hidden="true" />
+          </span>
+        </div>
+      ) : (
+        <button type="button" data-testid="install-row" onClick={() => setInstallOpen(true)} className={`${row} w-full text-left transition-colors hover:bg-canvas-sunken active:bg-canvas-sunken`}>
           <span className={title}>Install the app</span>
           <ChevronRight className="h-4 w-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
         </button>

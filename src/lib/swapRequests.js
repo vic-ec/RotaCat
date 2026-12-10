@@ -303,6 +303,7 @@ const FINDING_LABEL = {
   days_off: 'Too few days off',
   registrar_teaching_if_necessary: 'Teaching day',
   weekend_split: 'Weekend split',
+  cross_group: 'Senior and junior swap',
 }
 
 // Why each alert appears, in one sentence. `who` is "You" or a colleague's
@@ -317,6 +318,7 @@ const RULE_INFO = {
   hours_under: { title: 'Hours under the minimum', why: who => `${who} would be under the monthly minimum hours.` },
   days_off: { title: 'Too few days off', why: who => `${who} would have too few days off in the month.` },
   registrar_teaching_if_necessary: { title: 'Teaching day', why: who => `${who} would work on the registrars' teaching day.` },
+  cross_group: { title: 'Senior and junior swap', why: () => 'A senior and a junior are swapping, so admin checks senior cover first.' },
   weekend_split: { title: 'Weekend split', why: who => `${who} would work only one day of a weekend, or a day and a night shift on it.` },
 }
 const OTHER_RULE = { title: 'Scheduling rule', why: () => 'This swap touches a scheduling rule, so admin reviews it before the roster is updated.' }
@@ -380,7 +382,9 @@ export function checkList({ request, review, viewerId, people = {}, admin = fals
   const findings = review?.findings || []
   const has = code => findings.some(f => f.code === code)
   const group = request.requester?.swap_group === 'junior' ? 'juniors' : 'seniors'
-  const lines = [{ ok: true, text: `Same group: both ${group}` }]
+  const lines = [has('cross_group')
+    ? { ok: false, text: 'A senior and a junior: both shifts keep senior cover' }
+    : { ok: true, text: `Same group: both ${group}` }]
   const blocked = findings.some(f => f.tier === 'blocked')
   lines.push({ ok: !blocked, text: blocked ? 'There is a leave, post-call or same-day clash' : `No leave, post-call or same-day clash for either ${admin ? 'doctor' : 'of you'}` })
   for (const [id, months] of Object.entries(review?.hours || {})) {

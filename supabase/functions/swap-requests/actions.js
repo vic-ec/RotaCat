@@ -63,7 +63,7 @@ function check(ctx, { kind, requesterId, requesterEntryId, target, now }) {
     kind, requesterEntry, targetEntry, covererId: kind === 'cover' ? target.target_id : null,
     entries: ctx.entries, shiftTypes: ctx.shiftTypes, rosterMonths: ctx.rosterMonths, leave: ctx.leave,
     profiles: ctx.profiles, constraints: ctx.constraints, publicHolidays: ctx.publicHolidays,
-    rotations: ctx.rotations, lockedEntryIds: ctx.lockedEntryIds, now,
+    rotations: ctx.rotations, lockedEntryIds: ctx.lockedEntryIds, now, cover: ctx.cover || null,
   })
 }
 
@@ -174,7 +174,7 @@ export async function listCandidates(store, actor, body, now = Date.now()) {
   const mine = swapParticipantProblem(actor.profile)
   if (mine) fail(422, 'Swaps are for rostered doctors.')
 
-  const pool = (await store.listSwapPool(actor.profile.swap_group)).filter(id => id !== actor.id)
+  const pool = (await store.listSwapPool()).filter(id => id !== actor.id)
   const through = await store.lastPublishedDate()
   const ctx = await store.loadContext({
     entryIds: [entryId], profileIds: [actor.id, ...pool], excludeRequestId: body?.request_id || null,
@@ -485,7 +485,7 @@ export async function acceptRequest(store, actor, body, now = Date.now()) {
     ...filled,
     ...admins.map(to => ({ to, type: 'swap_needs_admin', email: true, title: `Swap needs approval: ${d.mine}`, body: `${d.requester} and ${d.target} have agreed a ${request.kind === 'cover' ? 'cover' : 'swap'} for ${d.mine} that needs your decision.` })),
   ])
-  return { request_id: request.id, status: 'awaiting_admin', result: 'awaiting_admin', findings: result.findings }
+  return { request_id: request.id, status: 'awaiting_admin', result: 'awaiting_admin', findings: findingsVisibleTo(result.findings, actor.id) }
 }
 
 // ── approve / reject (administrators) ────────────────────────────────────

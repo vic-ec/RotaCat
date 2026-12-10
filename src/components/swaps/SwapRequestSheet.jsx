@@ -249,7 +249,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
           )}
           {list?.unavailable > 0 && (
             <p className="mt-1.5 text-xs text-ink-muted">
-              {list.unavailable} other {list.unavailable === 1 ? groupWord.slice(0, -1) : groupWord} {list.unavailable === 1 ? 'is' : 'are'} not available for this shift.
+              {list.unavailable} other {list.unavailable === 1 ? 'colleague is' : 'colleagues are'} not available for this shift.
             </p>
           )}
         </div>

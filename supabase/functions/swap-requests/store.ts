@@ -48,11 +48,12 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
       return { ...request, targets }
     },
 
-    // Everyone a doctor in this group could swap with: active, approved
-    // doctors of the same group. Consultants are out of scope for now.
-    async listSwapPool(group: string) {
+    // Everyone a doctor could swap with: active, approved seniors and
+    // juniors (the rules decide when the two groups may mix). Consultants
+    // are out of scope for now.
+    async listSwapPool() {
       return must<Row[]>(await db.from('profiles').select('id')
-        .eq('role', 'doctor').eq('swap_group', group).eq('is_active', true).eq('is_approved', true)
+        .eq('role', 'doctor').in('swap_group', ['senior', 'junior']).eq('is_active', true).eq('is_approved', true)
         .neq('category', 'Consultant').neq('category', 'Locum')).map(p => p.id as string)
     },
 
@@ -86,6 +87,8 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
       let entries: Row[] = []
       let leave: Row[] = []
       let publicHolidays: string[] = []
+      // Everyone on the roster in the window, for senior cover.
+      const cover: { entries: Row[]; seniorIds: string[] } = { entries: [], seniorIds: [] }
       if (picked.length > 0) {
         const { from, to } = swapEntriesWindow([...picked.map(e => e.date as string), ...dates])
         // Only rosters staff can see count toward a doctor's schedule: a
@@ -96,6 +99,11 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
           .filter(e => live.has(e.roster_month_id))
         leave = await fetchAll(() => db.from('leave_requests').select('profile_id, date_from, date_to')
           .in('profile_id', profileIds).eq('status', 'approved').lte('date_from', to).gte('date_to', from).order('date_from').order('id'))
+        cover.entries = (await fetchAll(() => db.from('roster_entries').select('id, roster_month_id, date, shift_type_id, profile_id, is_locum, locum_name, locum_contact_id')
+          .gte('date', from).lte('date', to).order('date').order('id')))
+          .filter(e => live.has(e.roster_month_id))
+        cover.seniorIds = must<Row[]>(await db.from('profiles').select('id')
+          .eq('role', 'doctor').eq('swap_group', 'senior').neq('category', 'Consultant').neq('category', 'Locum')).map(p => p.id as string)
         if (indexAll) for (const e of entries) if (!entriesById[e.id as string]) entriesById[e.id as string] = e
         publicHolidays = must<Row[]>(await db.from('public_holidays').select('date').gte('date', from).lte('date', to)).map(h => h.date as string)
       }
@@ -109,6 +117,7 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
         profiles: Object.fromEntries(profileRows.map(p => [p.id as string, p])),
         constraints: Object.fromEntries(constraintRows.map(c => [c.key as string, c.value])),
         publicHolidays,
+        cover,
         rotations: rotationRows,
         // The requester's shift of any other open request, and both shifts
         // of one that is waiting for an administrator.

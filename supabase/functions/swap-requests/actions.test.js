@@ -77,8 +77,8 @@ function makeStore() {
     db,
     log: () => {},
     async getRequest(id) { return withTargets(db.requests[id]) || null },
-    async listSwapPool(group) {
-      return Object.values(db.profiles).filter(p => p.role === 'doctor' && p.swap_group === group && p.is_active && p.is_approved && p.category !== 'Consultant').map(p => p.id)
+    async listSwapPool() {
+      return Object.values(db.profiles).filter(p => p.role === 'doctor' && ['senior', 'junior'].includes(p.swap_group) && p.is_active && p.is_approved && p.category !== 'Consultant').map(p => p.id)
     },
     async lastPublishedDate() { return '2026-12-31' },
     async loadContext({ entryIds, profileIds, excludeRequestId, indexAll = false }) {
@@ -88,6 +88,10 @@ function makeStore() {
         entries: Object.values(db.entries).filter(e => profileIds.includes(e.profile_id) && db.months[e.roster_month_id]?.status === 'published').map(e => ({ ...e })),
         shiftTypes, rosterMonths: db.months, leave: db.leave, profiles: db.profiles, constraints,
         publicHolidays: [], rotations: [],
+        cover: {
+          entries: Object.values(db.entries).filter(e => db.months[e.roster_month_id]?.status === 'published').map(e => ({ ...e })),
+          seniorIds: Object.values(db.profiles).filter(p => p.role === 'doctor' && p.swap_group === 'senior' && p.category !== 'Consultant').map(p => p.id),
+        },
         lockedEntryIds: open.flatMap(r => [r.requester_entry_id, r.status === 'awaiting_admin' ? r.target_entry_id : null]).filter(Boolean),
       }
     },
@@ -203,8 +207,22 @@ describe('create', () => {
     expect(store.db.notifications[0].body).toBe('Dr Dlamini asks to swap their shift on Tue 15 Dec 2026 08:00–18:00 for yours on Thu 17 Dec 2026 08:00–18:00. Open RotaCat to accept or decline this request. The first colleague to accept gets the swap.')
     expect(store.db.notifications[0].detail ?? store.db.emails[0].detail).toEqual([['You would give', 'Thu 17 Dec 2026 08:00–18:00'], ['You would get', 'Tue 15 Dec 2026 08:00–18:00']])
   })
+  it('refuses a junior when the shift would be left without senior cover, and says so', async () => {
+    const err = await refusal(open(swapWith(['Intern', 'i17'])))
+    expect(err.status).toBe(422)
+    expect(err.message).toBe('The shift on Tue 15 Dec (08:00) would be left without senior cover.')
+    expect(Object.keys(store.db.requests)).toHaveLength(0)
+  })
+  it('lets a senior ask a junior when both shifts keep senior cover, and sends it to an administrator', async () => {
+    store.db.entries.k15 = { ...store.db.entries.d15, id: 'k15', profile_id: 'Khumalo' }
+    const list = await listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'swap' }, NOW)
+    const row = list.candidates.find(c => c.target_entry_id === 'i17')
+    expect(row).toMatchObject({ target_id: 'Intern', tier: 'admin' })
+    expect(row.findings).toEqual([{ code: 'cross_group', tier: 'admin', doctorId: null, message: '' }])
+    const res = await createRequest(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'swap', targets: swapWith(['Intern', 'i17']), reason: 'Nobody else is free' }, NOW)
+    expect(res.needs_admin).toBe(true)
+  })
   it.each([
-    ['a junior', 'Intern', 'i17'],
     ['a consultant', 'Cons', 'c17'],
     ['a locum', 'Locum', 'l17'],
   ])('refuses %s even when asked for directly, without saying why', async (_l, who, entryId) => {
@@ -538,12 +556,12 @@ describe('candidates', () => {
     // Jacobs is clean; Khumalo's late shift the day before makes both of theirs "needs admin" or clean by date.
     expect(rows).toContain('Jacobs:j17:clean')
     expect(rows).toContain('Khumalo:k21:admin')
-    // Never a junior, a consultant, a locum, a draft month, a started shift or a paid locum shift.
+    // Never a junior whose swap would cost senior cover, a consultant, a locum, a draft month, a started shift or a paid locum shift.
     expect(res.candidates.some(c => ['Intern', 'Cons', 'Locum'].includes(c.target_id))).toBe(false)
     expect(res.candidates.some(c => ['draft', 'past', 'paid'].includes(c.target_entry_id))).toBe(false)
     // Naidoo is on leave that day: not listed, only counted, and no finding text anywhere.
     expect(res.candidates.some(c => c.target_id === 'Naidoo')).toBe(false)
-    expect(res.unavailable).toBe(2)
+    expect(res.unavailable).toBe(3)
     expect(JSON.stringify(res)).not.toMatch(/leave/)
     // Sorted by date.
     expect(res.candidates.map(c => c.date)).toEqual([...res.candidates.map(c => c.date)].sort())

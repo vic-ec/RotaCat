@@ -10,7 +10,7 @@ import { rosterLinkForDate } from '../../lib/myYearData'
 import { leaveDestination } from '../../lib/myYearLinks'
 import { LeaveTypePill } from '../LeaveTypeIcon'
 import { shortWeekdayDate } from '../../lib/whosAway'
-import YearGlance, { MonthCalendar, CalendarKey } from './YearGlance'
+import YearGlance, { MonthCalendar, MonthKey } from './YearGlance'
 import { daysByMonth } from '../../lib/myYear'
 import { ActionSheet } from '../ActionSheet'
 import { plural } from '../../lib/text'
@@ -126,27 +126,40 @@ function useDayFacts(day, { data, profileId, isAdmin, own }) {
   return { leave, shift, shiftLabel, published, link, capturedBy, coverText }
 }
 
+// What a day holds, split in two: the title (the leave's pill and name,
+// the shift's chip, or "Off") and the details (the shift taken off and
+// who covered it, who captured it, the dates, the public holiday).
+function dayTitle(day, facts) {
+  const { leave, shift, shiftLabel, published } = facts
+  if (leave) {
+    return (
+      <span data-testid="day-leave" className="flex min-w-0 items-center gap-2">
+        <LeaveTypePill leaveType={leave.leave_type} className="text-[12px]" />
+        <span className="truncate font-semibold text-ink">{LEAVE_TYPE_LABELS[leave.leave_type] || 'Leave'}</span>
+      </span>
+    )
+  }
+  if (shift) return <span data-testid="day-shift" className={`${chipBase} border-accent/35 bg-accent-tint text-accent-dark`}>{shiftLabel}{day.onCall ? ' · on call' : ''}</span>
+  return <span data-testid="day-off" className="font-semibold text-ink-light">{day.onCall ? 'On call' : published ? 'Off' : 'No published roster yet'}</span>
+}
+
+function dayDetails(day, facts) {
+  const { leave, shift, shiftLabel, capturedBy, coverText } = facts
+  const parts = []
+  if (leave) {
+    parts.push(shift ? `off ${shiftLabel}${coverText ? ` · ${coverText}` : ''}` : `${formatShortDateRange(leave.date_from, leave.date_to)} · ${leaveDayCountLabel(leave)}`)
+    if (capturedBy) parts.push(`captured by ${capturedBy}`)
+  }
+  if (day.holidayName) parts.push(`Public holiday · ${day.holidayName}`)
+  return parts.join(' · ')
+}
+
 function DayWhat({ day, facts }) {
-  const { leave, shift, shiftLabel, published, capturedBy, coverText } = facts
+  const details = dayDetails(day, facts)
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      {leave && (
-        <span data-testid="day-leave" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <LeaveTypePill leaveType={leave.leave_type} className="text-[12px]" />
-          <span className="font-semibold text-ink">{LEAVE_TYPE_LABELS[leave.leave_type] || 'Leave'}</span>
-          <span className="text-xs text-ink-muted">
-            {shift ? `off ${shiftLabel}${coverText ? ` · ${coverText}` : ''}` : `${formatShortDateRange(leave.date_from, leave.date_to)} · ${leaveDayCountLabel(leave)}`}
-            {capturedBy ? ` · captured by ${capturedBy}` : ''}
-          </span>
-        </span>
-      )}
-      {!leave && shift && (
-        <span data-testid="day-shift" className={`${chipBase} border-accent/35 bg-accent-tint text-accent-dark`}>{shiftLabel}{day.onCall ? ' · on call' : ''}</span>
-      )}
-      {!leave && !shift && (
-        <span data-testid="day-off" className="font-semibold text-ink-light">{day.onCall ? 'On call' : published ? 'Off' : 'No published roster yet'}</span>
-      )}
-      {day.holidayName && <span className="text-xs text-ink-light">Public holiday · {day.holidayName}</span>}
+      {dayTitle(day, facts)}
+      {details && <span className="text-xs text-ink-muted">{details}</span>}
     </span>
   )
 }
@@ -183,30 +196,36 @@ function DayCard({ day, data, profileId, isAdmin, own, heading = true }) {
   )
 }
 
-// The day row (a desktop): one slim line above the grid, today or the day
-// clicked: date · what's on · link (and × back to today).
+// The day row (a desktop), under the grid: today or the day clicked.
+// First line: date, what it is (leave, shift or Off) and the link at the
+// right (and × back to today); the details on a second line under it, so
+// nothing wraps.
 function DayRow({ day, data, profileId, isAdmin, own, onClose, bare = false }) {
   const facts = useDayFacts(day, { data, profileId, isAdmin, own })
   const isToday = day.date === todayStr()
+  const details = dayDetails(day, facts)
   return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${bare ? 'mt-4 border-t border-slate-line pt-3' : 'card mb-2 px-4 py-2'}`} data-testid="selected-day-card">
-      <p className="text-sm">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isToday ? 'Today' : 'Selected'}</span>
-        <span className="text-ink-muted"> · </span>
-        <span className="font-display font-semibold text-ink">{formatWeekdayDate(day.date)}</span>
-      </p>
-      <span aria-hidden="true" className="hidden h-5 w-px bg-slate-line sm:block" />
-      <DayWhat day={day} facts={facts} />
-      {/* min-h: the × (28px) only shows for a day other than today, and
-          without a floor the Today row came out shorter than Selected. */}
-      <span className="ml-auto flex min-h-[28px] items-center gap-3">
-        {facts.link && <Link to={facts.link.to} aria-label={facts.link.aria} className={linkClass}>{facts.link.label}</Link>}
-        {onClose && !isToday && (
-          <button type="button" onClick={onClose} aria-label="Back to today" className="btn-close h-7 w-7 text-ink-muted">
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-      </span>
+    <div className={bare ? 'mt-4 border-t border-slate-line pt-3' : 'card mb-2 px-4 py-2'} data-testid="selected-day-card">
+      <div className="flex items-center gap-x-3">
+        <p className="flex-shrink-0 text-sm">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isToday ? 'Today' : 'Selected'}</span>
+          <span className="text-ink-muted"> · </span>
+          <span className="font-display font-semibold text-ink">{formatWeekdayDate(day.date)}</span>
+        </p>
+        <span aria-hidden="true" className="h-5 w-px flex-shrink-0 bg-slate-line" />
+        <span className="min-w-0 text-sm">{dayTitle(day, facts)}</span>
+        {/* min-h: the × (28px) only shows for a day other than today, and
+            without a floor the Today row came out shorter than Selected. */}
+        <span className="ml-auto flex min-h-[28px] flex-shrink-0 items-center gap-3">
+          {facts.link && <Link to={facts.link.to} aria-label={facts.link.aria} className={linkClass}>{facts.link.label}</Link>}
+          {onClose && !isToday && (
+            <button type="button" onClick={onClose} aria-label="Back to today" className="btn-close h-7 w-7 text-ink-muted">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </span>
+      </div>
+      {details && <p className="mt-1 text-xs text-ink-muted" data-testid="day-details">{details}</p>}
     </div>
   )
 }
@@ -245,6 +264,7 @@ export default function MyYearOverview({
         <h2 className="mb-2 text-sm font-semibold text-ink">Year at a glance · {year}</h2>
         {isDesktop ? (
           <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">
+            <div className="min-w-0">
             <div className="card p-4">
               <YearGlance
                 days={days}
@@ -257,6 +277,11 @@ export default function MyYearOverview({
               />
               <p className="mt-3 text-xs text-ink-muted">Click a day or a month to open it in the calendar.</p>
               {selected && <DayRow bare day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} onClose={() => onSelectDate(null)} />}
+            </div>
+            {/* Breaks under the grid, beside the calendar, so the two
+                columns come out about the same height. */}
+            <h2 className="mb-2 mt-6 text-sm font-semibold text-ink">Breaks</h2>
+            <BreaksCard breaks={breaks} year={year} longBreakDays={data.settings.longBreakDays} />
             </div>
             <div className="card px-4 pt-3" data-testid="year-month-panel">
               <MonthCalendar
@@ -271,7 +296,7 @@ export default function MyYearOverview({
                 onNext={() => setCalMonth(m => Math.min(11, m + 1))}
                 tall
               />
-              <CalendarKey showLate={showLate} />
+              <MonthKey monthDays={months[calMonth]} profileId={profileId} showLate={showLate} />
             </div>
           </div>
         ) : (
@@ -300,10 +325,12 @@ export default function MyYearOverview({
         </ActionSheet>
       )}
 
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-ink">Breaks</h2>
-        <BreaksCard breaks={breaks} year={year} longBreakDays={data.settings.longBreakDays} />
-      </section>
+      {!isDesktop && (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-ink">Breaks</h2>
+          <BreaksCard breaks={breaks} year={year} longBreakDays={data.settings.longBreakDays} />
+        </section>
+      )}
     </div>
   )
 }

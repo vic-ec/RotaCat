@@ -5,11 +5,11 @@ import { useIsDesktop } from '../../lib/useIsDesktop'
 import { MONTH_ABBR, todayStr } from '../../lib/dateRange'
 import { leaveGroupInk, leaveTypeInk, LEAVE_GROUP_OPTIONS } from '../../lib/leaveMatrix'
 import { LEAVE_TYPE_LABELS, SPECIAL_LEAVE_TYPES, leaveTypeCode } from '../../lib/leaveRequests'
-import { yearWeekColumns, daysByMonth, dayPill } from '../../lib/myYear'
+import { yearWeekColumns, daysByMonth, dayPill, monthKeyItems } from '../../lib/myYear'
 import { bandForCode } from '../../lib/shiftBands'
 import { WEEKDAY_SHORT_MONDAY_FIRST } from '../../lib/plannerCalendar'
 import { plannerMonthLink } from '../../lib/myYearLinks'
-import LeaveTypeIcon from '../LeaveTypeIcon'
+import LeaveTypeIcon, { LeaveTypePill } from '../LeaveTypeIcon'
 import SectionBar from '../SectionBar'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -40,7 +40,35 @@ function squareStyle(day, isToday = false) {
   return { backgroundColor: 'rgb(var(--color-ink) / 0.07)' }
 }
 
-function Square({ day, showLate, selected, onSelect, interactive }) {
+// Thin ink lines along a square's sides where the next day is in another
+// month (or there is none), in the gap between squares, so each month
+// reads as one outlined block. `edges`: { top, right, bottom, left }.
+function MonthEdges({ edges }) {
+  if (!edges) return null
+  const line = 'pointer-events-none absolute bg-ink/70'
+  return (
+    <>
+      {edges.top && <span aria-hidden="true" className={`${line} -left-[2px] -right-[2px] -top-[2px] h-px`} />}
+      {edges.bottom && <span aria-hidden="true" className={`${line} -bottom-[2px] -left-[2px] -right-[2px] h-px`} />}
+      {edges.left && <span aria-hidden="true" className={`${line} -bottom-[2px] -left-[2px] -top-[2px] w-px`} />}
+      {edges.right && <span aria-hidden="true" className={`${line} -bottom-[2px] -right-[2px] -top-[2px] w-px`} />}
+    </>
+  )
+}
+
+function monthEdges(columns, c, r) {
+  const month = d => (d ? d.date.slice(0, 7) : null)
+  const here = month(columns[c][r])
+  const other = d => month(d) !== here
+  return {
+    top: r === 0 || other(columns[c][r - 1]),
+    bottom: r === 6 || other(columns[c][r + 1]),
+    left: c === 0 || other(columns[c - 1][r]),
+    right: c === columns.length - 1 || other(columns[c + 1][r]),
+  }
+}
+
+function Square({ day, showLate, selected, onSelect, interactive, edges = null }) {
   const isToday = day.date === todayStr()
   const label = `${dayLabel(day, { showLate })}${isToday ? ' (today)' : ''}`
   // Today wears an accent ring as well as the fill; a selected day that is
@@ -53,7 +81,7 @@ function Square({ day, showLate, selected, onSelect, interactive }) {
     <span aria-hidden="true" data-testid="late-dot" className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-ink ring-1 ring-canvas-raised" />
   )
   if (!interactive) {
-    return <span role="img" aria-label={label} title={label} data-date={day.date} data-today={isToday || undefined} className={className} style={squareStyle(day, isToday)}>{dot}</span>
+    return <span role="img" aria-label={label} title={label} data-date={day.date} data-today={isToday || undefined} className={className} style={squareStyle(day, isToday)}>{dot}<MonthEdges edges={edges} /></span>
   }
   return (
     <button
@@ -68,6 +96,7 @@ function Square({ day, showLate, selected, onSelect, interactive }) {
       style={squareStyle(day, isToday)}
     >
       {dot}
+      <MonthEdges edges={edges} />
     </button>
   )
 }
@@ -94,21 +123,34 @@ function DayPill({ pill, className = '' }) {
   return <span className={`${PILL} bg-accent-light text-accent-dark ${className}`}>{pill.text}</span>
 }
 
-// The month calendar's own key (desktop, under the calendar).
-export function CalendarKey({ showLate = false }) {
+// The month calendar's key: only what that month shows (monthKeyItems):
+// each shift start with the times worked, each leave type as its icon and
+// code, then on call, times changed, late arrivals and "Empty: off".
+export function MonthKey({ monthDays, profileId, showLate = false }) {
+  const k = monthKeyItems(monthDays, profileId, { showLate })
+  const item = 'flex items-center gap-1.5'
   return (
-    <ul className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted" aria-label="Calendar key">
-      <li className="flex items-center gap-1.5"><DayPill pill={{ kind: 'shift', text: '08h', code: 'WD_08' }} />Day</li>
-      <li className="flex items-center gap-1.5"><DayPill pill={{ kind: 'shift', text: '22h', code: 'WD_22' }} />Night</li>
-      <li className="flex items-center gap-1.5"><DayPill pill={{ kind: 'leave', text: 'AL', leaveType: 'annual' }} />Leave</li>
-      <li>Empty: off · * times changed</li>
-      {showLate && <li className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />Late arrival</li>}
+    <ul className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted" aria-label="Calendar key" data-testid="month-key">
+      {k.shifts.map(s => (
+        <li key={s.start} className={item}>
+          <DayPill pill={{ kind: 'shift', text: `${s.start}h`, code: s.code }} />
+          {s.times.length ? s.times.join(' · ') : 'times changed'}{s.night ? ' night' : ''}
+        </li>
+      ))}
+      {k.leave.map(t => (
+        <li key={t} className={item}><LeaveTypePill leaveType={t} className="text-[13px]" />{LEAVE_TYPE_LABELS[t] || 'Leave'}</li>
+      ))}
+      {k.onCall && <li className={item}><DayPill pill={{ kind: 'oncall', text: 'OC' }} />On call</li>}
+      {k.adjusted && <li>* times changed</li>}
+      {k.late && <li className={item}><span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />Late arrival</li>}
+      {k.empty && <li>Empty: off</li>}
     </ul>
   )
 }
 
-// Under the grid. `calendar`: also the month calendar's pills.
-function Legend({ days, showLate, calendar = false }) {
+// Under the grid: today, the leave groups the year holds, public
+// holidays and late arrivals.
+function Legend({ days, showLate }) {
   const groups = LEAVE_GROUP_OPTIONS.filter(g => days.some(d => d.leaveGroup === g.key))
   const sample = 'inline-block h-3 w-3 rounded-[3px]'
   return (
@@ -116,22 +158,13 @@ function Legend({ days, showLate, calendar = false }) {
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={sample} style={{ backgroundColor: 'rgb(var(--color-accent))' }} />Today
       </li>
-      {!calendar && groups.map(g => (
+      {groups.map(g => (
         <li key={g.key} className="flex items-center gap-1.5"><LeaveTypeIcon groupKey={g.key} size="sm" />{g.label}</li>
       ))}
-      {calendar && (
-        <>
-          <li className="flex items-center gap-1.5"><DayPill pill={{ kind: 'shift', text: '08h', code: 'WD_08' }} />Day shift</li>
-          <li className="flex items-center gap-1.5"><DayPill pill={{ kind: 'shift', text: '22h', code: 'WD_22' }} />Night shift</li>
-          <li className="flex items-center gap-1.5"><DayPill pill={{ kind: 'leave', text: 'AL', leaveType: 'annual' }} />Leave</li>
-          <li>Empty: off</li>
-          <li>* times changed on the roster</li>
-        </>
-      )}
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={`${sample} outline outline-1 -outline-offset-1 outline-ink`} />Public holiday
       </li>
-      {showLate && (
+      {showLate && days.some(d => d.late) && (
         <li className="flex items-center gap-1.5">
           <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-ink" />Late arrival
         </li>
@@ -145,7 +178,7 @@ function Legend({ days, showLate, calendar = false }) {
 // the leave code, OC, or nothing for a day off (see dayPill). Today's cell
 // is filled in the accent. A phone opens one from a month row; a desktop
 // shows it beside the year grid, with ‹ › to step months (`onPrev`/`onNext`).
-export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSelect, showLate, profileId, onPrev = null, onNext = null, tall = false }) {
+export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSelect, showLate, profileId, onPrev = null, onNext = null, tall = false, withKey = false }) {
   // The Special planner only when the month's leave is special leave (it
   // doesn't show sick leave); the Annual planner otherwise.
   const leaveDays = monthDays.filter(d => d.leave)
@@ -193,6 +226,7 @@ export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSel
           )
         })}
       </div>
+      {withKey && <div className="mt-3"><MonthKey monthDays={monthDays} profileId={profileId} showLate={showLate} /></div>}
     </div>
   )
 }
@@ -238,7 +272,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
             <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {open && (
-            <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} />
+            <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
           )}
         </li>
       )
@@ -255,7 +289,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
         <div data-testid="year-glance-months">
           <p className="sheen-divider" data-current-month>This month · {MONTH_NAMES[currentMonth]}</p>
           <div data-testid="year-glance-this-month">
-            <MonthCalendar year={year} monthIndex={currentMonth} monthDays={months[currentMonth]} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} />
+            <MonthCalendar year={year} monthIndex={currentMonth} monthDays={months[currentMonth]} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
           </div>
           {coming.length > 0 && (
             <section className="mt-2" aria-label="Coming months">
@@ -269,7 +303,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
               {!folded.previous && <ul className="mt-1 divide-y divide-slate-line">{previous.map(monthRow)}</ul>}
             </section>
           )}
-          <Legend days={days} showLate={showLate} calendar />
+          <Legend days={days} showLate={showLate} />
         </div>
       )
     }
@@ -279,7 +313,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
         <ul className="divide-y divide-slate-line">
           {months.map((_, i) => monthRow(i))}
         </ul>
-        <Legend days={days} showLate={showLate} calendar />
+        <Legend days={days} showLate={showLate} />
       </div>
     )
   }
@@ -310,7 +344,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
             {columns.map((column, i) => (
               <div key={i} className="grid grid-rows-7 gap-[3px]">
                 {column.map((day, row) => day
-                  ? <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} onSelect={onSelect} interactive />
+                  ? <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} onSelect={onSelect} interactive edges={monthEdges(columns, i, row)} />
                   : <span key={`pad-${row}`} className="block aspect-square w-full" aria-hidden="true" />)}
               </div>
             ))}

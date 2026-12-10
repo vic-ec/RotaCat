@@ -564,3 +564,40 @@ export function daysByMonth(days) {
   for (const day of days) months[Number(day.date.slice(5, 7)) - 1].push(day)
   return months
 }
+
+// The month calendar's key: only what the month shows. Shifts by start
+// (morning to night) with the times they ran, each leave type once (in
+// order of first appearance), then on call, times changed and late
+// arrivals when any day has them. `empty`: some day carries nothing.
+export function monthKeyItems(monthDays, profileId, { showLate = false } = {}) {
+  const shifts = new Map()
+  const leave = []
+  let onCall = false
+  let adjusted = false
+  let empty = false
+  let late = false
+  for (const day of monthDays) {
+    const pill = dayPill(day, profileId)
+    if (showLate && day.late) late = true
+    if (!pill) { empty = true; continue }
+    if (pill.kind === 'leave') { if (!leave.includes(pill.leaveType)) leave.push(pill.leaveType); continue }
+    if (pill.kind === 'oncall') { onCall = true; continue }
+    if (pill.adjusted) adjusted = true
+    const start = pill.text.slice(0, 2)
+    const st = day.shift.shift_types
+    const from = String(day.shift.start_time_override || st.start_time || '').slice(0, 5)
+    const to = String(st.end_time || '').slice(0, 5)
+    const entry = shifts.get(start) || { start, code: st.code, night: Boolean(st.is_night_shift), times: [] }
+    const times = to ? `${from}–${to}` : from
+    if (!pill.adjusted && !entry.times.includes(times)) entry.times.push(times)
+    shifts.set(start, entry)
+  }
+  return {
+    shifts: [...shifts.values()].sort((a, b) => a.start.localeCompare(b.start)),
+    leave,
+    onCall,
+    adjusted,
+    late,
+    empty,
+  }
+}

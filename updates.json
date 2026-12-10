@@ -1,5 +1,11 @@
 [
   {
+    "number": 583,
+    "version": "v1.583",
+    "mergedAt": "2026-12-10T08:06:58Z",
+    "summary": "Staff list no longer overlaps on tablets and narrow windows"
+  },
+  {
     "number": 582,
     "version": "v1.582",
     "mergedAt": "2026-12-10T07:48:11Z",

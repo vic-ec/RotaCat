@@ -1,11 +1,11 @@
 import Modal from '../Modal'
 import { RULE_NEXT } from '../../lib/swapRequests'
 
-// The popup behind every alert: each rule in one sentence, what this
-// particular swap would do to it, and what happens next.
-// `alerts` come from ruleAlerts(); `context` picks the last line.
+// The popup behind every alert: one sentence a rule on why it appeared,
+// and one on what happens next. `alerts` come from ruleAlerts().
 export default function SwapRuleExplainer({ alerts, context = 'ask', onClose }) {
   const one = alerts.length === 1
+  const next = RULE_NEXT[context]
   return (
     <Modal
       title={one ? alerts[0].title : 'Needs admin approval'}
@@ -14,23 +14,13 @@ export default function SwapRuleExplainer({ alerts, context = 'ask', onClose }) 
       footer={<button type="button" className="btn-secondary w-full justify-center" onClick={onClose}>Got it</button>}
     >
       <div className="space-y-3" data-testid="rule-explainer">
-        <p className="text-xs font-semibold text-flagAmber">{context === 'admin' ? 'Why this needs your approval' : 'Why this needs admin approval'}</p>
         {alerts.map(a => (
-          <div key={a.code} className={one ? 'space-y-3' : 'space-y-2 rounded-lg border border-slate-line p-3'}>
+          <div key={a.code}>
             {!one && <p className="text-sm font-semibold text-ink">{a.title}</p>}
-            <div>
-              <p className="label-text">The rule</p>
-              <p className="text-sm text-ink">{a.rule}</p>
-            </div>
-            {a.effects.length > 0 && (
-              <div>
-                <p className="label-text">What this swap would do</p>
-                {a.effects.map(e => <p key={e} className="text-sm text-ink">{e}</p>)}
-              </div>
-            )}
+            {a.lines.map(l => <p key={l} className="text-sm text-ink">{l}</p>)}
           </div>
         ))}
-        <p className="rounded-lg bg-canvas-cool px-3 py-2 text-sm text-ink">{RULE_NEXT[context] || RULE_NEXT.ask}</p>
+        {next && <p className="rounded-lg bg-canvas-cool px-3 py-2 text-sm text-ink">{next}</p>}
       </div>
     </Modal>
   )

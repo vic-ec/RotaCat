@@ -228,7 +228,7 @@ describe('request a swap', () => {
     // The (!) opens the explainer: the rule, and what this swap would do.
     await userEvent.click(within(sheet).getByRole('button', { name: /Needs admin approval: see why/ }))
     const why = await screen.findByTestId('rule-explainer')
-    expect(why).toHaveTextContent('The rule')
+    expect(why).toHaveTextContent('You can still ask: admin decides once your colleague accepts.')
     await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
     expect(within(sheet).getByText('2 other seniors are not available for this shift.')).toBeInTheDocument()
     const send = () => within(sheet).getByRole('button', { name: /^Send to/ })
@@ -304,7 +304,7 @@ describe('admin', () => {
     const cards = within(panel).getByTestId('rule-cards')
     expect(cards).toHaveTextContent('Why this needs your approval · 1 rule')
     expect(cards).toHaveTextContent('Inside 48 hours')
-    expect(cards).toHaveTextContent('This swap: The swap is inside 48 hours of a shift.')
+    expect(cards).toHaveTextContent('The swap is inside 48 hours of a shift.')
     expect(await within(panel).findByText('Sam Jacobs\'s hours in December stay at 226')).toBeInTheDocument()
     expect(within(panel).getByPlaceholderText('For example: try Tue 22 Dec instead')).toBeInTheDocument()
     await userEvent.click(within(panel).getByRole('button', { name: 'Approve' }))

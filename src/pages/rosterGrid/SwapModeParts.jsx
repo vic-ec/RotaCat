@@ -79,7 +79,7 @@ export function SwapPanel({ swap, onSend }) {
                   <span className="block truncate text-xs text-ink-muted">{nameAndCategory(swap.people[c.target_id])} · {c.hours}h</span>
                 </span>
                 {c.tier === 'admin'
-                  ? <SwapRuleIcon findings={c.findings} context="ask" />
+                  ? <SwapRuleIcon findings={c.findings} context="ask" who={{ viewerId: swap.mine?.profile_id, people: swap.people }} />
                   : <span role="img" aria-label="Swaps at once, no approval needed" title="Swaps at once" className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-success-bg text-success"><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></span>}
                 <button type="button" onClick={() => swap.toggle(c.target_entry_id)} aria-label={`Remove ${surname(swap.people[c.target_id])} ${shortDate(c.date)}`} className="btn-close h-7 w-7 flex-shrink-0 text-ink-muted">
                   <X className="h-4 w-4" />

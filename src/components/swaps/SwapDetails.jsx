@@ -7,7 +7,7 @@ import SwapNotes from './SwapNotes'
 import SwapRuleTags from './SwapRuleTags'
 import SwapStatusTag from './SwapStatusTag'
 import {
-  callSwap, checkList, dateTimeLabel, findingsFor, fullName, nameAndCategory, pendingRowsFor, requestStatus, ruleAlerts, RULE_NEXT, shiftLine,
+  callSwap, checkList, dateTimeLabel, findingsFor, fullName, nameAndCategory, pendingRowsFor, peopleOf, requestStatus, ruleAlerts, shiftLine,
   shiftTimes, statusForViewer, targetStatus,
 } from '../../lib/swapRequests'
 import { shortDate } from '../../lib/reviewLog'
@@ -51,13 +51,11 @@ function RuleCards({ alerts }) {
     <div className="space-y-2" data-testid="rule-cards">
       <p className="text-sm font-semibold text-ink">Why this needs your approval · {alerts.length} {alerts.length === 1 ? 'rule' : 'rules'}</p>
       {alerts.map(a => (
-        <div key={a.code} className="space-y-1.5 rounded-lg border border-slate-line p-3">
+        <div key={a.code} className="space-y-1 rounded-lg border border-slate-line p-3">
           <p className="text-sm font-semibold text-ink">{a.title}</p>
-          <p className="text-sm text-ink-light"><span className="font-semibold text-ink">Rule:</span> {a.rule}</p>
-          {a.effects.map(e => <p key={e} className="text-sm text-ink-light"><span className="font-semibold text-ink">This swap:</span> {e}</p>)}
+          {a.lines.map(l => <p key={l} className="text-sm text-ink-light">{l}</p>)}
         </div>
       ))}
-      <p className="text-xs text-ink-muted">{RULE_NEXT.admin}</p>
     </div>
   )
 }
@@ -154,8 +152,8 @@ export default function SwapDetails({ request, viewer, isAdmin, onClose, onChang
             : needsAdmin
               ? (
                 <>
-                  <Banner tone="warning" strong="Admin approval needed.">If you accept, admin decides. The roster does not change until then. Tap an alert to see why.</Banner>
-                  <SwapRuleTags findings={review.findings} kind={request.kind} context="reply" />
+                  <Banner tone="warning" strong="Admin approval needed.">If you accept, admin decides. The roster does not change until then. </Banner>
+                  <SwapRuleTags findings={review.findings} kind={request.kind} context="reply" who={{ viewerId: viewer.id, people: peopleOf(request) }} />
                 </>
               )
               : <Banner tone="success" strong="No admin approval needed.">The roster updates as soon as you accept. Admin is informed.</Banner>)}
@@ -194,7 +192,7 @@ export default function SwapDetails({ request, viewer, isAdmin, onClose, onChang
           <SwapNotes request={request} full />
           {blocked
             ? <Banner tone="warning" strong="This swap is no longer possible.">{findings.filter(f => f.tier === 'blocked').map(f => f.message).filter(Boolean).join(' ')}</Banner>
-            : <RuleCards alerts={ruleAlerts(findings, request.kind)} />}
+            : <RuleCards alerts={ruleAlerts(findings, request.kind, { people: peopleOf(request), admin: true })} />}
           {lines && <div><p className="label-text mb-1">Checked</p><Checks lines={lines} /></div>}
           {noteField('Suggestion to both doctors (optional)', 'For example: try Tue 22 Dec instead')}
           {confirm === 'reject' && <p className="text-sm text-ink">Reject this swap? The roster stays as it is and both doctors are told{note.trim() ? ', with your suggestion' : ''}.</p>}
@@ -245,7 +243,7 @@ export default function SwapDetails({ request, viewer, isAdmin, onClose, onChang
             </ul>
           </div>
         )}
-        {request.status === 'awaiting_admin' && <SwapRuleTags findings={findingsFor(request.admin_reasons, viewer.id, isAdmin)} kind={request.kind} context="waiting" />}
+        {request.status === 'awaiting_admin' && <SwapRuleTags findings={findingsFor(request.admin_reasons, viewer.id, isAdmin)} kind={request.kind} context="waiting" who={{ viewerId: viewer.id, people: peopleOf(request), admin: isAdmin }} />}
         <SwapNotes request={request} />
         {request.status === 'pending' && request.expires_at && (
           <p className="text-xs text-ink-muted">Expires {dateTimeLabel(request.expires_at)}, 48 hours before the shift. After that, ask admin.</p>

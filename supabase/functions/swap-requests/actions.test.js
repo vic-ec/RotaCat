@@ -571,7 +571,7 @@ describe('review', () => {
     expect(res).toMatchObject({ live: true, tier: 'clean', findings: [], within_48_hours: false })
     expect(Object.keys(res.hours)).toEqual(['Jacobs'])
   })
-  it('both doctors are told which rule needs an administrator, in their own terms', async () => {
+  it('both doctors are told which rule needs an administrator, without its figures', async () => {
     const { id } = await open(swapWith(['Jacobs', 'j17']))
     // Dlamini (the requester) now has a late shift the day before the one they would take.
     store.db.entries.d16 = { ...store.db.entries.d15, id: 'd16', date: '2026-12-16', shift_type_id: 'WD_15' }
@@ -579,11 +579,12 @@ describe('review', () => {
     expect(res.tier).toBe('admin')
     expect(res.findings).toHaveLength(1)
     expect(res.findings[0]).toMatchObject({ code: 'backward_rotation', tier: 'admin', doctorId: 'Dlamini' })
-    expect(res.findings[0].message).toMatch(/^Dr Dlamini would go from a later shift/)
+    // The rule and who it is about, never the sentence with its figures.
+    expect(res.findings[0].message).toBe('')
     const own = await reviewRequest(store, as(store, 'Dlamini'), { request_id: id }, NOW)
-    expect(own.findings[0].message).toMatch(/^You would go from a later shift/)
+    expect(own.findings[0]).toMatchObject({ code: 'backward_rotation', doctorId: 'Dlamini', message: '' })
     const admin = await reviewRequest(store, as(store, 'Admin'), { request_id: id }, NOW)
-    expect(admin.findings[0].message).toMatch(/Dr Dlamini would go from a later shift/)
+    expect(admin.findings[0].message).toMatch(/Dlamini would go from a later shift/)
     expect(Object.keys(admin.hours).sort()).toEqual(['Dlamini', 'Jacobs'])
   })
   it('does not list a colleague on the very same shift as the one being swapped', async () => {

@@ -127,32 +127,20 @@ function namesFor(ctx, request, target) {
   return { mine, theirs, requester: fullNameOf(ctx.profiles, request.requester_id), target: target ? fullNameOf(ctx.profiles, target.target_id) : null }
 }
 
-// A finding's sentence names people by surname. For the reader it says
-// "you" for themselves and gives a colleague's full name.
-function personalise(message, profiles, actorId, isAdmin) {
-  let out = String(message || '')
-  for (const [id, p] of Object.entries(profiles || {})) {
-    const sn = surnameOf(profiles, id)
-    if (!sn || !out.includes(sn)) continue
-    if (!isAdmin && id === actorId) {
-      out = out.split(`${sn}'s`).join('your').split(`${sn} is `).join('you are ').split(sn).join('you')
-    } else if (p?.name && !out.includes(fullNameOf(profiles, id))) {
-      out = out.split(sn).join(fullNameOf(profiles, id))
-    }
-  }
-  return out.replace(/(^|[.!?]\s+)you/g, (m, lead) => `${lead}You`)
-}
-
 // What one doctor may read of a check. A rule that sends the swap to an
-// administrator is named and explained for both doctors: it comes from the
-// roster and the scheduling rules. A finding that blocks the swap is told
-// only to the doctor it is about, because it can come from a colleague's
-// leave, which is private.
-function findingsVisibleTo(findings, actorId, isAdmin = false, profiles = null) {
-  const visible = f => isAdmin || f.tier !== 'blocked' || f.doctorId === actorId || f.doctorId == null
-  return findings.map(f => (visible(f)
-    ? { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.tier === 'blocked' ? f.message : personalise(f.message, profiles, actorId, isAdmin) }
-    : { code: 'other', tier: f.tier, doctorId: null, message: 'This swap is no longer possible.' }))
+// administrator is named for both doctors, without its sentence: that can
+// carry a colleague's hours, and the app words the reason itself. A finding
+// that blocks the swap is told only to the doctor it is about, because it
+// can come from a colleague's leave, which is private. An administrator
+// reads everything.
+function findingsVisibleTo(findings, actorId, isAdmin = false) {
+  return findings.map(f => {
+    if (isAdmin) return { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
+    if (f.tier !== 'blocked') return { code: f.code, tier: f.tier, doctorId: f.doctorId, message: '' }
+    return f.doctorId === actorId || f.doctorId == null
+      ? { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
+      : { code: 'other', tier: f.tier, doctorId: null, message: 'This swap is no longer possible.' }
+  })
 }
 
 const NO_COVER = 'Cover-only requests are arranged with an administrator. Please speak to them first.'
@@ -233,7 +221,7 @@ export async function listCandidates(store, actor, body, now = Date.now()) {
       offered.add(theirs.profile_id)
       out.candidates.push({
         target_id: theirs.profile_id, target_entry_id: theirs.id, tier: result.tier,
-        findings: result.tier === 'admin' ? findingsVisibleTo(result.findings, actor.id, false, ctx.profiles) : [],
+        findings: result.tier === 'admin' ? findingsVisibleTo(result.findings, actor.id) : [],
         date: theirs.date, roster_month_id: theirs.roster_month_id,
         start: startTimeOf(theirs, ctx.shiftTypes), end: endTimeOf(theirs, ctx.shiftTypes),
         hours: Number(ctx.shiftTypes[theirs.shift_type_id]?.duration_hours || 0),
@@ -272,7 +260,7 @@ export async function reviewRequest(store, actor, body, now = Date.now()) {
     targets: [row], excludeRequestId: request.id,
   })
   const result = check(ctx, { kind: request.kind, requesterId: request.requester_id, requesterEntryId: request.requester_entry_id, target: row, now })
-  const findings = findingsVisibleTo(result.findings, actor.id, isAdmin, ctx.profiles)
+  const findings = findingsVisibleTo(result.findings, actor.id, isAdmin)
   const hours = Object.fromEntries(Object.entries(result.hours).filter(([id]) => isAdmin || id === actor.id))
   return {
     request_id: request.id, status: request.status, live: true, tier: result.tier,

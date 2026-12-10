@@ -1,5 +1,11 @@
 [
   {
+    "number": 585,
+    "version": "v1.585",
+    "mergedAt": "2026-12-10T16:02:54Z",
+    "summary": "Swap alerts now say exactly which rule is affected"
+  },
+  {
     "number": 578,
     "version": "v1.578",
     "mergedAt": "2026-12-10T09:06:54Z",

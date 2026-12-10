@@ -198,7 +198,7 @@ describe('request a swap', () => {
     return screen.findByRole('dialog', { name: 'Request a swap' })
   }
 
-  it('offers no cover-only option, and sorts and filters the list', async () => {
+  it('offers no cover-only option, and filters the list by time of day and by day', async () => {
     const sheet = await openSheet({ ...candidates, candidates: [
       ...candidates.candidates.slice(0, 1),
       { target_id: 'Adams', target_entry_id: 'a1', tier: 'clean', date: '2026-12-18', start: '15:00', end: '23:00', hours: 8 },
@@ -208,16 +208,17 @@ describe('request a swap', () => {
     await within(sheet).findByRole('checkbox', { name: /Jacobs/ })
     const first = () => within(sheet).getAllByRole('checkbox')[0].closest('label').textContent
     expect(first()).toContain('Jacobs')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Name' }))
-    expect(within(sheet).getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'true')
+    // The shift being swapped sits in the title bar.
+    expect(within(sheet).getByTestId('swap-own-shift')).toHaveTextContent('Tue 15 Dec 2026 15h-01h • Late • 10h')
+    expect(within(sheet).queryByRole('button', { name: 'Name' })).not.toBeInTheDocument()
+    // Time of day: Late keeps only the 15:00 shift.
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Late' }))
+    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(1)
     expect(first()).toContain('Adams')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Start time' }))
-    expect(first()).toContain('Naidoo')
-    // One day only: the Date sort has nothing left to do and goes.
+    await userEvent.click(within(sheet).getByRole('button', { name: 'All' }))
     await userEvent.click(within(sheet).getByRole('radio', { name: 'Fri 18 Dec' }))
     expect(within(sheet).getAllByRole('checkbox')).toHaveLength(2)
-    expect(within(sheet).queryByRole('button', { name: 'Date' })).not.toBeInTheDocument()
-    await userEvent.click(within(sheet).getByRole('button', { name: /All/ }))
+    await userEvent.click(within(sheet).getByRole('button', { name: /Days/ }))
     expect(within(sheet).getAllByRole('checkbox')).toHaveLength(3)
     expect(within(sheet).getByTestId('swap-key')).toHaveTextContent('swaps as soon as they accept')
   })

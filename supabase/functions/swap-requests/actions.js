@@ -136,7 +136,7 @@ function namesFor(ctx, request, target) {
 function findingsVisibleTo(findings, actorId, isAdmin = false) {
   return findings.map(f => {
     if (isAdmin) return { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
-    if (f.tier !== 'blocked') return { code: f.code, tier: f.tier, doctorId: f.doctorId, message: '' }
+    if (f.tier !== 'blocked') return { code: f.code, tier: f.tier, doctorId: f.doctorId, message: '', ...(f.dates ? { dates: f.dates } : {}) }
     return f.doctorId === actorId || f.doctorId == null
       ? { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
       : { code: 'other', tier: f.tier, doctorId: null, message: 'This swap is no longer possible.' }

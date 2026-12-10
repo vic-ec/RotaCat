@@ -1,8 +1,8 @@
-import { ArrowLeftRight, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeftRight, ThumbsUp, TriangleAlert, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ActionSheet, ActionSheetButton } from '../../components/ActionSheet'
-import Tag from '../../components/Tag'
-import { longDate, personMeta, shiftTimes, surname } from '../../lib/swapRequests'
+import { SwapRuleIcon } from '../../components/swaps/SwapRuleTags'
+import { longDate, nameAndCategory, shiftTimes, surname } from '../../lib/swapRequests'
 import { shortDate } from '../../lib/reviewLog'
 
 const startOf = entry => shiftTimes(entry).slice(0, 5)
@@ -53,7 +53,7 @@ export function SwapDesktopBar({ swap }) {
 
 // Desktop: "Your swap request", updated as shifts are chosen. Sends from
 // here; there is no separate modal on a desktop.
-export function SwapPanel({ swap, onSend, onCover }) {
+export function SwapPanel({ swap, onSend }) {
   return (
     <aside aria-label="Your swap request" data-testid="swap-panel" className="fixed bottom-0 right-0 top-0 z-[36] hidden w-[340px] flex-col border-l border-slate-line bg-canvas-raised shadow-[-3px_0_10px_0_rgba(15,23,42,0.18)] md:flex print:hidden">
       <div className="border-b border-slate-line px-4 py-3">
@@ -75,10 +75,12 @@ export function SwapPanel({ swap, onSend, onCover }) {
             {swap.chosenList.map(c => (
               <li key={c.target_entry_id} className="flex items-center gap-2 rounded-lg bg-canvas-cool px-2.5 py-1.5">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{surname(swap.people[c.target_id])} <span className="font-normal text-ink-muted">· {personMeta(swap.people[c.target_id])}</span></span>
-                  <span className="block truncate text-xs text-ink-muted">{shortDate(c.date)} · {shiftTimes(c)} · {c.hours}h</span>
+                  <span className="block truncate text-sm font-semibold text-ink">{shortDate(c.date)} · {shiftTimes(c)}</span>
+                  <span className="block truncate text-xs text-ink-muted">{nameAndCategory(swap.people[c.target_id])} · {c.hours}h</span>
                 </span>
-                <Tag variant="status" tone={c.tier === 'admin' ? 'warning' : 'success'}>{c.tier === 'admin' ? 'Needs admin' : 'Clean'}</Tag>
+                {c.tier === 'admin'
+                  ? <SwapRuleIcon findings={c.findings} context="ask" />
+                  : <span role="img" aria-label="Swaps at once, no approval needed" title="Swaps at once" className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-success-bg text-success"><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></span>}
                 <button type="button" onClick={() => swap.toggle(c.target_entry_id)} aria-label={`Remove ${surname(swap.people[c.target_id])} ${shortDate(c.date)}`} className="btn-close h-7 w-7 flex-shrink-0 text-ink-muted">
                   <X className="h-4 w-4" />
                 </button>
@@ -95,7 +97,6 @@ export function SwapPanel({ swap, onSend, onCover }) {
         </div>
         <p className="rounded-lg bg-accent-tint px-3 py-2 text-xs text-accent-dark">The first to accept gets the request. The others are told it is filled.</p>
         {swap.error && <p role="alert" className="text-sm text-flagRed">{swap.error}</p>}
-        <button type="button" onClick={onCover} className="text-sm font-semibold text-accent-dark underline underline-offset-2 hover:text-accent">Ask for cover instead</button>
       </div>
       <div className="border-t border-slate-line px-4 py-3">
         <button type="button" onClick={onSend} disabled={!swap.canSend} className="btn-primary w-full justify-center">

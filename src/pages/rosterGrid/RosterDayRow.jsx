@@ -82,7 +82,7 @@ export default function RosterDayRow({
       {/* Date rail: pinned left on a phone with an opaque fill so
           the shift columns scroll beneath it. */}
       <td
-        className={`${cellFrame} ${isToday ? 'border-l-2 border-r bg-accent text-on-fill' : isMarked ? 'border-l-2 border-r bg-ink-light text-canvas' : `border-l border-r ${chromeBg} ${dateInk}`} rounded-l-md px-2 py-1.5 align-top font-medium ${wideGrid ? '' : 'sticky left-0 z-10'}`}
+        className={`${cellFrame} ${isToday ? 'border-l-2 border-r bg-accent text-on-fill' : isMarked ? 'border-l-2 border-r bg-ink-light text-canvas' : `border-l border-r ${chromeBg} ${dateInk}`} rounded-l-md px-2 py-1.5 align-top font-medium ${wideGrid ? '' : 'sticky left-0 z-20'}`}
         aria-current={isToday ? 'date' : undefined}
       >
         <span className={`block text-[0.834em] ${isToday ? 'text-on-fill/80' : isMarked ? 'text-canvas/80' : 'text-ink-muted'}`}>{DAY_NAMES[localDate.getDay()]}</span>

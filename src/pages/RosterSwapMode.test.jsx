@@ -183,12 +183,9 @@ describe('swap mode', () => {
     expect(chip('mine')).not.toHaveAttribute('data-swap-state')
   })
 
-  it('Cancel leaves swap mode; "Ask for cover instead" opens the sheet on Cover only', async () => {
+  it('Cancel leaves swap mode; there is no cover-only option', async () => {
     await enterSwapMode()
-    await userEvent.click(within(screen.getByTestId('swap-panel')).getByRole('button', { name: 'Ask for cover instead' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Request a swap' })
-    expect(within(sheet).getByRole('button', { name: 'Cover only' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Back' }))
+    expect(within(screen.getByTestId('swap-panel')).queryByRole('button', { name: 'Ask for cover instead' })).not.toBeInTheDocument()
     await userEvent.click(within(screen.getByTestId('swap-desktop-bar')).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByTestId('swap-legend')).not.toBeInTheDocument()
     expect(chip('clean')).not.toHaveAttribute('data-swap-state')
@@ -214,7 +211,7 @@ describe('swap mode', () => {
     await waitFor(() => expect(chip('clean')).toHaveAttribute('data-swap-state', 'chosen'))
     await userEvent.click(within(bar).getByRole('button', { name: 'Review' }))
     const sheet = await screen.findByRole('dialog', { name: 'Request a swap' })
-    await waitFor(() => expect(within(sheet).getByRole('checkbox', { name: /Jacobs.*Fri 21 Aug/ })).toBeChecked())
+    await waitFor(() => expect(within(sheet).getByRole('checkbox', { name: /Fri 21 Aug.*Jacobs/ })).toBeChecked())
     expect(within(sheet).getByRole('checkbox', { name: /Naidoo/ })).not.toBeChecked()
   })
 

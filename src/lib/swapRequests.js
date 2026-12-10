@@ -11,7 +11,6 @@
 import { supabase } from './supabase'
 import { parseLocalDate } from './dateRange'
 import { shortDate } from './reviewLog'
-import { categoryLabel } from './categoryLabels'
 
 const FUNCTION_NAME = 'swap-requests'
 
@@ -153,8 +152,23 @@ export function surname(person) {
   return (person?.surname || person?.name || 'A colleague').trim()
 }
 
+// "Sarah Naidoo": first name and surname, as the roster's own dialogs show.
+export function fullName(person) {
+  const name = [person?.name, person?.surname].map(v => (v || '').trim()).filter(Boolean).join(' ')
+  return name || 'A colleague'
+}
+
+// "Sarah Naidoo (MO)"
+export function nameAndCategory(person) {
+  const meta = personMeta(person)
+  return meta ? `${fullName(person)} (${meta})` : fullName(person)
+}
+
+// The category, shortened where the full word is long.
+const CATEGORY_SHORT = { Registrar: 'Reg', Consultant: 'Cons' }
 export function personMeta(person) {
-  return person?.category ? categoryLabel(person.category) : ''
+  if (!person?.category) return ''
+  return CATEGORY_SHORT[person.category] || person.category
 }
 
 // "Thu 17 Dec, 08:00"
@@ -240,11 +254,11 @@ export function splitAdminSwaps(requests) {
 // "Asked Jacobs, Naidoo · 1 declined" / "With Jacobs · Thu 17 Dec · 08:00–18:00"
 export function askedSummary(request) {
   if (request.target_id) {
-    const withWhom = `With ${surname(request.winner)}`
+    const withWhom = `With ${nameAndCategory(request.winner)}`
     return request.kind === 'cover' ? `${withWhom} · cover only` : `${withWhom} · ${shiftLine(request.target_entry)}`
   }
   const rows = (request.targets || []).filter(t => t.status !== 'withdrawn')
-  const names = [...new Map(rows.map(t => [t.target_id, surname(t.person)])).values()]
+  const names = [...new Map(rows.map(t => [t.target_id, nameAndCategory(t.person)])).values()]
   const declined = new Set(rows.filter(t => t.status === 'declined').map(t => t.target_id)).size
   if (names.length === 0) return 'Nobody is being asked'
   return `Asked ${names.join(', ')}${declined > 0 ? ` · ${declined} declined` : ''}`
@@ -254,10 +268,10 @@ export function askedSummary(request) {
 // colleague's reply, and anything an administrator added.
 export function reasonAndReplies(request) {
   const notes = []
-  if (request.requester_notes) notes.push({ key: 'reason', who: surname(request.requester), label: 'reason for the request', text: request.requester_notes })
+  if (request.requester_notes) notes.push({ key: 'reason', who: fullName(request.requester), label: 'reason for the request', text: request.requester_notes })
   for (const t of request.targets || []) {
     if (!t.response_note) continue
-    notes.push({ key: t.id, who: surname(t.person), label: t.status === 'accepted' ? 'reply on accepting' : 'reply', text: t.response_note })
+    notes.push({ key: t.id, who: fullName(t.person), label: t.status === 'accepted' ? 'reply on accepting' : 'reply', text: t.response_note })
   }
   if (request.admin_notes) notes.push({ key: 'admin', who: 'Admin', label: 'suggestion to both doctors', text: request.admin_notes })
   if (request.cancel_reason) notes.push({ key: 'cancel', who: 'RotaCat', label: 'why it was closed', text: request.cancel_reason })
@@ -291,6 +305,52 @@ const FINDING_LABEL = {
   weekend_split: 'Weekend split',
 }
 
+// Each rule in one plain sentence, for the explainer behind every alert.
+const OTHER_RULE = { title: 'Needs admin approval', rule: 'Something about this swap touches a scheduling rule, so an administrator checks it before the roster changes.' }
+export const RULE_INFO = {
+  cover_only: { title: 'Cover only', rule: 'When nobody gives a shift back, hours have to be made up elsewhere, so an administrator always decides.' },
+  inside_48_hours: { title: 'Inside 48 hours', rule: 'A swap for a shift that starts within 48 hours always goes to an administrator, so the team on the floor is never surprised.' },
+  backward_rotation: { title: 'Earlier shift next day', rule: 'A shift should not start earlier than the one the day before, so there is enough rest in between.' },
+  day_run: { title: 'Too many days in a row', rule: 'There is a limit on how many day shifts a doctor works in a row.' },
+  night_run: { title: 'Too many nights in a row', rule: 'There is a limit on how many night shifts a doctor works in a row.' },
+  hours_over: { title: 'Hours over the limit', rule: 'Each doctor has a monthly hours limit set by their contract.' },
+  hours_under: { title: 'Hours under the minimum', rule: 'Each doctor has a minimum number of hours to work each month, set by their contract.' },
+  days_off: { title: 'Too few days off', rule: 'Each doctor needs a minimum number of days off.' },
+  registrar_teaching_if_necessary: { title: 'Teaching day', rule: 'Registrars are kept free for teaching where possible.' },
+  weekend_split: { title: 'Weekend split', rule: 'A doctor normally works both days of a weekend or neither, and the same kind of shift on both, so everyone gets whole weekends off.' },
+}
+
+// What happens next, by where the alert is being read.
+export const RULE_NEXT = {
+  ask: 'You can still ask. If your colleague accepts, an administrator decides, and the roster changes only once they approve.',
+  reply: 'If you accept, an administrator decides. The roster changes only once they approve.',
+  waiting: 'An administrator has been told and will approve or decline. Both doctors are notified.',
+  admin: 'It is your decision. If you approve, the roster changes at once and both doctors are told.',
+}
+
+// What one doctor may read of a request's findings: their own in full, and
+// anything about the other doctor only as "needs admin" (the same cut the
+// server makes in its review answer). Administrators read everything.
+export function findingsFor(findings, viewerId, admin = false) {
+  return (findings || []).map(f => (admin || f.doctorId == null || f.doctorId === viewerId
+    ? f
+    : { code: 'other', tier: f.tier, doctorId: null, message: f.tier === 'blocked' ? '' : 'Something on the other doctor\'s side needs an administrator to look at it.' }))
+}
+
+// The alerts on a request, one per rule: [{ code, title, rule, effects }].
+// `effects` are the server's own sentences about this particular swap.
+export function ruleAlerts(findings, kind) {
+  const byCode = new Map()
+  for (const f of findings || []) {
+    if (f.tier === 'blocked') continue
+    const code = RULE_INFO[f.code] ? f.code : 'other'
+    if (!byCode.has(code)) byCode.set(code, { code, ...(RULE_INFO[code] || OTHER_RULE), effects: [] })
+    if (f.message && !byCode.get(code).effects.includes(f.message)) byCode.get(code).effects.push(f.message)
+  }
+  if (kind === 'cover' && !byCode.has('cover_only')) byCode.set('cover_only', { code: 'cover_only', ...RULE_INFO.cover_only, effects: [] })
+  return [...byCode.values()]
+}
+
 export function findingTags(findings) {
   const labels = (findings || []).filter(f => f.tier !== 'blocked').map(f => FINDING_LABEL[f.code] || 'Needs admin')
   return [...new Set(labels)]
@@ -307,7 +367,7 @@ export function checkList({ request, review, viewerId, people = {}, admin = fals
   lines.push({ ok: !blocked, text: blocked ? 'There is a leave, post-call or same-day clash' : `No leave, post-call or same-day clash for either ${admin ? 'doctor' : 'of you'}` })
   for (const [id, months] of Object.entries(review?.hours || {})) {
     for (const h of months) {
-      const who = id === viewerId ? 'Your' : `${surname(people[id])}'s`
+      const who = id === viewerId ? 'Your' : `${fullName(people[id])}'s`
       const warn = findings.some(f => (f.code === 'hours_over' || f.code === 'hours_under') && f.doctorId === id)
       lines.push({
         ok: !warn,

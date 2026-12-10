@@ -14,7 +14,7 @@ const PROFILE_COLUMNS = 'id, name, surname, role, category, contract_type, swap_
 const PAGE = 1000
 
 type Row = Record<string, unknown>
-type Message = { to: string; type: string; title: string; body: string; email?: boolean }
+type Message = { to: string; type: string; title: string; body: string; email?: boolean; detail?: [string, string][] | null }
 
 function must<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message)
@@ -198,7 +198,7 @@ export function createStore(db: SupabaseClient, opts: { appUrl: string | null; b
             const { data, error } = await db.auth.admin.getUserById(m.to)
             const to = data?.user?.email
             if (error || !to) throw new Error(error?.message || 'no email address')
-            await sendSwapEmail({ to, firstName: firstNameOf[m.to] || 'there', title: m.title, body: m.body, appUrl: opts.appUrl, requestId })
+            await sendSwapEmail({ to, firstName: firstNameOf[m.to] || 'there', title: m.title, body: m.body, detail: m.detail ?? null, appUrl: opts.appUrl, requestId })
             console.log(`swap-requests: sent ${m.type} email for ${requestId}`)
           } catch (err) {
             // Recipient id and outcome only, never the body.

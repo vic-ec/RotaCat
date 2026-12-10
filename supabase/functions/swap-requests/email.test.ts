@@ -19,6 +19,14 @@ describe('swap email', () => {
     expect(html).toContain('Open in RotaCat')
     expect(html).toContain('https://rotacat.example/swaps?request=abc-123')
   })
+  it('shows the two shifts in a panel, and no line ends in a space', () => {
+    const html = buildSwapHtml({ ...input, detail: [['You would give', 'Sun 20 Dec 2026 08:00–20:00'], ['You would get', 'Sat 19 Dec 2026 08:00–20:00']] })
+    expect(html).toContain('You would give')
+    expect(html).toContain('Sun 20 Dec 2026 08:00–20:00')
+    expect(buildSwapText({ ...input, detail: [['You would give', 'Sun 20 Dec 2026']] })).toContain('You would give: Sun 20 Dec 2026')
+    // A trailing space is what a mail app showed as "=20" around the button.
+    for (const out of [html, buildSwapHtml(input)]) expect(out).not.toMatch(/[ \t]\n/)
+  })
   it('escapes what people typed', () => {
     const html = buildSwapHtml({ ...input, body: 'Suggestion from admin: <b>try Tue</b>' })
     expect(html).not.toContain('<b>try Tue</b>')

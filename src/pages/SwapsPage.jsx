@@ -18,7 +18,7 @@ import { notifyBadgesChanged } from '../lib/navBadges'
 import { todayStr, MONTH_ABBR } from '../lib/dateRange'
 import { swapParticipantProblem } from '../lib/swapRules'
 import {
-  askedSummary, fetchSwapRequests, requestStatus, splitAdminSwaps, splitMySwaps, statusForViewer, surname,
+  askedSummary, fetchSwapRequests, findingsFor, fullName, nameAndCategory, requestStatus, splitAdminSwaps, splitMySwaps, statusForViewer,
 } from '../lib/swapRequests'
 
 const STATUS_FILTERS = [
@@ -43,14 +43,14 @@ function Toast({ text, onDone }) {
 
 // One request as a row. `mode`: 'mine' (the viewer's own request), 'other'
 // (the viewer was asked or won it), 'admin' (both names, both shifts).
-function SwapRow({ request, mode, viewerId, selected, desktop, onOpen }) {
+function SwapRow({ request, mode, viewerId, selected, onOpen }) {
   const cover = request.kind === 'cover'
   const status = mode === 'other' ? statusForViewer(request, viewerId) : requestStatus(request)
   const name = mode === 'mine'
     ? <ShiftLink entry={request.requester_entry} doctorId={request.requester_id} />
     : mode === 'admin' && request.winner && !cover
-      ? `${surname(request.requester)} and ${surname(request.winner)}`
-      : `${surname(request.requester)} ${cover ? 'asks for cover' : 'asks to swap'}`
+      ? `${nameAndCategory(request.requester)} and ${nameAndCategory(request.winner)}`
+      : `${fullName(request.requester)} ${cover ? 'asks for cover' : 'asks to swap'}`
   const meta = mode === 'mine' ? askedSummary(request) : (
     <>
       <ShiftLink entry={request.requester_entry} doctorId={request.requester_id} />
@@ -60,17 +60,14 @@ function SwapRow({ request, mode, viewerId, selected, desktop, onOpen }) {
   return (
     <div className={selected ? 'bg-canvas-sunken' : ''} aria-current={selected ? 'true' : undefined} data-testid="swap-row">
       <RequestRow
-        person={mode === 'mine' ? (request.winner || request.targets?.[0]?.person) : request.requester}
+        avatar={false}
         name={name} meta={meta}
         detail={mode === 'mine' || request.target_id ? null : askedSummary(request)}
-        trailing={desktop ? <SwapStatusTag status={status} /> : null}
+        trailing={<span className="ml-2 flex-shrink-0"><SwapStatusTag status={status} /></span>}
         onClick={onOpen}
       >
-        {(!desktop || (mode === 'admin' && request.status === 'awaiting_admin')) && (
-          <span className="flex flex-wrap gap-1">
-            {!desktop && <SwapStatusTag status={status} />}
-            {mode === 'admin' && request.status === 'awaiting_admin' && <SwapRuleTags findings={request.admin_reasons} kind={request.kind} />}
-          </span>
+        {request.status === 'awaiting_admin' && (mode === 'admin' || mode === 'mine') && (
+          <SwapRuleTags findings={findingsFor(request.admin_reasons, viewerId, mode === 'admin')} kind={request.kind} context={mode === 'admin' ? 'admin' : 'waiting'} />
         )}
       </RequestRow>
     </div>
@@ -130,11 +127,11 @@ export default function SwapsPage() {
     if (message) { setToast(message); open(null) }
   }
 
-  const row = (r, mode) => <SwapRow key={r.id} request={r} mode={mode} viewerId={profile.id} selected={r.id === selectedId} desktop={desktop && !selectedId} onOpen={() => open(r.id)} />
+  const row = (r, mode) => <SwapRow key={r.id} request={r} mode={mode} viewerId={profile.id} selected={r.id === selectedId} onOpen={() => open(r.id)} />
   const listOf = (items, mode) => <div className="card divide-y divide-slate-line overflow-hidden p-0">{items.map(r => row(r, typeof mode === 'function' ? mode(r) : mode))}</div>
   const requestButton = (
     <button type="button" className="btn-primary mt-3 inline-flex items-center gap-2" onClick={() => setSheet({})}>
-      <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />Request a swap
+      <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />Request swap
     </button>
   )
 
@@ -164,7 +161,7 @@ export default function SwapsPage() {
 
   return (
     <div className={selected && !sheet ? 'w-full max-w-4xl xl:pr-[536px] 2xl:mx-auto 2xl:max-w-none 2xl:pl-0' : 'mx-auto w-full max-w-4xl'}>
-      <PageHeader title="Swaps" action={canSwap ? { label: 'Request a swap', icon: <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />, onClick: () => setSheet({}) } : undefined} />
+      <PageHeader title="Swaps" action={canSwap ? { label: 'Request swap', showLabel: true, icon: <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />, onClick: () => setSheet({}) } : undefined} />
       {loadError && <p role="alert" className="mb-4 text-sm text-flagRed">Swap requests could not be loaded. {loadError}</p>}
       {requests === null && !loadError && <p className="text-sm text-ink-muted">Loading…</p>}
 

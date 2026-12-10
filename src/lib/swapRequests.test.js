@@ -8,7 +8,7 @@ import {
 
 const st = (start, end, night = false, hours = 10) => ({ start_time: `${start}:00`, end_time: `${end}:00`, is_night_shift: night, duration_hours: hours })
 const entry = (id, date, type) => ({ id, date, roster_month_id: 'dec', shift_type: type })
-const person = (id, extra = {}) => ({ id, name: id, surname: id, category: 'MO', swap_group: 'senior', ...extra })
+const person = (id, extra = {}) => ({ id, name: 'Sam', surname: id, category: 'MO', swap_group: 'senior', ...extra })
 const row = (id, who, status, extra = {}) => ({ id, target_id: who, status, person: person(who), entry: entry(`e-${who}`, '2026-12-17', st('08:00', '18:00')), ...extra })
 const req = (id, extra = {}) => ({
   id, kind: 'swap', status: 'pending', requester_id: 'me', requester: person('me'), target_id: null, winner: null,
@@ -88,20 +88,20 @@ describe('admin tabs', () => {
 
 describe('summaries', () => {
   it('says who was asked and how many declined', () => {
-    expect(askedSummary(req('a', { targets: [row('1', 'Jacobs', 'pending'), row('2', 'Naidoo', 'declined'), row('3', 'Old', 'withdrawn')] }))).toBe('Asked Jacobs, Naidoo · 1 declined')
+    expect(askedSummary(req('a', { targets: [row('1', 'Jacobs', 'pending'), row('2', 'Naidoo', 'declined'), row('3', 'Old', 'withdrawn')] }))).toBe('Asked Sam Jacobs (MO), Sam Naidoo (MO) · 1 declined')
     expect(askedSummary(req('a'))).toBe('Nobody is being asked')
   })
   it('names the winner and their shift once accepted', () => {
     const r = req('a', { target_id: 'Jacobs', winner: person('Jacobs'), target_entry: entry('j', '2026-12-17', st('08:00', '18:00')) })
-    expect(askedSummary(r)).toBe('With Jacobs · Thu 17 Dec · 08:00–18:00')
-    expect(askedSummary({ ...r, kind: 'cover', target_entry: null })).toBe('With Jacobs · cover only')
+    expect(askedSummary(r)).toBe('With Sam Jacobs (MO) · Thu 17 Dec · 08:00–18:00')
+    expect(askedSummary({ ...r, kind: 'cover', target_entry: null })).toBe('With Sam Jacobs (MO) · cover only')
   })
 })
 
 describe('reason and replies', () => {
   const r = req('a', { requester_notes: 'Course', targets: [row('1', 'Jacobs', 'accepted', { response_note: 'Happy to' }), row('2', 'Naidoo', 'declined')] })
   it('collects the reason and every reply', () => {
-    expect(reasonAndReplies(r).map(n => `${n.who}: ${n.text}`)).toEqual(['me: Course', 'Jacobs: Happy to'])
+    expect(reasonAndReplies(r).map(n => `${n.who}: ${n.text}`)).toEqual(['Sam me: Course', 'Sam Jacobs: Happy to'])
     expect(reasonAndReplies(r)[1].label).toBe('reply on accepting')
   })
   it('is hidden behind a row for a clean swap and shown in full when admin is needed', () => {
@@ -140,7 +140,7 @@ describe('findings', () => {
       request, viewerId: 'admin', people: { me: person('Dlamini') },
       review: { findings: [{ code: 'inside_48_hours', tier: 'admin' }, { code: 'hours_over', tier: 'admin', doctorId: 'me' }], hours: { me: [{ month: '2026-12', before: 240, after: 250 }] } },
     })
-    expect(warn[2]).toEqual({ ok: false, text: 'Dlamini\'s hours in December go from 240 to 250' })
+    expect(warn[2]).toEqual({ ok: false, text: 'Sam Dlamini\'s hours in December go from 240 to 250' })
     expect(warn[3]).toEqual({ ok: false, text: 'Less than 48 hours before a shift' })
   })
 })

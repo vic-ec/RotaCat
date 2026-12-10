@@ -2,17 +2,23 @@ import { useEffect, useMemo, useState } from 'react'
 import Modal from '../Modal'
 import SheetFooter from '../SheetFooter'
 import Tag from '../Tag'
+import DayStrip from '../DayStrip'
+import { ThumbsUp } from 'lucide-react'
+import { SwapRuleIcon } from './SwapRuleTags'
 import {
-  callSwap, EXPLAINER, fetchMyUpcomingShifts, fetchPeople, longDate, personMeta, reasonRequired, shiftHours, shiftKindLabel,
-  shiftTimes, surname,
+  callSwap, fetchMyUpcomingShifts, fetchPeople, fullName, longDate, nameAndCategory, reasonRequired, shiftHours, shiftKindLabel,
+  shiftTimes,
 } from '../../lib/swapRequests'
 import { shortDate } from '../../lib/reviewLog'
 
 const keyOf = c => `${c.target_id}:${c.target_entry_id ?? ''}`
 const plural = n => `${n} ${n === 1 ? 'person' : 'people'}`
 
-// "Request a swap": pick the shift (when it isn't already known), choose
-// swap or cover, tick who to ask, give a reason when one is needed, send.
+const SORTS = [['date', 'Date'], ['name', 'Name'], ['time', 'Start time']]
+
+// "Request a swap": pick the shift (when it isn't already known), tick who
+// to ask, give a reason when one is needed, send. Cover-only requests are
+// no longer offered: those are arranged with an administrator.
 // With `request`, the same sheet changes who an open request is sent to.
 //
 // The list of who could take the shift comes from the server, already
@@ -21,7 +27,9 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
   const changing = Boolean(request)
   const [entry, setEntry] = useState(givenEntry || request?.requester_entry || null)
   const [myShifts, setMyShifts] = useState(null)
-  const [kind, setKind] = useState(request?.kind || initialKind)
+  const kind = request?.kind || initialKind
+  const [sort, setSort] = useState('date')
+  const [day, setDay] = useState(null) // null: all days
   const [list, setList] = useState(null)
   const [people, setPeople] = useState({})
   const [ticked, setTicked] = useState(() => new Set())
@@ -42,6 +50,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
     let live = true
     setList(null)
     setError(null)
+    setDay(null)
     if (!changing) setTicked(new Set())
     callSwap('candidates', { entry_id: entryId, kind, request_id: request?.id }).then(async res => {
       if (!live) return
@@ -67,6 +76,15 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
 
   const candidates = useMemo(() => list?.candidates || [], [list])
   const selected = candidates.filter(c => ticked.has(keyOf(c)))
+  const days = useMemo(() => [...new Set(candidates.map(c => c.date).filter(Boolean))].sort(), [candidates])
+  const sortNow = day && sort === 'date' ? 'time' : sort
+  const shown = useMemo(() => {
+    const nameOf = c => fullName(people[c.target_id])
+    const rows = candidates.filter(c => !day || c.date === day)
+    if (sortNow === 'name') return [...rows].sort((a, b) => nameOf(a).localeCompare(nameOf(b)) || (a.date || '').localeCompare(b.date || ''))
+    if (sortNow === 'time') return [...rows].sort((a, b) => (a.start || '').localeCompare(b.start || '') || (a.date || '').localeCompare(b.date || ''))
+    return rows
+  }, [candidates, day, sortNow, people])
   const askedPeople = new Set(selected.map(c => c.target_id)).size
   const needReason = reasonRequired({ kind, selected })
   const canSend = selected.length > 0 && (!needReason || reason.trim().length > 0) && !sending
@@ -148,55 +166,83 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
           <p className="text-xs text-ink-muted">{shiftTimes(entry)} · {shiftKindLabel(entry)}{hours ? ` · ${hours}h` : ''}</p>
         </div>
 
-        {!changing && (
-          <div>
-            <div className="seg-track h-[36px] w-full" role="group" aria-label="Kind of request">
-              {[['swap', 'Swap shifts'], ['cover', 'Cover only']].map(([k, label]) => (
-                <button
-                  key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
-                  className={`flex-1 rounded text-sm font-semibold transition-colors ${kind === k ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken'}`}
-                >
-                  {label}
-                </button>
-              ))}
+        {kind === 'swap' && candidates.length > 1 && (
+          <div className="space-y-3">
+            <div>
+              <p className="label-text mb-1">Sort by</p>
+              <div className="seg-track h-[36px] w-full" role="group" aria-label="Sort by">
+                {SORTS.filter(([k]) => !(day && k === 'date')).map(([k, label]) => (
+                  <button
+                    key={k} type="button" onClick={() => setSort(k)} aria-pressed={sortNow === k}
+                    className={`flex-1 rounded text-sm font-semibold transition-colors ${sortNow === k ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="mt-1.5 text-xs text-ink-muted" data-testid="swap-explainer">{EXPLAINER[kind]}</p>
+            {days.length > 1 && (
+              <div>
+                <p className="label-text mb-1">Day</p>
+                <div className="flex items-start gap-1.5">
+                  <button
+                    type="button" onClick={() => setDay(null)} aria-pressed={day === null}
+                    className={`flex w-12 flex-shrink-0 flex-col items-center rounded-lg border py-1 text-[10px] ${day === null ? 'border-accent bg-accent text-on-fill' : 'border-slate-line bg-canvas-raised text-ink-muted'}`}
+                  >
+                    Days
+                    <span className={`text-sm font-semibold ${day === null ? 'text-on-fill' : 'text-ink'}`}>All</span>
+                  </button>
+                  <div className="min-w-0 flex-1"><DayStrip days={days} value={day} onChange={setDay} /></div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         <div>
           <p className="label-text mb-1.5">
-            {kind === 'cover' ? `${GroupWord} who could cover · tick one or more` : 'Shifts you could take · tick one or more'}
+            {kind === 'cover' ? `${GroupWord} who could cover · tick one or more` : `Shifts you could take${day ? ` on ${shortDate(day)}` : ''} · tick one or more`}
           </p>
           {list === null && <p className="text-sm text-ink-muted">Checking the roster…</p>}
           {list !== null && candidates.length === 0 && !error && (
             <p className="text-sm text-ink-muted">{kind === 'cover' ? 'Nobody is free to cover this shift.' : 'There is no shift you could swap this one for.'}</p>
           )}
-          {candidates.length > 0 && (
+          {shown.length > 0 && (
             <ul className="max-h-[38vh] divide-y divide-slate-line overflow-y-auto overscroll-contain rounded-lg border border-slate-line">
-              {candidates.map(c => {
+              {shown.map(c => {
                 const person = people[c.target_id]
                 const on = ticked.has(keyOf(c))
                 return (
-                  <li key={keyOf(c)}>
-                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 hover:bg-canvas-sunken">
+                  <li key={keyOf(c)} className="flex items-center hover:bg-canvas-sunken">
+                    <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-3">
                       <input type="checkbox" checked={on} onChange={() => toggle(c)} className="h-4 w-4 flex-shrink-0 accent-[rgb(var(--color-accent))]" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-ink">{surname(person)} <span className="font-normal text-ink-muted">· {personMeta(person)}</span></span>
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {kind === 'cover' ? nameAndCategory(person) : `${shortDate(c.date)} · ${shiftTimes(c)}`}
+                        </span>
                         <span className="block truncate text-xs text-ink-muted">
                           {kind === 'cover'
                             ? `Off on ${shortDate(entry.date)} · ${c.hours_before} hours this month`
-                            : `${shortDate(c.date)} · ${shiftTimes(c)} · ${c.hours}h`}
+                            : `${nameAndCategory(person)} · ${c.hours}h`}
                         </span>
                       </span>
-                      {kind === 'cover'
-                        ? <Tag variant="status" tone="neutral">+{c.hours_after - c.hours_before}h</Tag>
-                        : <Tag variant="status" tone={c.tier === 'admin' ? 'warning' : 'success'}>{c.tier === 'admin' ? 'Needs admin' : 'Clean'}</Tag>}
                     </label>
+                    {kind === 'cover'
+                      ? <span className="px-3"><Tag variant="status" tone="neutral">+{c.hours_after - c.hours_before}h</Tag></span>
+                      : c.tier === 'admin'
+                        ? <SwapRuleIcon findings={c.findings} context="ask" label={`Needs admin approval: see why (${fullName(person)}, ${shortDate(c.date)})`} />
+                        : (
+                          <span role="img" aria-label="Swaps at once, no approval needed" title="Swaps at once" className="flex h-11 w-11 flex-shrink-0 items-center justify-center md:h-9 md:w-9">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success-bg text-success"><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                          </span>
+                        )}
                   </li>
                 )
               })}
             </ul>
+          )}
+          {kind === 'swap' && candidates.length > 0 && (
+            <p className="mt-1.5 text-xs text-ink-muted" data-testid="swap-key">Thumbs up: swaps as soon as they accept. (!): needs admin approval, tap to see why.</p>
           )}
           {list?.unavailable > 0 && (
             <p className="mt-1.5 text-xs text-ink-muted">

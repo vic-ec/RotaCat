@@ -15,18 +15,20 @@ import RowActionIcon from './RowActionIcon'
 //                 as RowActionIcons — view, approve (success), reject
 //                 (danger) in that order
 //   children      anything else below the row (a reason, a warning)
+//   avatar        false leaves the picture out and lets the lines wrap
+//                 (swap requests)
 //   trailing      drawn in place of the actions (the history's outcome chip
 //                 and date)
-export default function RequestRow({ person, name, meta, detail, column, columnIcon, actions = [], trailing = null, onClick, children }) {
+export default function RequestRow({ person, name, meta, detail, column, columnIcon, actions = [], trailing = null, onClick, children, avatar = true }) {
   return (
     <div className={onClick ? 'cursor-pointer transition-colors hover:bg-canvas-sunken' : ''}>
       <div className="flex items-center gap-3 px-4 py-2" onClick={onClick}>
-        <span className="flex-shrink-0 md:hidden"><ProfileAvatar profile={person} size={40} /></span>
-        <span className="hidden flex-shrink-0 md:block"><ProfileAvatar profile={person} size={30} /></span>
+        {avatar && <span className="flex-shrink-0 md:hidden"><ProfileAvatar profile={person} size={40} /></span>}
+        {avatar && <span className="hidden flex-shrink-0 md:block"><ProfileAvatar profile={person} size={30} /></span>}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{name}</p>
-          {meta && <p className="mt-0.5 truncate text-xs text-ink-muted">{meta}</p>}
-          {detail && <p className="mt-0.5 truncate text-xs text-ink-light">{detail}</p>}
+          <p className={`${avatar ? 'truncate' : ''} text-sm font-semibold text-ink`}>{name}</p>
+          {meta && <p className={`mt-0.5 ${avatar ? 'truncate' : ''} text-xs text-ink-muted`}>{meta}</p>}
+          {detail && <p className={`mt-0.5 ${avatar ? 'truncate' : ''} text-xs text-ink-light`}>{detail}</p>}
         </div>
         {column && <p className="hidden w-44 flex-shrink-0 text-xs text-ink-muted md:block">{column}</p>}
         {/* Four icons at 36px would push a longer name into an ellipsis on
@@ -42,7 +44,7 @@ export default function RequestRow({ person, name, meta, detail, column, columnI
             : <RowActionIcon key={a.title} icon={a.icon} title={a.title} label={a.label} onClick={a.disabled ? undefined : a.onClick} tone={a.tone} />)}
         </div>
       </div>
-      {children && <div className="px-4 pb-3 pl-[68px] md:pl-[58px]">{children}</div>}
+      {children && <div className={`px-4 pb-3 ${avatar ? 'pl-[68px] md:pl-[58px]' : ''}`}>{children}</div>}
     </div>
   )
 }

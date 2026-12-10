@@ -108,20 +108,45 @@ async function deliver(store, requestId, messages) {
   }
 }
 
-function namesFor(ctx, request, target) {
-  const mine = shiftLabel(ctx.entriesById[request.requester_entry_id], ctx.shiftTypes)
-  const theirs = target?.target_entry_id ? shiftLabel(ctx.entriesById[target.target_entry_id], ctx.shiftTypes) : null
-  return { mine, theirs, requester: surnameOf(ctx.profiles, request.requester_id), target: target ? surnameOf(ctx.profiles, target.target_id) : null }
+// "Sarah Naidoo": messages name people in full.
+function fullNameOf(profiles, id) {
+  const p = profiles?.[id]
+  return [p?.name, p?.surname].map(v => String(v || '').trim()).filter(Boolean).join(' ') || 'A colleague'
 }
+
+// "Tue 12 Jan 2027 07:30–17:00": an email is read long after it is sent,
+// so its dates carry the year.
+function datedLabel(entry, shiftTypes) {
+  if (!entry) return 'a shift'
+  return shiftLabel(entry, shiftTypes).replace(/^(\S+ \d+ \S+)/, `$1 ${String(entry.date).slice(0, 4)}`)
+}
+
+function namesFor(ctx, request, target) {
+  const mine = datedLabel(ctx.entriesById[request.requester_entry_id], ctx.shiftTypes)
+  const theirs = target?.target_entry_id ? datedLabel(ctx.entriesById[target.target_entry_id], ctx.shiftTypes) : null
+  return { mine, theirs, requester: fullNameOf(ctx.profiles, request.requester_id), target: target ? fullNameOf(ctx.profiles, target.target_id) : null }
+}
+
+// What one doctor may read of a check: findings about themselves in full,
+// anything about the other doctor only as "needs admin".
+function findingsVisibleTo(findings, actorId, isAdmin = false) {
+  const visible = f => isAdmin || f.doctorId === actorId || f.doctorId == null
+  return findings.map(f => (visible(f)
+    ? { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
+    : { code: 'other', tier: f.tier, doctorId: null, message: f.tier === 'blocked' ? 'This swap is no longer possible.' : 'Something on the other doctor\'s side needs an administrator to look at it.' }))
+}
+
+const NO_COVER = 'Cover-only requests are arranged with an administrator. Please speak to them first.'
 
 function askMessage(ctx, request, target) {
   const d = namesFor(ctx, request, target)
   return {
     to: target.target_id, type: 'swap_requested', email: true,
-    title: `Swap request: ${d.mine}`,
+    title: request.kind === 'cover' ? `${d.requester} asks you to cover a shift` : `${d.requester} asks to swap a shift with you`,
     body: request.kind === 'cover'
-      ? `${d.requester} asks you to cover their shift on ${d.mine}. Nothing is given back.`
-      : `${d.requester} asks to swap their shift on ${d.mine} for yours on ${d.theirs}.`,
+      ? `${d.requester} asks you to cover their shift on ${d.mine}. Nothing is given back. Open RotaCat to accept or decline this request.`
+      : `${d.requester} asks to swap their shift on ${d.mine} for yours on ${d.theirs}. Open RotaCat to accept or decline this request. The first colleague to accept gets the swap.`,
+    detail: request.kind === 'cover' ? null : [['You would give', d.theirs], ['You would get', d.mine]],
   }
 }
 
@@ -135,6 +160,8 @@ const todayIn = now => new Date(now + SAST_MS).toISOString().slice(0, 10)
 
 export async function listCandidates(store, actor, body, now = Date.now()) {
   const kind = body?.kind === 'cover' ? 'cover' : 'swap'
+  // Only an existing cover request may still list who could cover it.
+  if (kind === 'cover' && !body?.request_id) fail(422, NO_COVER)
   const entryId = body?.entry_id
   if (!isId(entryId)) fail(400, 'Which of your shifts?')
   const mine = swapParticipantProblem(actor.profile)
@@ -181,6 +208,7 @@ export async function listCandidates(store, actor, body, now = Date.now()) {
       offered.add(theirs.profile_id)
       out.candidates.push({
         target_id: theirs.profile_id, target_entry_id: theirs.id, tier: result.tier,
+        findings: result.tier === 'admin' ? findingsVisibleTo(result.findings, actor.id) : [],
         date: theirs.date, roster_month_id: theirs.roster_month_id,
         start: startTimeOf(theirs, ctx.shiftTypes), end: endTimeOf(theirs, ctx.shiftTypes),
         hours: Number(ctx.shiftTypes[theirs.shift_type_id]?.duration_hours || 0),
@@ -218,10 +246,7 @@ export async function reviewRequest(store, actor, body, now = Date.now()) {
     targets: [row], excludeRequestId: request.id,
   })
   const result = check(ctx, { kind: request.kind, requesterId: request.requester_id, requesterEntryId: request.requester_entry_id, target: row, now })
-  const visible = f => isAdmin || f.doctorId === actor.id || f.doctorId == null
-  const findings = result.findings.map(f => (visible(f)
-    ? { code: f.code, tier: f.tier, doctorId: f.doctorId, message: f.message }
-    : { code: 'other', tier: f.tier, doctorId: null, message: f.tier === 'blocked' ? 'This swap is no longer possible.' : 'Something on the other doctor\'s side needs an administrator to look at it.' }))
+  const findings = findingsVisibleTo(result.findings, actor.id, isAdmin)
   const hours = Object.fromEntries(Object.entries(result.hours).filter(([id]) => isAdmin || id === actor.id))
   return {
     request_id: request.id, status: request.status, live: true, tier: result.tier,
@@ -232,7 +257,8 @@ export async function reviewRequest(store, actor, body, now = Date.now()) {
 
 // ── create ───────────────────────────────────────────────────────────────
 export async function createRequest(store, actor, body, now = Date.now()) {
-  const kind = body?.kind === 'cover' ? 'cover' : 'swap'
+  if (body?.kind === 'cover') fail(422, NO_COVER)
+  const kind = 'swap'
   const entryId = body?.entry_id
   if (!isId(entryId)) fail(400, 'Which of your shifts?')
   const targets = cleanTargets(body?.targets, kind)
@@ -248,7 +274,7 @@ export async function createRequest(store, actor, body, now = Date.now()) {
   for (const target of targets) {
     const result = check(ctx, { kind, requesterId: actor.id, requesterEntryId: entryId, target, now })
     if (result.tier === 'blocked') {
-      fail(422, blockedMessageFor(result, actor.id, `${surnameOf(ctx.profiles, target.target_id)} is not available for this swap.`))
+      fail(422, blockedMessageFor(result, actor.id, `${fullNameOf(ctx.profiles, target.target_id)} is not available for this swap.`))
     }
     if (result.tier === 'admin') needsAdmin = true
   }
@@ -294,7 +320,7 @@ export async function updateTargets(store, actor, body, now = Date.now()) {
     for (const target of fresh) {
       const result = check(ctx, { kind: request.kind, requesterId: request.requester_id, requesterEntryId: request.requester_entry_id, target, now })
       if (result.tier === 'blocked') {
-        fail(422, blockedMessageFor(result, actor.id, `${surnameOf(ctx.profiles, target.target_id)} is not available for this swap.`))
+        fail(422, blockedMessageFor(result, actor.id, `${fullNameOf(ctx.profiles, target.target_id)} is not available for this swap.`))
       }
       if (result.tier === 'admin') needsAdmin = true
     }

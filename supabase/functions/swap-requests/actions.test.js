@@ -20,7 +20,7 @@ const constraints = {
   min_hours_full_time: '0', max_hours_full_time: '246', swap_groups_enforced: 'true',
   registrar_teaching_day: '3', registrar_wednesday_hard_block: 'WD_12', registrar_wednesday_allowed_if_necessary: 'WD_08,WD_15,WD_22',
 }
-const P = (id, extra = {}) => ({ id, name: id, surname: id, role: 'doctor', category: 'MO', contract_type: 'full', swap_group: 'senior', is_active: true, is_approved: true, is_admin: false, ...extra })
+const P = (id, extra = {}) => ({ id, name: 'Dr', surname: id, role: 'doctor', category: 'MO', contract_type: 'full', swap_group: 'senior', is_active: true, is_approved: true, is_admin: false, ...extra })
 const NOW = new Date('2026-12-01T08:00:00Z').getTime()
 
 function makeStore() {
@@ -184,6 +184,13 @@ async function open(targets = swapWith(['Jacobs', 'j17']), extra = {}) {
   return { id: request_id, rowOf }
 }
 
+// Cover-only requests can no longer be made, but older ones still exist:
+// seeded straight into the store, as they were stored.
+async function oldCover(store, targetIds) {
+  const id = await store.createRequest({ requesterId: 'Dlamini', entryId: 'd15', kind: 'cover', reason: 'Family', expiresAt: null, targets: targetIds.map(t => ({ target_id: t, target_entry_id: null })) })
+  return { request_id: id }
+}
+
 describe('create', () => {
   it('records the request, sets the expiry and tells each colleague in the app and by email', async () => {
     const { id } = await open(swapWith(['Jacobs', 'j17'], ['Naidoo', 'n18']))
@@ -192,8 +199,9 @@ describe('create', () => {
     expect(r.expires_at).toBe('2026-12-13T06:00:00.000Z')
     expect(sentTo(store.db.notifications, 'swap_requested')).toEqual(['Jacobs', 'Naidoo'])
     expect(sentTo(store.db.emails, 'swap_requested')).toEqual(['Jacobs', 'Naidoo'])
-    expect(store.db.emails[0].title).toBe('Swap request: Tue 15 Dec 08:00–18:00')
-    expect(store.db.notifications[0].body).toBe('Dlamini asks to swap their shift on Tue 15 Dec 08:00–18:00 for yours on Thu 17 Dec 08:00–18:00.')
+    expect(store.db.emails[0].title).toBe('Dr Dlamini asks to swap a shift with you')
+    expect(store.db.notifications[0].body).toBe('Dr Dlamini asks to swap their shift on Tue 15 Dec 2026 08:00–18:00 for yours on Thu 17 Dec 2026 08:00–18:00. Open RotaCat to accept or decline this request. The first colleague to accept gets the swap.')
+    expect(store.db.notifications[0].detail ?? store.db.emails[0].detail).toEqual([['You would give', 'Thu 17 Dec 2026 08:00–18:00'], ['You would get', 'Tue 15 Dec 2026 08:00–18:00']])
   })
   it.each([
     ['a junior', 'Intern', 'i17'],
@@ -202,7 +210,7 @@ describe('create', () => {
   ])('refuses %s even when asked for directly, without saying why', async (_l, who, entryId) => {
     const err = await refusal(open(swapWith([who, entryId])))
     expect(err.status).toBe(422)
-    expect(err.message).toBe(`${who} is not available for this swap.`)
+    expect(err.message).toBe(`Dr ${who} is not available for this swap.`)
     expect(Object.keys(store.db.requests)).toHaveLength(0)
   })
   it('refuses a draft month, a started shift and a paid locum shift', async () => {
@@ -219,18 +227,18 @@ describe('create', () => {
   })
   it('does not reveal a colleague\'s leave', async () => {
     store.db.leave.push({ profile_id: 'Jacobs', date_from: '2026-12-15', date_to: '2026-12-15' })
-    expect((await refusal(open())).message).toBe('Jacobs is not available for this swap.')
+    expect((await refusal(open())).message).toBe('Dr Jacobs is not available for this swap.')
   })
   it('tells the requester when the problem is their own', async () => {
     store.db.leave.push({ profile_id: 'Dlamini', date_from: '2026-12-17', date_to: '2026-12-17' })
     expect((await refusal(open())).message).toBe('Dlamini is on approved leave on Thu 17 Dec.')
   })
-  it('needs a reason for cover only and for a needs-admin choice, not otherwise', async () => {
-    const cover = { entry_id: 'd15', kind: 'cover', targets: [{ target_id: 'Jacobs' }] }
-    expect((await refusal(createRequest(store, as(store, 'Dlamini'), cover, NOW))).message).toMatch(/Give a reason/)
-    const ok = await createRequest(store, as(store, 'Dlamini'), { ...cover, reason: 'Family event' }, NOW)
-    expect(ok.needs_admin).toBe(true)
-    expect(store.db.targets[Object.keys(store.db.targets)[0]].target_entry_id).toBeNull()
+  it('refuses cover only, and needs a reason for a needs-admin choice, not otherwise', async () => {
+    const cover = { entry_id: 'd15', kind: 'cover', reason: 'Family event', targets: [{ target_id: 'Jacobs' }] }
+    const refused = await refusal(createRequest(store, as(store, 'Dlamini'), cover, NOW))
+    expect(refused.status).toBe(422)
+    expect(refused.message).toMatch(/arranged with an administrator/)
+    expect(Object.keys(store.db.requests)).toHaveLength(0)
 
     store = makeStore()
     // Jacobs would go late (Wed 16, 15:00) to early (Thu 17... they give that up) — use Khumalo: late on Mon 14, takes Tue 15 early.
@@ -301,7 +309,7 @@ describe('accept', () => {
     expect(store.db.changes).toHaveLength(2)
   })
   it('cover only stops at waiting for admin and leaves the roster alone', async () => {
-    const { request_id: id } = await createRequest(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'cover', reason: 'Family', targets: [{ target_id: 'Jacobs' }, { target_id: 'Naidoo' }] }, NOW)
+    const { request_id: id } = await oldCover(store, ['Jacobs', 'Naidoo'])
     store.db.notifications.length = 0
     store.db.emails.length = 0
     const res = await acceptRequest(store, as(store, 'Jacobs'), { request_id: id }, NOW)
@@ -441,7 +449,7 @@ describe('cancel and change people', () => {
 
 describe('admin approve and reject', () => {
   async function awaiting() {
-    const { request_id: id } = await createRequest(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'cover', reason: 'Family', targets: [{ target_id: 'Jacobs' }] }, NOW)
+    const { request_id: id } = await oldCover(store, ['Jacobs'])
     await acceptRequest(store, as(store, 'Jacobs'), { request_id: id, note: 'Can do' }, NOW)
     store.db.notifications.length = 0
     store.db.emails.length = 0
@@ -540,8 +548,10 @@ describe('candidates', () => {
     // Sorted by date.
     expect(res.candidates.map(c => c.date)).toEqual([...res.candidates.map(c => c.date)].sort())
   })
-  it('cover: every available colleague, always needs admin, with their hours', async () => {
-    const res = await listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'cover' }, NOW)
+  it('cover: refused for a new request; an older one still lists every available colleague', async () => {
+    expect((await refusal(listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'cover' }, NOW))).message).toMatch(/arranged with an administrator/)
+    const { request_id } = await oldCover(store, ['Jacobs'])
+    const res = await listCandidates(store, as(store, 'Dlamini'), { entry_id: 'd15', kind: 'cover', request_id }, NOW)
     expect(res.candidates.map(c => c.target_id).sort()).toEqual(['Admin', 'Jacobs', 'Khumalo', 'Naidoo'])
     expect(res.candidates.every(c => c.tier === 'admin' && c.target_entry_id === null)).toBe(true)
     expect(res.candidates.find(c => c.target_id === 'Jacobs')).toMatchObject({ hours_before: 10, hours_after: 20 })

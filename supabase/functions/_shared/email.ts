@@ -233,6 +233,12 @@ export function renderEmail(parts: EmailParts): string {
     </table>
   </body>
 </html>`
+    // A part that is left out (no panel, no notes) leaves a line of nothing
+    // but spaces. The mail encoder writes a space at the end of a line as
+    // "=20", and some mail apps then show that text around the button, so
+    // no line may end in a space and empty lines go.
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{2,}/g, '\n')
 }
 
 // Small typeset helpers for the inset panel, shared by all five emails.

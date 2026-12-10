@@ -27,7 +27,7 @@ const { default: SwapsPage } = await import('./SwapsPage')
 
 const st = (start, end, night = false) => ({ start_time: `${start}:00`, end_time: `${end}:00`, is_night_shift: night, duration_hours: 10 })
 const entry = (id, date, type = st('08:00', '18:00')) => ({ id, date, roster_month_id: 'dec', shift_type: type })
-function person(id, extra = {}) { return { id, name: id, surname: id, category: 'MO', role: 'doctor', swap_group: 'senior', is_approved: true, is_active: true, ...extra } }
+function person(id, extra = {}) { return { id, name: 'Sam', surname: id, category: 'MO', role: 'doctor', swap_group: 'senior', is_approved: true, is_active: true, ...extra } }
 const row = (id, who, status, extra = {}) => ({ id, target_id: who, target_entry_id: `e-${who}`, status, person: person(who), entry: entry(`e-${who}`, '2026-12-17'), ...extra })
 const req = (id, extra = {}) => ({
   id, kind: 'swap', status: 'pending', requester_id: 'Dlamini', requester: person('Dlamini'), target_id: null, winner: null,
@@ -52,7 +52,7 @@ describe('doctor sections', () => {
     asDoctor()
     show()
     expect(await screen.findByText('No swap requests yet')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Request a swap' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Request swap' }).length).toBeGreaterThan(0)
   })
 
   it('splits requests into Needs your reply, My requests and History, with counts', async () => {
@@ -68,15 +68,15 @@ describe('doctor sections', () => {
     expect(screen.getByRole('button', { name: /History\s*1/ })).toBeInTheDocument()
 
     const card = screen.getByTestId('needs-reply-card')
-    expect(within(card).getByText('Jacobs asks to swap')).toBeInTheDocument()
+    expect(within(card).getByText('Sam Jacobs asks to swap')).toBeInTheDocument()
     expect(await within(card).findByText(/sent to 3 people/)).toBeInTheDocument()
     expect(within(card).getByText('You give')).toBeInTheDocument()
     expect(within(card).getByText('You get')).toBeInTheDocument()
-    expect(await within(card).findByText('No rules broken')).toBeInTheDocument()
+    expect(await within(card).findByText('No rules affected')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Accept' })).toBeInTheDocument()
 
-    expect(screen.getByText('Asked Jacobs, Naidoo · 1 declined')).toBeInTheDocument()
-    expect(screen.getByText('With Jacobs · Thu 17 Dec · 08:00–18:00')).toBeInTheDocument()
+    expect(screen.getByText('Asked Sam Jacobs (MO), Sam Naidoo (MO) · 1 declined')).toBeInTheDocument()
+    expect(screen.getByText('With Sam Jacobs (MO) · Thu 17 Dec · 08:00–18:00')).toBeInTheDocument()
   })
 
   it('names every shift as a link to its day on the roster', async () => {
@@ -155,7 +155,7 @@ describe('details and reply', () => {
     expect(within(panel).getByText('Same group: both seniors')).toBeInTheDocument()
     expect(within(panel).getByTestId('swap-banner')).toHaveTextContent('No admin approval needed. The roster updates as soon as you accept. Admin is informed.')
     expect(within(panel).queryByText('Course')).not.toBeInTheDocument()
-    expect(within(panel).getByLabelText('Your reply (optional, seen by Jacobs and admin)')).toBeInTheDocument()
+    expect(within(panel).getByLabelText('Your reply (optional, seen by Sam Jacobs and admin)')).toBeInTheDocument()
 
     await userEvent.click(within(panel).getByRole('button', { name: 'Accept swap' }))
     expect(state.calls).toContainEqual(['accept', { request_id: 'a', target_row_id: '1', note: '' }])
@@ -188,31 +188,48 @@ describe('request a swap', () => {
   }
   const cover = { ok: true, kind: 'cover', group: 'senior', unavailable: 1, candidates: [{ target_id: 'Jacobs', target_entry_id: null, tier: 'admin', hours_before: 214, hours_after: 224 }] }
 
-  async function openSheet() {
+  async function openSheet(list = candidates) {
     asDoctor()
-    state.answers.candidates = p => (p.kind === 'cover' ? cover : candidates)
+    state.answers.candidates = p => (p.kind === 'cover' ? cover : list)
     state.answers.create = { ok: true, request_id: 'new' }
     show()
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Request a swap' }))[0])
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Request swap' }))[0])
     await userEvent.click(await screen.findByRole('button', { name: /Tuesday 15 December/ }))
     return screen.findByRole('dialog', { name: 'Request a swap' })
   }
 
-  it('shows the explainer line for the selected option only', async () => {
-    const sheet = await openSheet()
-    expect(within(sheet).getByTestId('swap-explainer')).toHaveTextContent('Clean swaps are updated as soon as the other person accepts; otherwise admin decides.')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Cover only' }))
-    expect(within(sheet).getByTestId('swap-explainer')).toHaveTextContent('Cover only means nobody gives you a shift back. Cover-only requests require admin approval, as hours need to be made up elsewhere.')
-    expect(await within(sheet).findByText('Seniors who could cover · tick one or more')).toBeInTheDocument()
-    expect(within(sheet).getByText('Off on Tue 15 Dec · 214 hours this month')).toBeInTheDocument()
-    expect(within(sheet).getByText('+10h')).toBeInTheDocument()
-    expect(within(sheet).getByText('1 other senior is not available for this shift.')).toBeInTheDocument()
+  it('offers no cover-only option, and sorts and filters the list', async () => {
+    const sheet = await openSheet({ ...candidates, candidates: [
+      ...candidates.candidates.slice(0, 1),
+      { target_id: 'Adams', target_entry_id: 'a1', tier: 'clean', date: '2026-12-18', start: '15:00', end: '23:00', hours: 8 },
+      { target_id: 'Naidoo', target_entry_id: 'n1', tier: 'admin', date: '2026-12-18', start: '07:00', end: '17:00', hours: 10 },
+    ] })
+    expect(within(sheet).queryByRole('button', { name: 'Cover only' })).not.toBeInTheDocument()
+    await within(sheet).findByRole('checkbox', { name: /Jacobs/ })
+    const first = () => within(sheet).getAllByRole('checkbox')[0].closest('label').textContent
+    expect(first()).toContain('Jacobs')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Name' }))
+    expect(within(sheet).getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'true')
+    expect(first()).toContain('Adams')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Start time' }))
+    expect(first()).toContain('Naidoo')
+    // One day only: the Date sort has nothing left to do and goes.
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Fri 18 Dec' }))
+    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(2)
+    expect(within(sheet).queryByRole('button', { name: 'Date' })).not.toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole('button', { name: /All/ }))
+    expect(within(sheet).getAllByRole('checkbox')).toHaveLength(3)
+    expect(within(sheet).getByTestId('swap-key')).toHaveTextContent('Thumbs up: swaps as soon as they accept.')
   })
 
   it('needs a reason only when admin will be involved', async () => {
     const sheet = await openSheet()
-    expect(await within(sheet).findByText('Clean')).toBeInTheDocument()
-    expect(within(sheet).getByText('Needs admin')).toBeInTheDocument()
+    expect(await within(sheet).findByRole('img', { name: /Swaps at once/ })).toBeInTheDocument()
+    // The (!) opens the explainer: the rule, and what this swap would do.
+    await userEvent.click(within(sheet).getByRole('button', { name: /Needs admin approval: see why/ }))
+    const why = await screen.findByTestId('rule-explainer')
+    expect(why).toHaveTextContent('The rule')
+    await userEvent.click(screen.getByRole('button', { name: 'Got it' }))
     expect(within(sheet).getByText('2 other seniors are not available for this shift.')).toBeInTheDocument()
     const send = () => within(sheet).getByRole('button', { name: /^Send to/ })
     expect(send()).toBeDisabled()
@@ -235,14 +252,6 @@ describe('request a swap', () => {
     }])
     expect(await screen.findByText('Request sent to 2 people')).toBeInTheDocument()
   })
-
-  it('always needs a reason for cover only', async () => {
-    const sheet = await openSheet()
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Cover only' }))
-    await userEvent.click(await within(sheet).findByRole('checkbox', { name: /Jacobs/ }))
-    expect(within(sheet).getByText(/required/)).toBeInTheDocument()
-    expect(within(sheet).getByRole('button', { name: /^Send to/ })).toBeDisabled()
-  })
 })
 
 describe('admin', () => {
@@ -259,7 +268,7 @@ describe('admin', () => {
     show()
     expect(await screen.findByRole('button', { name: /For approval · 1/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /In progress · 1/ })).toBeInTheDocument()
-    expect(screen.getByText('Dlamini and Jacobs')).toBeInTheDocument()
+    expect(screen.getByText('Sam Dlamini (MO) and Sam Jacobs (MO)')).toBeInTheDocument()
     expect(screen.getByText('Inside 48 hours')).toBeInTheDocument()
     expect(screen.getByText(/Swaps that break no rule are applied automatically/)).toBeInTheDocument()
     // A consultant admin has no swaps of their own.
@@ -287,13 +296,16 @@ describe('admin', () => {
       hours: { Dlamini: [{ month: '2026-12', before: 222, after: 222 }], Jacobs: [{ month: '2026-12', before: 226, after: 226 }] },
     }
     show('/swaps?request=w')
-    const panel = await screen.findByRole('dialog', { name: 'Swap for approval' })
-    expect(within(panel).getByText('Dlamini gives')).toBeInTheDocument()
-    expect(within(panel).getByText('Jacobs gives')).toBeInTheDocument()
+    const panel = await screen.findByRole('dialog', { name: 'Swap requiring admin approval' })
+    expect(within(panel).getByText('Sam Dlamini gives')).toBeInTheDocument()
+    expect(within(panel).getByText('Sam Jacobs gives')).toBeInTheDocument()
     expect(within(panel).getByText('Course')).toBeInTheDocument()
     expect(within(panel).getByText('Happy to')).toBeInTheDocument()
-    expect(within(panel).getByTestId('swap-banner')).toHaveTextContent('Needs your decision. The swap is inside 48 hours of a shift.')
-    expect(await within(panel).findByText('Jacobs\'s hours in December stay at 226')).toBeInTheDocument()
+    const cards = within(panel).getByTestId('rule-cards')
+    expect(cards).toHaveTextContent('Why this needs your approval · 1 rule')
+    expect(cards).toHaveTextContent('Inside 48 hours')
+    expect(cards).toHaveTextContent('This swap: The swap is inside 48 hours of a shift.')
+    expect(await within(panel).findByText('Sam Jacobs\'s hours in December stay at 226')).toBeInTheDocument()
     expect(within(panel).getByPlaceholderText('For example: try Tue 22 Dec instead')).toBeInTheDocument()
     await userEvent.click(within(panel).getByRole('button', { name: 'Approve' }))
     expect(state.calls).toContainEqual(['approve', { request_id: 'w', note: '' }])

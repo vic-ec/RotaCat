@@ -496,7 +496,7 @@ export default function RosterGridPage() {
         <>
           <SwapDesktopBar swap={swap} />
           <SwapPhoneBar swap={swap} onReview={() => setSwapSheet({ kind: 'swap' })} />
-          {!swapSheet && <SwapPanel swap={swap} onSend={async () => { const text = await swap.send(); if (text) setSwapToast(text) }} onCover={() => setSwapSheet({ kind: 'cover' })} />}
+          {!swapSheet && <SwapPanel swap={swap} onSend={async () => { const text = await swap.send(); if (text) setSwapToast(text) }} />}
           <SwapLegend />
         </>
       )}

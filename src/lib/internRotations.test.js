@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   resolveLeaveCapacityColumn, rotationForDate, rotationBoundaryNote, groupRotationsByDoctorId,
-  endOfRotationFlag, groupRotationsIntoBlocks, monthSpan, activeRotationStatus, upcomingRotationStatus, completedRotationStatus,
+  endOfRotationFlag, scheduledEndAfterRotationChange, groupRotationsIntoBlocks, monthSpan, activeRotationStatus, upcomingRotationStatus, completedRotationStatus,
   matchesRotationFilter,
 } from './internRotations'
 
@@ -319,5 +319,24 @@ describe('matchesRotationFilter', () => {
   it('counts a bare-OT row as OT intern only once every OT placement is ticked', () => {
     expect(matchesRotationFilter(intern, ['OT'], new Set(['OT_PSYCH']))).toBe(false)
     expect(matchesRotationFilter(intern, ['OT'], new Set(['OT_DPM_BCH', 'OT_LRCHC', 'OT_PSYCH']))).toBe(true)
+  })
+})
+
+describe('scheduledEndAfterRotationChange', () => {
+  const block = end => [{ id: 'r1', end_date: end }]
+  it('moves a deactivation set for the rotation end when the rotation is extended', () => {
+    expect(scheduledEndAfterRotationChange('2026-12-31', block('2026-12-31'), block('2027-03-31'))).toBe('2027-03-31')
+  })
+  it('keeps a day-after deactivation a day after the new end', () => {
+    expect(scheduledEndAfterRotationChange('2027-01-01', block('2026-12-31'), block('2027-01-04'))).toBe('2027-01-05')
+  })
+  it('clears the deactivation when the timeline becomes open-ended', () => {
+    expect(scheduledEndAfterRotationChange('2026-12-31', block('2026-12-31'), block(null))).toBeNull()
+  })
+  it('leaves alone a date that was not tied to the rotation end, an unchanged end, or no date', () => {
+    expect(scheduledEndAfterRotationChange('2026-11-15', block('2026-12-31'), block('2027-03-31'))).toBeUndefined()
+    expect(scheduledEndAfterRotationChange('2026-12-31', block('2026-12-31'), block('2026-12-31'))).toBeUndefined()
+    expect(scheduledEndAfterRotationChange(null, block('2026-12-31'), block('2027-03-31'))).toBeUndefined()
+    expect(scheduledEndAfterRotationChange('2026-12-31', block('2026-12-31'), [])).toBeUndefined()
   })
 })

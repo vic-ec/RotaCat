@@ -74,10 +74,10 @@ export default function AccountSettingsPage() {
     usePasswordChange({ user })
   const {
     adminRole, setAdminRole, adminCategory, setAdminCategory, adminContractType, setAdminContractType,
-    adminSubtype, setAdminSubtype, adminIsAdmin, setAdminIsAdmin, adminIsActive, setAdminIsActive, adminEcStart,
+    adminSubtype, setAdminSubtype, adminIsActive, setAdminIsActive, adminEcStart,
     setAdminEcStart, adminSaving, adminJustSaved, adminMsg, statusMsg, statusConfirmNextActive,
     setStatusConfirmNextActive, statusConfirmSaving, handleAdminRoleChange, handleAdminCategoryChange,
-    adminFieldsDirty, saveAdminAccountFields, confirmStatusChange,
+    adminFieldsDirty, saveAdminAccountFields, saveAdminFlag, confirmStatusChange,
   } = useAdminAccountFields({ profile, targetId, user, reloadTarget })
   const {
     currentYear, annualLeaveDays, setAnnualLeaveDays, annualLeaveDaysLoaded, annualLeaveDaysSaving,
@@ -113,7 +113,6 @@ export default function AccountSettingsPage() {
     setAdminCategory(profile.category || '')
     setAdminContractType(profile.contract_type || 'full')
     setAdminSubtype(profile.psych_subcategory || null)
-    setAdminIsAdmin(profile.is_admin === true)
     setAdminIsActive(profile.is_active !== false)
     setAdminEcStart(profile.ec_start_date || '')
     setColorForm({ colorCode: profile.color_code || NEUTRAL_AVATAR_COLOR })
@@ -253,7 +252,7 @@ export default function AccountSettingsPage() {
             statusMsg={statusMsg} adminRole={adminRole} handleAdminRoleChange={handleAdminRoleChange} adminCategory={adminCategory}
             handleAdminCategoryChange={handleAdminCategoryChange} adminContractType={adminContractType}
             setAdminContractType={setAdminContractType} setAdminSubtype={setAdminSubtype} adminSubtype={adminSubtype}
-            profile={profile} adminIsAdmin={adminIsAdmin} setAdminIsAdmin={setAdminIsAdmin} adminEcStart={adminEcStart}
+            profile={profile} saveAdminFlag={saveAdminFlag} adminEcStart={adminEcStart}
             setAdminEcStart={setAdminEcStart} saveAdminAccountFields={saveAdminAccountFields} adminSaving={adminSaving}
             adminFieldsDirty={adminFieldsDirty} adminJustSaved={adminJustSaved} adminMsg={adminMsg} currentYear={currentYear}
             annualLeaveDays={annualLeaveDays} setAnnualLeaveDays={setAnnualLeaveDays} saveAnnualLeaveDays={saveAnnualLeaveDays}

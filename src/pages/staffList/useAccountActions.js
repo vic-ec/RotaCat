@@ -4,11 +4,10 @@ import { defaultHoursForCategory, defaultSwapGroupForCategory, annualLeaveDaysFo
 import { setDoctorActiveStatus } from '../../lib/staffStatus'
 import { notifyBadgesChanged } from '../../lib/navBadges'
 
-// Admin actions on an account: the Active switch (asked first), the admin
-// switch, and approving or rejecting a sign-up. Moved out of StaffListPage as it was.
+// Admin actions on an account: the Active switch (asked first)
+// and approving or rejecting a sign-up. Moved out of StaffListPage as it was.
 export function useAccountActions({ loadAll }) {
   const [togglingId, setTogglingId] = useState(null)
-  const [togglingAdminId, setTogglingAdminId] = useState(null)
   // Pending confirmation for the Status toggle — { profileId, currentlyActive, firstName } | null
   const [statusConfirm, setStatusConfirm] = useState(null)
   const [statusConfirmSaving, setStatusConfirmSaving] = useState(false)
@@ -38,16 +37,6 @@ export function useAccountActions({ loadAll }) {
     await toggleActive(statusConfirm.profileId, statusConfirm.currentlyActive)
     setStatusConfirmSaving(false)
     setStatusConfirm(null)
-  }
-
-  async function toggleAdmin(person) {
-    setTogglingAdminId(person.id)
-    const { error } = await supabase.from('profiles')
-      .update({ is_admin: !person.is_admin })
-      .eq('id', person.id)
-    if (error) alert(error.message.replace(/^.*?: /, ''))
-    await loadAll()
-    setTogglingAdminId(null)
   }
 
   // Role/category/admin-flag edits now happen on the dedicated pending-review
@@ -128,7 +117,7 @@ export function useAccountActions({ loadAll }) {
   }
 
   return {
-    togglingId, togglingAdminId, statusConfirm, setStatusConfirm, statusConfirmSaving, requestToggleActive,
-    confirmStatusChange, toggleAdmin, approveAccount, rejectAccount,
+    togglingId, statusConfirm, setStatusConfirm, statusConfirmSaving, requestToggleActive,
+    confirmStatusChange, approveAccount, rejectAccount,
   }
 }

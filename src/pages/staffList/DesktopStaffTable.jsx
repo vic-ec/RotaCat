@@ -26,8 +26,8 @@ import { MessageIcon } from './icons'
 // Now the shared RowActionIcon (src/components/RowActionIcon.jsx), so every
 // table in the app uses the same one.
 export default function DesktopStaffTable({
-  isAdmin, canContact, navigate, location, togglingId, togglingAdminId, emailById, leaveProfileIds, leaveDatesById = {},
-  neverSignedInIds, collapsedGroups, toggleGroupCollapsed, activeUntilFor, requestToggleActive, toggleAdmin,
+  isAdmin, canContact, navigate, location, togglingId, emailById, leaveProfileIds, leaveDatesById = {},
+  neverSignedInIds, collapsedGroups, toggleGroupCollapsed, activeUntilFor, requestToggleActive,
   openContactFlyout, contactMissing, groups,
 }) {
   return (
@@ -54,16 +54,17 @@ export default function DesktopStaffTable({
           <div className="card overflow-x-auto" data-testid="staff-section-panel">
             <table className="w-full min-w-[680px] table-fixed border-collapse text-xs">
               {/* Column widths as shares of the table: Person 2,
-                  Contact 2, Status 1.5, Is Admin 1, Actions 1. */}
+                  Contact 2, Status 1, Actions 1 — the same for admins and
+                  everyone else. Admin status is the tag under the name;
+                  it is changed on the account's Role & access section. */}
               {(() => {
-                const total = 5.5 + (isAdmin ? 1 : 0) + (canContact ? 1 : 0)
+                const total = 5 + (canContact ? 1 : 0)
                 const share = units => ({ width: `${(units / total) * 100}%` })
                 return (
                   <colgroup>
                     <col style={share(2)} />
                     <col style={share(2)} />
-                    <col style={share(1.5)} />
-                    {isAdmin && <col style={share(1)} />}
+                    <col style={share(1)} />
                     {canContact && <col style={share(1)} />}
                   </colgroup>
                 )
@@ -73,7 +74,6 @@ export default function DesktopStaffTable({
                     <th className="px-2.5 py-2">Person</th>
                     <th className="px-2.5 py-2">Contact</th>
                     <th className="px-2.5 py-2">Status</th>
-                    {isAdmin && <th className="px-2.5 py-2">Is Admin</th>}
                     {canContact && <th className="px-2.5 py-2 text-right">Actions</th>}
                   </tr>
                 </thead>
@@ -111,9 +111,14 @@ export default function DesktopStaffTable({
                             <div className="flex items-center gap-2.5">
                               <ProfileAvatar profile={person} size={30} className="flex-shrink-0" />
                               <div className="min-w-0">
-                                <span className="block truncate text-sm font-semibold text-ink">
-                                  {person.name ? `${person.name} ` : ''}{person.surname}
-                                </span>
+                                {/* The temporary-password shield is about the
+                                    person's account, so it sits by the name. */}
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                                    {person.name ? `${person.name} ` : ''}{person.surname}
+                                  </span>
+                                  {isAdmin && person.must_change_password && <TempPasswordIndicator className="flex-shrink-0" notSignedIn={!person.is_active || neverSignedInIds.has(person.id)} person={person} />}
+                                </div>
                                 <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-muted">
                                   <span>{secondaryLabel}</span>
                                   {contractTag && (
@@ -230,36 +235,8 @@ export default function DesktopStaffTable({
                                   Edit
                                 </button>
                               )}
-                              {/* Pinned to the cell's right edge (ml-auto)
-                                  rather than trailing the status text,
-                                  which varies in length row to row
-                                  ("Active" vs "Active until 31 Dec Edit")
-                                  and carried the shield with it. */}
-                              {isAdmin && person.must_change_password && <TempPasswordIndicator className="ml-auto pl-2" notSignedIn={!person.is_active || neverSignedInIds.has(person.id)} person={person} />}
                             </div>
                           </td>
-                          {isAdmin && (
-                            <td className="px-2.5 py-1.5">
-                              {person.role === 'clerk' ? (
-                                <span className="text-[11px] text-ink-muted">—</span>
-                              ) : (
-                                <button
-                                  onClick={e => { e.stopPropagation(); togglingAdminId !== person.id && toggleAdmin(person) }}
-                                  disabled={togglingAdminId === person.id || person.is_super_admin}
-                                  title={person.is_super_admin ? 'Super-admin — manage from their own Account page' : (person.is_admin ? 'Click to revoke admin' : 'Click to grant admin')}
-                                  className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                                    person.is_admin ? 'bg-accent' : 'bg-slate-line'
-                                  }`}
-                                >
-                                  <span
-                                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                      person.is_admin ? 'translate-x-4' : 'translate-x-0'
-                                    }`}
-                                  />
-                                </button>
-                              )}
-                            </td>
-                          )}
                           {canContact && (
                             <td className="px-2.5 py-1.5">
                               <div className="flex items-center justify-end gap-0.5">

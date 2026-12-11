@@ -1,5 +1,11 @@
 [
   {
+    "number": 592,
+    "version": "v1.592",
+    "mergedAt": "2026-12-11T12:14:43Z",
+    "summary": "Roster pop-ups are now the same width, and the doctor picker has a Back or Cancel button"
+  },
+  {
     "number": 591,
     "version": "v1.591",
     "mergedAt": "2026-12-11T07:56:28Z",

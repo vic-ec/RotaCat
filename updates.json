@@ -1,5 +1,11 @@
 [
   {
+    "number": 589,
+    "version": "v1.589",
+    "mergedAt": "2026-12-11T05:19:09Z",
+    "summary": "Request a swap is easier to read, with a time-of-day filter and clearer alerts"
+  },
+  {
     "number": 588,
     "version": "v1.588",
     "mergedAt": "2026-12-10T19:15:50Z",

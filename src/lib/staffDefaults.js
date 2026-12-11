@@ -205,6 +205,34 @@ export function defaultHoursForCategory(category, contractType) {
   return DEFAULT_HOURS[category] || { min: 220, max: 246 }
 }
 
+// The hours type, OT placement, monthly hours and swap group that go with
+// a role and category — written whenever either changes, so none of them
+// is left over from the old one (a COSMO on OT hours who becomes a Medical
+// Officer must not stay "OT · Day Hospital" on 64–72h; a doctor who
+// becomes a locum must not keep a doctor's hours and swap group).
+//   - OT hours exist only for the categories that choose EC or OT (COSMO,
+//     Intern); anywhere else they fall back to full.
+//   - A ⅝ contract is set by hand and has its own hours, so it is kept,
+//     hours and all.
+// `contractType`/`subtype` are the ones in force (or just chosen).
+export function contractFieldsFor({ role, category, contractType, subtype }) {
+  if (role === 'clerk') return { contract_type: 'full', psych_subcategory: null }
+  if (role === 'locum') {
+    return { contract_type: 'full', psych_subcategory: null, min_hours: DEFAULT_HOURS.Locum.min, max_hours: DEFAULT_HOURS.Locum.max, swap_group: 'locum' }
+  }
+  const swapGroup = defaultSwapGroupForCategory(category)
+  if (contractType === 'five_eighths') return { psych_subcategory: null, swap_group: swapGroup }
+  const onOt = AMBIGUOUS_CATEGORIES.has(category) && contractType === 'Junior_Doctor_Overtime'
+  const finalContractType = onOt ? 'Junior_Doctor_Overtime' : 'full'
+  const hours = defaultHoursForCategory(category, finalContractType)
+  return {
+    contract_type: finalContractType,
+    psych_subcategory: onOt ? (subtype || null) : null,
+    min_hours: hours.min, max_hours: hours.max,
+    swap_group: swapGroup,
+  }
+}
+
 export function defaultSwapGroupForCategory(category) {
   return DEFAULT_SWAP_GROUP[category] || 'junior'
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { categoryNeedsContractChoice, defaultSwapGroupForCategory } from '../../lib/staffDefaults'
+import { categoryNeedsContractChoice, contractFieldsFor } from '../../lib/staffDefaults'
 import { applyHoursChange } from '../../lib/internRotations'
 import { setDoctorActiveStatus } from '../../lib/staffStatus'
 import { flashSaved } from './accountSettingsHelpers'
@@ -66,15 +66,25 @@ export function useAdminAccountFields({ profile, targetId, user, reloadTarget })
 
     const finalCategory = adminRole === 'clerk' ? null : (adminCategory || null)
     const needsHours = adminRole === 'doctor' && categoryNeedsContractChoice(finalCategory)
+    const roleOrCategoryChanged = adminRole !== (profile?.role || '') || finalCategory !== (profile?.category || null)
+    const staleOt = profile?.contract_type === 'Junior_Doctor_Overtime' && !needsHours
 
     const { error } = await supabase
       .from('profiles')
       .update({
         role: adminRole,
         category: finalCategory,
-        // The scheduler reads this and only knows senior/junior: a locum
-        // who becomes a doctor must not keep the locum group.
-        ...(adminRole === 'doctor' ? { swap_group: defaultSwapGroupForCategory(finalCategory) } : {}),
+        // A new role or category takes its hours type, hours and swap
+        // group with it (contractFieldsFor); so does an account still
+        // carrying OT hours its category can't have. Otherwise they are
+        // left as they are — an admin may have set the hours by hand.
+        ...(roleOrCategoryChanged || staleOt
+          ? contractFieldsFor({
+              role: adminRole, category: finalCategory,
+              contractType: needsHours ? adminContractType : profile?.contract_type,
+              subtype: needsHours ? adminSubtype : profile?.psych_subcategory,
+            })
+          : {}),
         // Admin status has its own confirmed save (saveAdminFlag below);
         // a clerk account just never carries it.
         ...(adminRole === 'clerk' ? { is_admin: false } : {}),

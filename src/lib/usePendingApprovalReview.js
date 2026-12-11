@@ -4,7 +4,7 @@ import { createNotification } from './notifications'
 import { fetchOpenLocumContacts, fetchContactShiftCounts, findByPhone, linkLocumContact } from './locumCover'
 import { todayStr } from './dateRange'
 import {
-  defaultHoursForCategory, defaultSwapGroupForCategory, annualLeaveDaysForCategory,
+  contractFieldsFor, annualLeaveDaysForCategory,
   categoryNeedsContractChoice,
 } from './staffDefaults'
 import { formatPhoneDisplay, formatPhoneProgressive } from './phone'
@@ -219,10 +219,10 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
     const finalContractType = role === 'doctor' && categoryNeedsContractChoice(finalCategory)
       ? contractType
       : (profile.contract_type || 'full')
-    const finalSubtype = finalContractType === 'Junior_Doctor_Overtime' ? (subtype || null) : null
     const isAdminFlag = role === 'doctor' ? hasAdmin : false
-    const hours = defaultHoursForCategory(finalCategory, finalContractType)
-    const swapGroup = defaultSwapGroupForCategory(finalCategory)
+    // Settled together, so a category with no EC/OT choice can't keep OT
+    // hours and a locum doesn't get a doctor's hours and swap group.
+    const settled = contractFieldsFor({ role, category: finalCategory, contractType: finalContractType, subtype })
 
     // A future "Active from" starts the account inactive-but-scheduled
     // (same scheduled_active_date the Rotations page's Upcoming tab
@@ -247,11 +247,8 @@ export function usePendingApprovalReview(id, { onDone } = {}) {
       role,
       category: finalCategory,
       contract_type: finalContractType,
-      psych_subcategory: finalSubtype,
       is_admin: isAdminFlag,
-      min_hours: hours.min,
-      max_hours: hours.max,
-      swap_group: swapGroup,
+      ...settled,
       approved_by: user.id,
       approved_at: new Date().toISOString(),
     }).eq('id', id)

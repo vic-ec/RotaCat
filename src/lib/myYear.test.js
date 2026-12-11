@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  monthKeyItems,
   readMyYearSettings, leaveBucket, leaveDaysByMonth, buildMonthRow, leaveTotals, breakRanges, breakSummary,
   lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord, requestInYear, dayPill,
   coverForRequest, coverSummary, shiftsAffected, coverNote, affectedShiftLines, buildYearDays, yearWeekColumns, daysByMonth,
@@ -388,5 +389,39 @@ describe('dayPill', () => {
     expect(dayPill({ shift: { profile_id: 'other', vacated_profile_id: 'me', shift_types: st } }, 'me')).toBeNull()
     expect(dayPill({ onCall: true }, 'me')).toEqual({ kind: 'oncall', text: 'OC' })
     expect(dayPill({}, 'me')).toBeNull()
+  })
+})
+
+describe('monthKeyItems', () => {
+  const st = (code, start, end, night = false) => ({ code, start_time: start, end_time: end, is_night_shift: night })
+  const shift = (shift_types, extra = {}) => ({ profile_id: 'me', shift_types, ...extra })
+  it('lists only what the month holds: shift starts with times, leave types, changed times, late arrivals and empty days', () => {
+    const days = [
+      { date: '2026-11-02', shift: shift(st('WD_22', '22:00', '08:00', true)) },
+      { date: '2026-11-03', shift: shift(st('WD_08', '08:00', '18:00')) },
+      { date: '2026-11-04', shift: shift(st('WE_08', '08:00', '20:00')), late: true },
+      { date: '2026-11-05', shift: shift(st('WD_12', '12:00', '22:00'), { start_time_override: '13:00' }) },
+      { date: '2026-11-06', leave: { leave_type: 'sick' } },
+      { date: '2026-11-07', leave: { leave_type: 'sick' } },
+      { date: '2026-11-08' },
+    ]
+    const k = monthKeyItems(days, 'me', { showLate: true })
+    expect(k.shifts.map(s => [s.label, s.starts.map(x => x.start)])).toEqual([['Day', ['08']], ['Night', ['22']]])
+    expect(k.leave).toEqual(['sick'])
+    expect(k).toMatchObject({ adjusted: true, late: true, empty: true, onCall: false })
+  })
+  it('groups the weekend and public holiday starts with their weekday kind', () => {
+    const days = [
+      { date: '2026-11-02', shift: shift(st('WD_12', '12:00', '22:00')) },
+      { date: '2026-11-07', shift: shift(st('WE_13', '13:00', '23:00')) },
+      { date: '2026-11-03', shift: shift(st('WD_15', '15:00', '01:00')) },
+      { date: '2026-11-08', shift: shift(st('WE_20', '20:00', '08:00', true)) },
+      { date: '2026-11-04', shift: shift(st('WD_22', '22:00', '08:00', true)) },
+    ]
+    expect(monthKeyItems(days, 'me').shifts.map(s => [s.label, s.starts.map(x => x.start)])).toEqual([['Midday', ['12', '13']], ['Late', ['15']], ['Night', ['22', '20']]])
+  })
+  it('leaves out leave, late arrivals and changed times when the month has none', () => {
+    const k = monthKeyItems([{ date: '2026-11-03', shift: shift(st('WD_08', '08:00', '18:00')), late: true }], 'me')
+    expect(k).toMatchObject({ leave: [], late: false, adjusted: false, empty: false })
   })
 })

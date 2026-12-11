@@ -142,6 +142,7 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
         onNewLocum={() => { setPicking(false); setAddingLocum(true) }}
         onRemove={null}
         onClose={() => setPicking(false)}
+        cancelLabel="Back"
         date={vacancy.date}
         shiftCode={labelForShiftCode(vacancy.shiftCode)}
       />
@@ -157,7 +158,7 @@ export default function RosterVacancyModal({ vacancy, entries, shiftTypes, profi
         aria-modal="true"
         aria-label="Replace or open shift"
         onSubmit={handleSave}
-        className="card flex max-h-[85vh] w-full max-w-sm flex-col rounded-b-none border-edge p-2 sm:rounded-b-lg"
+        className="card flex max-h-[85vh] w-full sm:max-w-sm flex-col rounded-b-none border-edge p-2 sm:rounded-b-lg"
         onClick={e => e.stopPropagation()}
       >
         {/* The shift menu's own header and footer, so this reads as the

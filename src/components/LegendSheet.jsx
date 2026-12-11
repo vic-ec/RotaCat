@@ -33,7 +33,7 @@ export default function LegendSheet({ title = 'Legend', trigger, children, ruleI
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="card flex w-full max-w-sm flex-col rounded-b-none p-4 sm:max-h-[80vh] sm:rounded-b-lg"
+            className="card flex w-full flex-col sm:max-w-sm rounded-b-none p-4 sm:max-h-[80vh] sm:rounded-b-lg"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

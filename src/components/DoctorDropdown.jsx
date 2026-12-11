@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatWeekdayDateShort } from '../lib/dateRange'
 import { ChevronLeft, X } from 'lucide-react'
 import ClearableInput from './ClearableInput'
 import { LEAVE_TYPE_LABELS } from '../lib/leaveRequests'
@@ -57,6 +58,8 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
     ]
     : []
 
+  const dateText = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? formatWeekdayDateShort(date) : date
+
   // Escape closes it, like every other dismissable layer in the app.
   useEffect(() => {
     function onKey(e) { if (e.key === 'Escape') onClose?.() }
@@ -81,8 +84,8 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Assign doctor — ${shiftCode} on ${date}`}
-        className={`card flex max-h-full w-full max-w-sm flex-col overflow-hidden rounded-b-none p-0 shadow-raised md:block md:h-auto md:max-h-none md:max-w-xs md:rounded-b-lg ${confirmLeave ? '' : 'h-[70vh]'}`}
+        aria-label={`Assign doctor — ${shiftCode} on ${dateText}`}
+        className={`card flex max-h-full w-full flex-col overflow-hidden rounded-b-none p-0 shadow-raised sm:max-w-sm md:block md:h-auto md:max-h-none md:rounded-b-lg ${confirmLeave ? '' : 'h-[70vh]'}`}
         onClick={e => e.stopPropagation()}
       >
         {header && <div className="px-2 pt-2">{header}</div>}
@@ -99,7 +102,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
               </button>
             )}
             <p className="min-w-0 flex-1 truncate text-xs font-medium text-ink-muted">
-              Assign doctor — {shiftCode} on {date}
+              Assign doctor — {shiftCode} on {dateText}
             </p>
             <button
               type="button"

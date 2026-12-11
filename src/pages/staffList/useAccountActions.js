@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { defaultHoursForCategory, defaultSwapGroupForCategory, annualLeaveDaysForCategory } from '../../lib/staffDefaults'
+import { contractFieldsFor, annualLeaveDaysForCategory } from '../../lib/staffDefaults'
 import { setDoctorActiveStatus } from '../../lib/staffStatus'
 import { notifyBadgesChanged } from '../../lib/navBadges'
 
@@ -52,9 +52,9 @@ export function useAccountActions({ loadAll }) {
       null
     const isAdminFlag = role === 'doctor' ? (profile.is_admin ?? false) : false
 
-    const finalContractType = profile.contract_type || 'full'
-    const hours = defaultHoursForCategory(category, finalContractType)
-    const swapGroup = defaultSwapGroupForCategory(category)
+    const settled = contractFieldsFor({
+      role, category, contractType: profile.contract_type || 'full', subtype: profile.psych_subcategory,
+    })
 
     const { data: { user } } = await supabase.auth.getUser()
 
@@ -63,11 +63,9 @@ export function useAccountActions({ loadAll }) {
       is_active:    true,
       role,
       category:     category || null,
-      contract_type: finalContractType,
+      contract_type: profile.contract_type || 'full',
       is_admin:     isAdminFlag,
-      min_hours:    hours.min,
-      max_hours:    hours.max,
-      swap_group:   swapGroup,
+      ...settled,
       approved_by:  user.id,
       approved_at:  new Date().toISOString(),
     }).eq('id', profile.id)

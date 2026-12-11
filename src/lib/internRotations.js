@@ -251,7 +251,12 @@ export async function applyHoursChange({ profileId, category, contractType, subt
   if (!ROTATION_TRACKED_CATEGORIES.has(category)) {
     const hours = defaultHoursForCategory(category, contractType)
     const { error } = await supabase.from('profiles')
-      .update({ contract_type: contractType, psych_subcategory: null, min_hours: hours.min, max_hours: hours.max })
+      .update({
+        contract_type: contractType,
+        // The OT placement (Day Hospital, TB Hospital, Psych) goes with OT hours only.
+        psych_subcategory: contractType === 'Junior_Doctor_Overtime' ? (subtype || null) : null,
+        min_hours: hours.min, max_hours: hours.max,
+      })
       .eq('id', profileId)
     if (error) throw new Error(error.message)
     return

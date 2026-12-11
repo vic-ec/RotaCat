@@ -188,6 +188,29 @@ export function sameSwapGroup(a, b, constraints) {
   return Boolean(a?.swap_group) && a.swap_group === b?.swap_group
 }
 
+// The shifts a senior-junior swap would leave short of senior cover, as
+// their labels. A shift is everyone on the same date and shift type; a
+// senior is a permanent MO or registrar (cover.seniorIds), never a locum.
+function seniorCoverShortfall({ requesterEntry, targetEntry, cover, constraints, shiftTypes }) {
+  const least = num(constraints, 'min_supervision_per_shift', 1)
+  const seniors = new Set(cover.seniorIds || [])
+  const moves = [[requesterEntry, targetEntry.profile_id], [targetEntry, requesterEntry.profile_id]]
+  const moved = new Set([requesterEntry.id, targetEntry.id])
+  const short = []
+  // Two doctors on the very same shift: its cover does not change.
+  if (requesterEntry.date === targetEntry.date && requesterEntry.shift_type_id === targetEntry.shift_type_id) return short
+  for (const [slot, incoming] of moves) {
+    let count = seniors.has(incoming) ? 1 : 0
+    for (const e of cover.entries || []) {
+      if (moved.has(e.id) || e.date !== slot.date || e.shift_type_id !== slot.shift_type_id) continue
+      if (e.is_locum || e.locum_name || e.locum_contact_id || !seniors.has(e.profile_id)) continue
+      count += 1
+    }
+    if (count < least) short.push(shiftWhen(slot, shiftTypes))
+  }
+  return short
+}
+
 // ── The two checks the admin Edit-mode swap has always made ──────────────
 // rosterEdits.swapProblem calls this, so that swap and a staff swap cannot
 // disagree about a same-day clash or leave. Returns the first problem as
@@ -223,11 +246,12 @@ export function checkSwap({
   kind = 'swap', requesterEntry, targetEntry = null, covererId = null,
   entries = [], shiftTypes = {}, rosterMonths = {}, leave = [], profiles = {},
   constraints = {}, publicHolidays = [], rotations = [], lockedEntryIds = [], now = null,
+  cover = null,
 }) {
   const findings = []
-  const add = (tier, code, doctorId, message) => findings.push({ code, tier, doctorId, message })
+  const add = (tier, code, doctorId, message, extra = {}) => findings.push({ code, tier, doctorId, message, ...extra })
   const block = (code, doctorId, message) => add('blocked', code, doctorId, message)
-  const admin = (code, doctorId, message) => add('admin', code, doctorId, message)
+  const admin = (code, doctorId, message, extra) => add('admin', code, doctorId, message, extra)
   const done = () => ({
     tier: findings.some(f => f.tier === 'blocked') ? 'blocked' : findings.some(f => f.tier === 'admin') ? 'admin' : 'clean',
     findings,
@@ -271,7 +295,19 @@ export function checkSwap({
     if (problem) block(`participant_${problem}`, id, `${name(id)} ${PARTICIPANT_TEXT[problem]}`)
   }
   if (profiles[requesterId] && profiles[takerId] && !sameSwapGroup(profiles[requesterId], profiles[takerId], constraints)) {
-    block('swap_group', takerId, `${name(requesterId)} and ${name(takerId)} are in different swap groups. Seniors swap with seniors, juniors with juniors.`)
+    // A senior and a junior may swap only when both shifts keep their senior
+    // cover, and an administrator always decides. `cover` is everyone on
+    // the roster those days: { entries, seniorIds }. Without it (or for a
+    // cover request) the old answer stands: the groups do not mix.
+    const mixed = [profiles[requesterId].swap_group, profiles[takerId].swap_group].sort().join('+') === 'junior+senior'
+    const short = isCover || !cover || !targetEntry || !mixed ? null : seniorCoverShortfall({ requesterEntry, targetEntry, cover, constraints, shiftTypes })
+    if (short === null) {
+      block('swap_group', takerId, `${name(requesterId)} and ${name(takerId)} are in different swap groups. Seniors swap with seniors, juniors with juniors.`)
+    } else if (short.length > 0) {
+      for (const when of short) block('senior_cover', null, `The shift on ${when} would be left without senior cover.`)
+    } else {
+      admin('cross_group', null, `${name(requesterId)} and ${name(takerId)} are in different swap groups (senior and junior). Both shifts keep senior cover.`)
+    }
   }
 
   // ── The shifts ────────────────────────────────────────────────────────
@@ -306,7 +342,9 @@ export function checkSwap({
   }
   // Anything above means the shifts or people are not what a swap needs;
   // the schedule rules below would only add noise.
-  if (findings.length > 0) return done()
+  // Anything that already blocks the swap ends the check; a finding that
+  // only needs an administrator does not: the other rules still run.
+  if (findings.some(f => f.tier === 'blocked')) return done()
 
   // ── Before and after ──────────────────────────────────────────────────
   // Only real doctors' own shifts count toward a doctor's schedule.
@@ -456,7 +494,7 @@ export function checkSwap({
         if (!first || !second) continue
         const [r1, r2] = [rankOf(first), rankOf(second)]
         if (r1 == null || r2 == null || r2 >= r1) continue
-        admin('backward_rotation', id, `${who} would go from a later shift on ${shiftWhen(first, shiftTypes)} to an earlier one on ${shiftWhen(second, shiftTypes)}. Shift times should not move earlier on back-to-back days.`)
+        admin('backward_rotation', id, `${who} would go from a later shift on ${shiftWhen(first, shiftTypes)} to an earlier one on ${shiftWhen(second, shiftTypes)}. Shift times should not move earlier on back-to-back days.`, { dates: [first.date, second.date] })
       }
     }
     // A run of back-to-back days of the same kind (day or night) that

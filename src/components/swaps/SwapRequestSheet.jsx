@@ -6,15 +6,15 @@ import DayStrip from '../DayStrip'
 import { Info, ThumbsUp } from 'lucide-react'
 import { SwapRuleIcon } from './SwapRuleTags'
 import {
-  callSwap, fetchMyUpcomingShifts, fetchPeople, fullName, longDate, nameAndCategory, reasonRequired, shiftHours, shiftKindLabel,
-  shiftTimes,
+  callSwap, fetchMyUpcomingShifts, fetchPeople, fullName, longDate, nameAndCategory, reasonRequired, SHIFT_BANDS, shiftBand,
+  shiftHours, shiftTimes, shiftTitleLine,
 } from '../../lib/swapRequests'
 import { shortDate } from '../../lib/reviewLog'
 
 const keyOf = c => `${c.target_id}:${c.target_entry_id ?? ''}`
 const plural = n => `${n} ${n === 1 ? 'person' : 'people'}`
 
-const SORTS = [['date', 'Date'], ['name', 'Name'], ['time', 'Start time']]
+const BANDS = [['all', 'All'], ...SHIFT_BANDS]
 
 // "Request a swap": pick the shift (when it isn't already known), tick who
 // to ask, give a reason when one is needed, send. Cover-only requests are
@@ -28,7 +28,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
   const [entry, setEntry] = useState(givenEntry || request?.requester_entry || null)
   const [myShifts, setMyShifts] = useState(null)
   const kind = request?.kind || initialKind
-  const [sort, setSort] = useState('date')
+  const [band, setBand] = useState('all')
   const [day, setDay] = useState(null) // null: all days
   const [list, setList] = useState(null)
   const [people, setPeople] = useState({})
@@ -51,6 +51,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
     setList(null)
     setError(null)
     setDay(null)
+    setBand('all')
     if (!changing) setTicked(new Set())
     callSwap('candidates', { entry_id: entryId, kind, request_id: request?.id }).then(async res => {
       if (!live) return
@@ -77,14 +78,12 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
   const candidates = useMemo(() => list?.candidates || [], [list])
   const selected = candidates.filter(c => ticked.has(keyOf(c)))
   const days = useMemo(() => [...new Set(candidates.map(c => c.date).filter(Boolean))].sort(), [candidates])
-  const sortNow = day && sort === 'date' ? 'time' : sort
-  const shown = useMemo(() => {
-    const nameOf = c => fullName(people[c.target_id])
-    const rows = candidates.filter(c => !day || c.date === day)
-    if (sortNow === 'name') return [...rows].sort((a, b) => nameOf(a).localeCompare(nameOf(b)) || (a.date || '').localeCompare(b.date || ''))
-    if (sortNow === 'time') return [...rows].sort((a, b) => (a.start || '').localeCompare(b.start || '') || (a.date || '').localeCompare(b.date || ''))
-    return rows
-  }, [candidates, day, sortNow, people])
+  // By date, then start time (the server's order), cut to one day and one
+  // part of the day when those are picked.
+  const shown = useMemo(
+    () => candidates.filter(c => (!day || c.date === day) && (band === 'all' || shiftBand(c) === band)),
+    [candidates, day, band],
+  )
   const askedPeople = new Set(selected.map(c => c.target_id)).size
   const needReason = reasonRequired({ kind, selected })
   const canSend = selected.length > 0 && (!needReason || reason.trim().length > 0) && !sending
@@ -126,7 +125,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
   if (!entry) {
     return (
       <Modal title="Request a swap" onClose={onClose} maxWidthClassName="md:max-w-[560px]" footer={<div className="-mx-3 -my-1 w-[calc(100%+1.5rem)] [&>div]:border-t-0 [&>div]:pt-0"><SheetFooter backLabel="Cancel" onBack={onClose} /></div>}>
-        <p className="label-text mb-2">Which shift?</p>
+        <p className="label-text mb-2">Which shift do you want to swap?</p>
         {myShifts === null && <p className="text-sm text-ink-muted">Loading your shifts…</p>}
         {myShifts?.length === 0 && <p className="text-sm text-ink-muted">You have no upcoming shifts on a published roster.</p>}
         <ul className="divide-y divide-slate-line overflow-hidden rounded-lg border border-slate-line">
@@ -134,7 +133,7 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
             <li key={s.id}>
               <button type="button" onClick={() => setEntry(s)} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-canvas-sunken">
                 <span className="font-medium text-ink">{longDate(s.date)}</span>
-                <span className="flex-shrink-0 text-xs text-ink-muted">{shiftTimes(s)} · {shiftKindLabel(s)}</span>
+                <span className="flex-shrink-0 text-xs text-ink-muted">{shiftTimes(s)} · {BANDS.find(([k]) => k === shiftBand(s))[1]}</span>
               </button>
             </li>
           ))}
@@ -147,6 +146,14 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
   return (
     <Modal
       title={changing ? 'Change people' : 'Request a swap'}
+      header={(
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-ink">{changing ? 'Change people' : 'Request a swap'}</h2>
+          <p className="truncate text-xs text-ink-muted" data-testid="swap-own-shift">
+            {shiftTitleLine(entry)} • {BANDS.find(([k]) => k === shiftBand(entry))[1]}{hours ? ` • ${hours}h` : ''}
+          </p>
+        </div>
+      )}
       onClose={onClose}
       maxWidthClassName="md:max-w-[560px]"
       footer={(
@@ -159,31 +166,21 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
         /></div>
       )}
     >
-      <div className="space-y-4">
-        <div>
-          <p className="label-text">Your shift</p>
-          <p className="text-sm font-semibold text-ink">{longDate(entry.date)}</p>
-          <p className="text-xs text-ink-muted">{shiftTimes(entry)} · {shiftKindLabel(entry)}{hours ? ` · ${hours}h` : ''}</p>
-        </div>
-
+      <div className="space-y-3">
         {kind === 'swap' && candidates.length > 1 && (
           <div className="space-y-3">
-            <div>
-              <p className="label-text mb-1">Sort by</p>
-              <div className="seg-track h-[36px] w-full" role="group" aria-label="Sort by">
-                {SORTS.filter(([k]) => !(day && k === 'date')).map(([k, label]) => (
-                  <button
-                    key={k} type="button" onClick={() => setSort(k)} aria-pressed={sortNow === k}
-                    className={`flex-1 rounded text-sm font-semibold transition-colors ${sortNow === k ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+            <div className="seg-track h-[36px] w-full" role="group" aria-label="Time of day">
+              {BANDS.map(([k, label]) => (
+                <button
+                  key={k} type="button" onClick={() => setBand(k)} aria-pressed={band === k}
+                  className={`flex-1 rounded text-sm font-semibold transition-colors ${band === k ? 'seg-on' : 'text-ink-light hover:bg-canvas-sunken'}`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             {days.length > 1 && (
               <div>
-                <p className="label-text mb-1">Day</p>
                 <div className="flex items-start gap-1.5">
                   <button
                     type="button" onClick={() => setDay(null)} aria-pressed={day === null}
@@ -207,8 +204,11 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
           {list !== null && candidates.length === 0 && !error && (
             <p className="text-sm text-ink-muted">{kind === 'cover' ? 'Nobody is free to cover this shift.' : 'There is no shift you could swap this one for.'}</p>
           )}
+          {list !== null && candidates.length > 0 && shown.length === 0 && (
+            <p className="text-sm text-ink-muted">No shifts at that time{day ? ' on that day' : ''}.</p>
+          )}
           {shown.length > 0 && (
-            <ul className="max-h-[38vh] divide-y divide-slate-line overflow-y-auto overscroll-contain rounded-lg border border-slate-line">
+            <ul className="max-h-[24vh] md:max-h-[34vh] divide-y divide-slate-line overflow-y-auto overscroll-contain rounded-lg border border-slate-line">
               {shown.map(c => {
                 const person = people[c.target_id]
                 const on = ticked.has(keyOf(c))
@@ -249,20 +249,19 @@ export default function SwapRequestSheet({ profile, today, entry: givenEntry = n
           )}
           {list?.unavailable > 0 && (
             <p className="mt-1.5 text-xs text-ink-muted">
-              {list.unavailable} other {list.unavailable === 1 ? groupWord.slice(0, -1) : groupWord} {list.unavailable === 1 ? 'is' : 'are'} not available for this shift.
+              {list.unavailable} other {list.unavailable === 1 ? 'colleague is' : 'colleagues are'} not available for this shift.
             </p>
           )}
         </div>
 
         <div>
           <label htmlFor="swap-reason" className="label-text">
-            Reason (seen by the colleagues you ask and by admin)
+            Reason (seen by colleagues you ask and by admin). The first to accept gets the swap.
             {needReason && <span className="ml-1 font-normal text-ink-muted">· required, admin will need to approve</span>}
           </label>
           <textarea id="swap-reason" rows={2} value={reason} onChange={e => setReason(e.target.value)} required={needReason} maxLength={500} className="input-field mt-1" />
         </div>
 
-        <p className="rounded-lg bg-accent-tint px-3 py-2 text-xs text-accent-dark">The first to accept gets the request. The others are told it is filled.</p>
         {error && <p role="alert" className="text-sm text-flagRed">{error}</p>}
       </div>
     </Modal>

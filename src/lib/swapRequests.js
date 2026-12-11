@@ -132,6 +132,27 @@ export function shiftHours(entry) {
   return Number.isFinite(h) && h > 0 ? h : null
 }
 
+const shortDay = dateStr => { const d = parseLocalDate(dateStr); return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}` }
+
+// The four parts of the day a swap list is filtered by, from the start
+// time: Day (08h), Midday (12h and 13h), Late (15h), Night (20h and 22h).
+export const SHIFT_BANDS = [['day', 'Day'], ['midday', 'Midday'], ['late', 'Late'], ['night', 'Night']]
+export function shiftBand(entry) {
+  const start = Number(String(entry?.start_time_override || entry?.shift_type?.start_time || entry?.start || '').slice(0, 2))
+  if (entry?.shift_type?.is_night_shift || start >= 19 || start < 6) return 'night'
+  if (start >= 14) return 'late'
+  return start >= 11 ? 'midday' : 'day'
+}
+
+// "Mon 28 Dec 2026 08h-18h": one shift on one line of a title bar.
+export function shiftTitleLine(entry) {
+  const d = parseLocalDate(entry.date)
+  const hh = t => `${String(t || '').slice(0, 2)}h`
+  const start = entry?.start_time_override || entry?.shift_type?.start_time || entry?.start
+  const end = entry?.end_time_override || entry?.shift_type?.end_time || entry?.end
+  return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()} ${hh(start)}-${hh(end)}`
+}
+
 // Day, Late or Night, as the Dashboard's shift cards name them.
 export function shiftKindLabel(entry) {
   const st = entry?.shift_type
@@ -303,6 +324,7 @@ const FINDING_LABEL = {
   days_off: 'Too few days off',
   registrar_teaching_if_necessary: 'Teaching day',
   weekend_split: 'Weekend split',
+  cross_group: 'Senior and junior swap',
 }
 
 // Why each alert appears, in one sentence. `who` is "You" or a colleague's
@@ -310,13 +332,19 @@ const FINDING_LABEL = {
 const RULE_INFO = {
   cover_only: { title: 'Cover only', why: () => 'Nobody gives a shift back, so the hours have to be made up elsewhere.' },
   inside_48_hours: { title: 'Inside 48 hours', why: () => 'A shift in this swap starts in less than 48 hours.' },
-  backward_rotation: { title: 'Earlier shift next day', why: who => `${who} would start earlier than the shift the day before.` },
+  backward_rotation: {
+    title: 'Earlier shift next day',
+    why: (who, f) => (f?.dates?.length === 2
+      ? `${who} would start earlier on ${shortDay(f.dates[1])} than on ${shortDay(f.dates[0])}, the day before.`
+      : `${who} would start earlier than the shift the day before.`),
+  },
   day_run: { title: 'Too many days in a row', why: who => `${who} would work too many day shifts in a row.` },
   night_run: { title: 'Too many nights in a row', why: who => `${who} would work too many night shifts in a row.` },
   hours_over: { title: 'Hours over the limit', why: who => `${who} would be over the monthly hours limit.` },
   hours_under: { title: 'Hours under the minimum', why: who => `${who} would be under the monthly minimum hours.` },
   days_off: { title: 'Too few days off', why: who => `${who} would have too few days off in the month.` },
   registrar_teaching_if_necessary: { title: 'Teaching day', why: who => `${who} would work on the registrars' teaching day.` },
+  cross_group: { title: 'Senior and junior swap', why: () => 'A senior and a junior are swapping, so admin checks senior cover first.' },
   weekend_split: { title: 'Weekend split', why: who => `${who} would work only one day of a weekend, or a day and a night shift on it.` },
 }
 const OTHER_RULE = { title: 'Scheduling rule', why: () => 'This swap touches a scheduling rule, so admin reviews it before the roster is updated.' }
@@ -363,7 +391,7 @@ export function ruleAlerts(findings, kind, { viewerId = null, people = {}, admin
     if (f.tier === 'blocked') continue
     const info = RULE_INFO[f.code] || OTHER_RULE
     const who = f.doctorId == null ? 'One of you' : f.doctorId === viewerId ? 'You' : people[f.doctorId] ? fullName(people[f.doctorId]) : 'Your colleague'
-    add(f.code, admin && f.message ? f.message : info.why(who))
+    add(f.code, admin && f.message ? f.message : info.why(who, f))
   }
   if (kind === 'cover') add('cover_only', RULE_INFO.cover_only.why())
   return [...byCode.values()]
@@ -380,7 +408,9 @@ export function checkList({ request, review, viewerId, people = {}, admin = fals
   const findings = review?.findings || []
   const has = code => findings.some(f => f.code === code)
   const group = request.requester?.swap_group === 'junior' ? 'juniors' : 'seniors'
-  const lines = [{ ok: true, text: `Same group: both ${group}` }]
+  const lines = [has('cross_group')
+    ? { ok: false, text: 'A senior and a junior: both shifts keep senior cover' }
+    : { ok: true, text: `Same group: both ${group}` }]
   const blocked = findings.some(f => f.tier === 'blocked')
   lines.push({ ok: !blocked, text: blocked ? 'There is a leave, post-call or same-day clash' : `No leave, post-call or same-day clash for either ${admin ? 'doctor' : 'of you'}` })
   for (const [id, months] of Object.entries(review?.hours || {})) {

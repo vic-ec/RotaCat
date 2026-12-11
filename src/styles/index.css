@@ -59,7 +59,7 @@
   --leave-ink-lieu: #65A30D;   /* lime: clear of the teal shift squares */
   /* My year's shift squares: deep plum for nights (clear of sick red and
      parental pink); 20h a step lighter than 22h. */
-  --square-night-20: rgb(112 40 96 / 0.6);
+  --square-night-20: rgb(92 26 78 / 0.9); /* = 22h: one night plum */
   --square-off: rgb(var(--color-ink) / 0.07);
   --square-weekend: rgb(var(--color-ink) / 0.16);
   --square-08: rgb(var(--color-accent) / 0.16);
@@ -141,9 +141,9 @@
      on every step in both themes. */
   --color-shift-08: 230 245 241;              /* #E6F5F1 */
   --color-shift-12: 199 232 224;              /* #C7E8E0 */
-  --color-shift-13: 183 224 214;              /* #B7E0D6 */
+  --color-shift-13: 199 232 224;              /* #C7E8E0 = 12h: one midday teal */
   --color-shift-15: 165 214 203;              /* #A5D6CB */
-  --color-shift-20: 230 211 226;              /* #E6D3E2 plum tint */
+  --color-shift-20: 212 179 205;              /* #D4B3CD = 22h: one night plum */
   --color-shift-22: 212 179 205;              /* #D4B3CD */
   --color-shift-night-ink: 92 26 78;          /* #5C1A4E deep plum: night text */
 
@@ -440,7 +440,7 @@
   --leave-ink-study: #C4B0FF;
   --leave-ink-parental: #FF8CC6;
   --leave-ink-lieu: #A3E635;
-  --square-night-20: rgb(190 120 172 / 0.6);
+  --square-night-20: rgb(214 140 196 / 0.9); /* = 22h: one night plum */
   --square-off: rgb(var(--color-ink) / 0.06);
   --square-weekend: rgb(var(--color-ink) / 0.15);
   --square-08: rgb(var(--color-accent) / 0.34);
@@ -517,9 +517,9 @@
      paling, so a later shift still reads as heavier against this ground. */
   --color-shift-08: 27 42 39;                 /* #1B2A27 */
   --color-shift-12: 31 51 46;                 /* #1F332E */
-  --color-shift-13: 36 64 58;                 /* #24403A */
+  --color-shift-13: 31 51 46;                 /* #1F332E = 12h: one midday teal */
   --color-shift-15: 41 74 66;                 /* #294A42 */
-  --color-shift-20: 44 30 46;                 /* #2C1E2E */
+  --color-shift-20: 56 36 58;                 /* #38243A = 22h: one night plum */
   --color-shift-22: 56 36 58;                 /* #38243A */
   --color-shift-night-ink: 226 170 212;       /* #E2AAD4 */
 

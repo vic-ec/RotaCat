@@ -717,8 +717,8 @@ export function monthKeyItems(monthDays, profileId, { showLate = false } = {}) {
     const st = day.shift.shift_types
     if (!starts.has(start)) starts.set(start, { start, code: st.code, kind: kindForStart(start, st.is_night_shift) })
   }
-  // Night reads 22h before 20h (the weekday first, as the other kinds).
-  const order = (a, b) => (a.kind === 'night' ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start))
+  // Earliest start first: "12h / 13h", "20h / 22h".
+  const order = (a, b) => a.start.localeCompare(b.start)
   const shifts = KEY_KINDS
     .map(k => ({ ...k, starts: [...starts.values()].filter(s => s.kind === k.kind).sort(order) }))
     .filter(k => k.starts.length)

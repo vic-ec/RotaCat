@@ -153,14 +153,10 @@ export function shiftTitleLine(entry) {
   return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()} ${hh(start)}-${hh(end)}`
 }
 
-// Day, Late or Night, as the Dashboard's shift cards name them.
+// Day, Midday, Late or Night, as the Dashboard's shift cards and the swap
+// filter name them.
 export function shiftKindLabel(entry) {
-  const st = entry?.shift_type
-  if (st?.is_night_shift) return 'Night'
-  if (Number(String(entry?.start_time_override || st?.start_time || entry?.start || '').slice(0, 2)) >= 20) return 'Night'
-  const start = Number(String(entry?.start_time_override || st?.start_time || '').slice(0, 2))
-  const end = Number(String(entry?.end_time_override || st?.end_time || '').slice(0, 2))
-  return start >= 12 || end <= start ? 'Late' : 'Day'
+  return Object.fromEntries(SHIFT_BANDS)[shiftBand(entry)]
 }
 
 // Where a named shift links to: that day on the roster, with the doctor lit.

@@ -564,3 +564,49 @@ export function daysByMonth(days) {
   for (const day of days) months[Number(day.date.slice(5, 7)) - 1].push(day)
   return months
 }
+
+// The month calendar's key: only what the month shows. Shifts by kind,
+// morning to night, each with the starts worked that month ("08h Day",
+// "12h 13h Midday", "15h Late", "22h 20h Night"); each leave type once (in
+// order of first appearance); then on call, times changed and late
+// arrivals when any day has them. `empty`: some day carries nothing.
+const KEY_KINDS = [
+  { kind: 'day', label: 'Day' },
+  { kind: 'midday', label: 'Midday' },
+  { kind: 'late', label: 'Late' },
+  { kind: 'night', label: 'Night' },
+]
+
+function kindForStart(start, night) {
+  const h = Number(start)
+  if (night || h >= 20) return 'night'
+  if (h >= 15) return 'late'
+  if (h >= 12) return 'midday'
+  return 'day'
+}
+
+export function monthKeyItems(monthDays, profileId, { showLate = false } = {}) {
+  const starts = new Map()
+  const leave = []
+  let onCall = false
+  let adjusted = false
+  let empty = false
+  let late = false
+  for (const day of monthDays) {
+    const pill = dayPill(day, profileId)
+    if (showLate && day.late) late = true
+    if (!pill) { empty = true; continue }
+    if (pill.kind === 'leave') { if (!leave.includes(pill.leaveType)) leave.push(pill.leaveType); continue }
+    if (pill.kind === 'oncall') { onCall = true; continue }
+    if (pill.adjusted) { adjusted = true; continue }
+    const start = pill.text.slice(0, 2)
+    const st = day.shift.shift_types
+    if (!starts.has(start)) starts.set(start, { start, code: st.code, kind: kindForStart(start, st.is_night_shift) })
+  }
+  // Night reads 22h before 20h (the weekday first, as the other kinds).
+  const order = (a, b) => (a.kind === 'night' ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start))
+  const shifts = KEY_KINDS
+    .map(k => ({ ...k, starts: [...starts.values()].filter(s => s.kind === k.kind).sort(order) }))
+    .filter(k => k.starts.length)
+  return { shifts, leave, onCall, adjusted, late, empty }
+}

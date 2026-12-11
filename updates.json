@@ -1,5 +1,11 @@
 [
   {
+    "number": 591,
+    "version": "v1.591",
+    "mergedAt": "2026-12-11T07:56:28Z",
+    "summary": "Changing someone's role or category now updates their hours to match"
+  },
+  {
     "number": 590,
     "version": "v1.590",
     "mergedAt": "2026-12-11T06:32:33Z",

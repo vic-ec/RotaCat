@@ -15,9 +15,9 @@
 // state (draft/published/conflict) — see CLAUDE.md. A shift's time of day is
 // not a state.
 //
-// 12h/13h and 15h/20h never appear on the same date (12/15/22 are the
-// weekday pattern, 13/20 the weekend one), so their steps sit close
-// together in the ramp without ever having to be told apart side by side.
+// 12h/13h and 20h/22h never appear on the same date (12/15/22 are the
+// weekday pattern, 13/20 the weekend one), so each pair shares one colour:
+// one midday teal, one night plum (keys read "12h / 13h", "20h / 22h").
 
 // Every shift code the roster issues, mapped to the hour it starts.
 // Weekday and PH-weekday share a clock, as do weekend and PH.

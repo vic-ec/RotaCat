@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.594 | 11 Dec 2026 | 18:24 | My year shows each shift day in colour; night shifts are now deep plum and lieu leave lime |
 | v1.592 | 11 Dec 2026 | 14:14 | Roster pop-ups are now the same width, and the doctor picker has a Back or Cancel button |
 | v1.591 | 11 Dec 2026 | 09:56 | Changing someone's role or category now updates their hours to match |
 | v1.590 | 11 Dec 2026 | 08:32 | My year: clearer month key, centred month names and break tip; 12h and 13h shifts now called Midday |

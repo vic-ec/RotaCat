@@ -11,6 +11,7 @@ import { leaveDestination } from '../../lib/myYearLinks'
 import { LeaveTypePill } from '../LeaveTypeIcon'
 import { shortWeekdayDate } from '../../lib/whosAway'
 import YearGlance, { Legend } from './YearGlance'
+import { bandForCode } from '../../lib/shiftBands'
 import { BreakdownPanel, BreakdownSheet } from './MonthBreakdown'
 import { ActionSheet } from '../ActionSheet'
 import DetailInfoButton from '../DetailInfoButton'
@@ -137,7 +138,13 @@ function dayTitle(day, facts) {
       </span>
     )
   }
-  if (shift) return <span data-testid="day-shift" className={`${chipBase} border-accent/35 bg-accent-tint text-accent-dark`}>{shiftLabel}{day.onCall ? ' · on call' : ''}</span>
+  if (shift) {
+    // Filled in the shift's roster colour: light, mid, dark teal through
+    // the day, plum at night.
+    const band = bandForCode(shift.shift_types?.code)
+    const fill = band ? `border-transparent ${band.fill} ${band.text}` : 'border-accent/35 bg-accent-tint text-accent-dark'
+    return <span data-testid="day-shift" className={`${chipBase} ${fill}`}>{shiftLabel}{day.onCall ? ' · on call' : ''}</span>
+  }
   return <span data-testid="day-off" className="font-semibold text-ink-light">{day.onCall ? 'On call' : published ? 'Off' : 'No published roster yet'}</span>
 }
 

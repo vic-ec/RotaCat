@@ -192,8 +192,8 @@ describe('MyYearPage', () => {
     renderAt('/my-year?tab=shifts&year=2026')
     const bars = await screen.findByTestId('my-year-shift-bars')
     // Hours Summary's groups: each day type with its night inside it.
-    expect(within(bars).getByTestId('shift-group-weekday').textContent).toMatch(/Weekdays\s*1.*08h 1/s)
-    expect(within(bars).getByTestId('shift-group-weekend').textContent).toMatch(/Weekends\s*1.*20h night 1/s)
+    expect(within(bars).getByTestId('shift-group-weekday').textContent).toMatch(/Weekdays\s*1.*08h-18h 1/s)
+    expect(within(bars).getByTestId('shift-group-weekend').textContent).toMatch(/Weekends\s*1.*20h-10h 1/s)
     expect(screen.getByTestId('my-year-lieu').textContent).toMatch(/does not earn one/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Leave' }))

@@ -5,6 +5,7 @@ import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
 import SlideOverPanel from '../SlideOverPanel'
 import { ActionSheet } from '../ActionSheet'
 import LeaveCodeBox from './LeaveCodeBox'
+import ShiftKindPill from './ShiftKindPill'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -45,9 +46,12 @@ function Group({ group }) {
                   <span className={`min-w-0 flex-1 ${line.count ? 'text-ink' : 'text-ink-muted'}`}>{LEAVE_TYPE_LABELS[line.leaveType] || line.leaveType}</span>
                 </>
               ) : (
-                <span className={`min-w-0 flex-1 ${line.count ? 'text-ink' : 'text-ink-muted'}`}>{line.label}</span>
+                <>
+                  <span className={`min-w-0 flex-1 tabular-nums ${line.count ? 'text-ink' : 'text-ink-muted'}`}>{line.label}</span>
+                  <ShiftKindPill start={line.start} kind={line.kind} className={line.count ? '' : 'opacity-60'} />
+                </>
               )}
-              <Count n={line.count} />
+              <span className="w-6 text-right"><Count n={line.count} /></span>
             </li>
           ))}
         </ul>

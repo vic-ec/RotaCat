@@ -213,10 +213,10 @@ describe('shifts worked', () => {
     expect(keys).toHaveLength(LIVE_TYPES.length)
     expect(new Set(keys).size).toBe(LIVE_TYPES.length)
     expect(groups.map(g => [g.label, g.lines.map(l => l.label)])).toEqual([
-      ['Weekdays', ['08h', '12h', '15h', '22h night']],
-      ['Weekends', ['08h', '13h', '20h night']],
-      ['Public holiday on a weekday', ['08h', '12h', '15h', '22h night']],
-      ['Public holiday on a weekend', ['08h', '13h', '20h night']],
+      ['Weekdays', ['08h-18h', '12h-22h', '15h-01h', '22h-10h']],
+      ['Weekends', ['08h-20h', '13h-23h', '20h-10h']],
+      ['Public holiday on a weekday', ['08h-18h', '12h-22h', '15h-01h', '22h-10h']],
+      ['Public holiday on a weekend', ['08h-20h', '13h-23h', '20h-10h']],
     ])
     expect(shiftLineOf(null)).toBeNull()
   })
@@ -277,7 +277,7 @@ describe('shifts worked', () => {
     const lines = shiftLines(LIVE_TYPES)
     const { groups } = breakdownGroups('nights', { lines, tally: { byLine: { 'weekday:22n': 3, 'PH:20n': 1 } } })
     expect(groups[0].lines.map(l => [l.label, l.count])).toEqual([
-      ['Weekdays · 22h', 3], ['Weekends · 20h', 0], ['Public holiday on a weekday · 22h', 0], ['Public holiday on a weekend · 20h', 1],
+      ['Weekdays · 22h-10h', 3], ['Weekends · 20h-10h', 0], ['Public holiday on a weekday · 22h-10h', 0], ['Public holiday on a weekend · 20h-10h', 1],
     ])
   })
 })

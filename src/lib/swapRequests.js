@@ -132,6 +132,27 @@ export function shiftHours(entry) {
   return Number.isFinite(h) && h > 0 ? h : null
 }
 
+const shortDay = dateStr => { const d = parseLocalDate(dateStr); return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}` }
+
+// The four parts of the day a swap list is filtered by, from the start
+// time: Day (08h), Midday (12h and 13h), Late (15h), Night (20h and 22h).
+export const SHIFT_BANDS = [['day', 'Day'], ['midday', 'Midday'], ['late', 'Late'], ['night', 'Night']]
+export function shiftBand(entry) {
+  const start = Number(String(entry?.start_time_override || entry?.shift_type?.start_time || entry?.start || '').slice(0, 2))
+  if (entry?.shift_type?.is_night_shift || start >= 19 || start < 6) return 'night'
+  if (start >= 14) return 'late'
+  return start >= 11 ? 'midday' : 'day'
+}
+
+// "Mon 28 Dec 2026 08h-18h": one shift on one line of a title bar.
+export function shiftTitleLine(entry) {
+  const d = parseLocalDate(entry.date)
+  const hh = t => `${String(t || '').slice(0, 2)}h`
+  const start = entry?.start_time_override || entry?.shift_type?.start_time || entry?.start
+  const end = entry?.end_time_override || entry?.shift_type?.end_time || entry?.end
+  return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()} ${hh(start)}-${hh(end)}`
+}
+
 // Day, Late or Night, as the Dashboard's shift cards name them.
 export function shiftKindLabel(entry) {
   const st = entry?.shift_type
@@ -311,7 +332,12 @@ const FINDING_LABEL = {
 const RULE_INFO = {
   cover_only: { title: 'Cover only', why: () => 'Nobody gives a shift back, so the hours have to be made up elsewhere.' },
   inside_48_hours: { title: 'Inside 48 hours', why: () => 'A shift in this swap starts in less than 48 hours.' },
-  backward_rotation: { title: 'Earlier shift next day', why: who => `${who} would start earlier than the shift the day before.` },
+  backward_rotation: {
+    title: 'Earlier shift next day',
+    why: (who, f) => (f?.dates?.length === 2
+      ? `${who} would start earlier on ${shortDay(f.dates[1])} than on ${shortDay(f.dates[0])}, the day before.`
+      : `${who} would start earlier than the shift the day before.`),
+  },
   day_run: { title: 'Too many days in a row', why: who => `${who} would work too many day shifts in a row.` },
   night_run: { title: 'Too many nights in a row', why: who => `${who} would work too many night shifts in a row.` },
   hours_over: { title: 'Hours over the limit', why: who => `${who} would be over the monthly hours limit.` },
@@ -365,7 +391,7 @@ export function ruleAlerts(findings, kind, { viewerId = null, people = {}, admin
     if (f.tier === 'blocked') continue
     const info = RULE_INFO[f.code] || OTHER_RULE
     const who = f.doctorId == null ? 'One of you' : f.doctorId === viewerId ? 'You' : people[f.doctorId] ? fullName(people[f.doctorId]) : 'Your colleague'
-    add(f.code, admin && f.message ? f.message : info.why(who))
+    add(f.code, admin && f.message ? f.message : info.why(who, f))
   }
   if (kind === 'cover') add('cover_only', RULE_INFO.cover_only.why())
   return [...byCode.values()]

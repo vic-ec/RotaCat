@@ -102,6 +102,17 @@ describe('checkSwap: a senior and a junior', () => {
     expect(r.tier).toBe('admin')
     expect(r.findings.map(f => f.code)).toEqual(['cross_group'])
   })
+  it('still runs every other rule, so leave blocks it and other alerts are listed', () => {
+    const [x, y] = [a(), b()]
+    const cover = { entries: [x, y, mate('Jacobs', '2026-12-15', 'WD_08')], seniorIds }
+    const onLeave = run({ a: x, b: y, cover, leave: [{ profile_id: 'Intern', date_from: '2026-12-15', date_to: '2026-12-15' }] })
+    expect(onLeave.tier).toBe('blocked')
+    // Dlamini takes 12:00 on the 17th and has 08:00 on the 18th: an earlier start the next day.
+    const next = E('Dlamini', '2026-12-18', 'WD_08')
+    const r = run({ a: x, b: y, others: [next], cover })
+    expect(r.findings.map(f => f.code)).toEqual(expect.arrayContaining(['cross_group', 'backward_rotation']))
+    expect(r.findings.find(f => f.code === 'backward_rotation').dates).toEqual(['2026-12-17', '2026-12-18'])
+  })
   it('is blocked when the senior leaves a shift with no other senior', () => {
     const [x, y] = [a(), b()]
     const r = run({ a: x, b: y, cover: { entries: [x, y, mate('Junior', '2026-12-15', 'WD_08'), mate('Jacobs', '2026-12-15', 'WD_12')], seniorIds } })

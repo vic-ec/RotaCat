@@ -223,7 +223,8 @@ export default {
           '13': 'rgb(var(--color-shift-13) / <alpha-value>)',  // #B7E0D6
           '15': 'rgb(var(--color-shift-15) / <alpha-value>)',  // #A5D6CB
           '20': 'rgb(var(--color-shift-20) / <alpha-value>)',  // #F0CFDB
-          '22': 'rgb(var(--color-shift-22) / <alpha-value>)'   // #E4B6C7
+          '22': 'rgb(var(--color-shift-22) / <alpha-value>)',  // #D4B3CD
+          'night-ink': 'rgb(var(--color-shift-night-ink) / <alpha-value>)' // #5C1A4E
         },
         // Weekend-parity ("Even"/"Odd") signal — a doctor works every weekend
         // of a given parity in a given month, so this needs its own color

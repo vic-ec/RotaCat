@@ -25,7 +25,10 @@ describe('formatting', () => {
   })
   it('names the kind of shift', () => {
     expect(shiftKindLabel(entry('a', '2026-12-17', st('08:00', '18:00')))).toBe('Day')
+    expect(shiftKindLabel(entry('a', '2026-12-17', st('12:00', '22:00')))).toBe('Midday')
+    expect(shiftKindLabel(entry('a', '2026-12-17', st('13:00', '23:00')))).toBe('Midday')
     expect(shiftKindLabel(entry('a', '2026-12-17', st('15:00', '01:00')))).toBe('Late')
+    expect(shiftKindLabel(entry('a', '2026-12-17', st('20:00', '08:00')))).toBe('Night')
     expect(shiftKindLabel(entry('a', '2026-12-17', st('22:00', '10:00', true)))).toBe('Night')
   })
   it('links a shift to its day on the roster', () => {

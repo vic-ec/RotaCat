@@ -1,5 +1,11 @@
 [
   {
+    "number": 590,
+    "version": "v1.590",
+    "mergedAt": "2026-12-11T06:32:33Z",
+    "summary": "My year: clearer month key, centred month names and break tip; 12h and 13h shifts now called Midday"
+  },
+  {
     "number": 589,
     "version": "v1.589",
     "mergedAt": "2026-12-11T05:19:09Z",

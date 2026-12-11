@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.590 | 11 Dec 2026 | 08:32 | My year: clearer month key, centred month names and break tip; 12h and 13h shifts now called Midday |
 | v1.589 | 11 Dec 2026 | 07:19 | Request a swap is easier to read, with a time-of-day filter and clearer alerts |
 | v1.588 | 10 Dec 2026 | 21:15 | Seniors and juniors can now swap shifts when senior cover is kept |
 | v1.586 | 10 Dec 2026 | 18:35 | Swap alerts are now one short sentence, without anyone's hours |

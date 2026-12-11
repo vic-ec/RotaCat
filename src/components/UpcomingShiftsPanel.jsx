@@ -17,13 +17,13 @@ import {
 // one-line row under the card.
 //
 // Kind colours follow the roster's own time-of-day palette (the `shift`
-// tokens): the accent family through the day, rose for nights. Never the
+// tokens): the accent family through the day, deep plum for nights. Never the
 // flag*/success colours — a time of day is not a roster state.
 const KIND = {
   day: { Icon: Sun, pip: 'bg-accent', bar: 'bg-accent', badge: 'bg-accent-tint text-accent-dark' },
   midday: { Icon: SunMedium, pip: 'bg-accent/70', bar: 'bg-accent/70', badge: 'bg-shift-12 text-accent-dark' },
   late: { Icon: Sunset, pip: 'bg-accent-dark', bar: 'bg-accent-dark', badge: 'bg-accent-panel text-accent-dark' },
-  night: { Icon: Moon, pip: 'bg-rose-dark', bar: 'bg-rose-dark', badge: 'bg-rose-tint text-rose-dark' },
+  night: { Icon: Moon, pip: 'bg-shift-night-ink', bar: 'bg-shift-night-ink', badge: 'bg-shift-20 text-shift-night-ink' },
 }
 
 const longDate = date => parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })

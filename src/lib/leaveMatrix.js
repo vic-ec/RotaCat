@@ -46,7 +46,7 @@ export const LEAVE_GROUP_COLOR = {
   family: '#D97706', // amber
   study: '#7C3AED', // violet
   parental: '#DB2777', // pink
-  lieu: '#0891B2', // cyan
+  lieu: '#65A30D', // lime
   weekend: '#64748B', // slate
 }
 

@@ -6,9 +6,9 @@
 //
 // The six starts are an ordinal series — a day runs 08 -> 12/13 -> 15 ->
 // 20/22 — so the colours are a ramp rather than six unrelated hues: the
-// teal accent family lightest-to-deepest through the day shifts, then the
-// rose family for the two that run into the night. Reading down a lane, a
-// run of nights is a block of pink and a run of mornings a block of pale
+// teal accent family lightest-to-deepest through the day shifts, then
+// deep plum (clear of sick-leave red and parental pink) for the two that run into the night. Reading down a lane, a
+// run of nights is a block of plum and a run of mornings a block of pale
 // teal, without anyone having to learn a key.
 //
 // Deliberately NOT the flag*/success palette: those are reserved for roster
@@ -39,8 +39,8 @@ export const SHIFT_BAND = {
   '12': { label: '12h', fill: 'bg-shift-12', text: 'text-accent-dark', swatch: 'bg-shift-12' },
   '13': { label: '13h', fill: 'bg-shift-13', text: 'text-accent-dark', swatch: 'bg-shift-13' },
   '15': { label: '15h', fill: 'bg-shift-15', text: 'text-accent-dark', swatch: 'bg-shift-15' },
-  '20': { label: '20h', fill: 'bg-shift-20', text: 'text-rose-dark', swatch: 'bg-shift-20' },
-  '22': { label: '22h', fill: 'bg-shift-22', text: 'text-rose-dark', swatch: 'bg-shift-22' },
+  '20': { label: '20h', fill: 'bg-shift-20', text: 'text-shift-night-ink', swatch: 'bg-shift-20' },
+  '22': { label: '22h', fill: 'bg-shift-22', text: 'text-shift-night-ink', swatch: 'bg-shift-22' },
 }
 
 // The start a code runs at, or null for anything unrecognised (the

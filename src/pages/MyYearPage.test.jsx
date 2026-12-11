@@ -129,7 +129,7 @@ describe('MyYearPage', () => {
     await screen.findByTestId('my-year-totals')
     // It opens on today, in the row above the grid.
     expect(screen.getByTestId('selected-day-card').textContent).toMatch(new RegExp(formatWeekdayDate(todayStr())))
-    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '2 Nov' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '2 Nov: 08h shift' }))
     const card = screen.getByTestId('selected-day-card')
     expect(card.textContent).toMatch(/Monday, 2 Nov 2026/)
     // A rostered day shows its shift only: no "Not on leave" line.
@@ -449,7 +449,7 @@ describe('MyYearPage', () => {
   it('marks late days on the year grid for the doctor', async () => {
     late.fetchMyLateArrivals.mockResolvedValue([OWN_LATE])
     renderAt('/my-year')
-    expect(await screen.findByRole('button', { name: '2 Nov: Late arrival' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '2 Nov: 08h shift, Late arrival' })).toBeInTheDocument()
     expect(screen.getAllByTestId('late-dot')).toHaveLength(1)
   })
 

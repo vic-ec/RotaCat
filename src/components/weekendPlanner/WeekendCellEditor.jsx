@@ -41,6 +41,7 @@ export default function WeekendCellEditor({
       onLeaveProfiles={onLeaveProfiles}
       onSelectOnLeave={pick}
       onRemove={cellEditor.entryId ? () => { const id = cellEditor.entryId; setCellEditor(null); removeEntry(id) } : undefined}
+      cancelLabel="Cancel"
       onClose={() => setCellEditor(null)}
     />
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { applyHoursChange } from '../../lib/internRotations'
-import { defaultSwapGroupForCategory } from '../../lib/staffDefaults'
+import { contractFieldsFor } from '../../lib/staffDefaults'
 import { notifyBadgesChanged } from '../../lib/navBadges'
 
 // Approving or rejecting an account change request. Moved out of StaffListPage as it was.
@@ -15,17 +15,18 @@ export function useRequestActions({ loadAll }) {
     // Apply the actual change first
     if (request.request_type === 'role') {
       const patch = { role: request.requested_value }
-      if (request.requested_value === 'doctor') {
-        const { data: current } = await supabase.from('profiles').select('category').eq('id', request.profile_id).single()
-        if (current?.category) patch.swap_group = defaultSwapGroupForCategory(current.category)
-      }
+      const { data: current } = await supabase.from('profiles').select('category, contract_type, psych_subcategory').eq('id', request.profile_id).single()
       if (request.requested_value === 'clerk') {
         patch.category = null
       } else if (request.requested_value === 'locum') {
         // Locums can only carry MO/Registrar (drives shift-claim eligibility) — clear otherwise
-        const { data: current } = await supabase.from('profiles').select('category').eq('id', request.profile_id).single()
         patch.category = ['MO', 'Registrar'].includes(current?.category) ? current.category : null
       }
+      // The hours type, hours and swap group follow the new role.
+      Object.assign(patch, contractFieldsFor({
+        role: request.requested_value, category: 'category' in patch ? patch.category : current?.category,
+        contractType: current?.contract_type, subtype: current?.psych_subcategory,
+      }))
       await supabase.from('profiles').update(patch).eq('id', request.profile_id)
     } else if (request.request_type === 'category') {
       const patch = { category: request.requested_value }
@@ -36,7 +37,7 @@ export function useRequestActions({ loadAll }) {
       // locuming and joined the roster properly), so ask rather than
       // silently leaving them a Locum or silently promoting every locum
       // category tag to Doctor.
-      const { data: current } = await supabase.from('profiles').select('role').eq('id', request.profile_id).single()
+      const { data: current } = await supabase.from('profiles').select('role, contract_type, psych_subcategory').eq('id', request.profile_id).single()
       if (current?.role === 'locum') {
         const name = `${request.requester?.name || ''} ${request.requester?.surname || ''}`.trim() || 'this account'
         const promote = window.confirm(
@@ -44,9 +45,13 @@ export function useRequestActions({ loadAll }) {
         )
         if (promote) patch.role = 'doctor'
       }
-      // The scheduler reads swap_group and only knows senior/junior, so a
-      // doctor's group always follows their category.
-      if (current?.role === 'doctor' || patch.role === 'doctor') patch.swap_group = defaultSwapGroupForCategory(request.requested_value)
+      // The hours type, hours and swap group follow the new category (the
+      // scheduler reads swap_group and only knows senior/junior for a
+      // doctor). A locum keeping the role keeps a locum's.
+      Object.assign(patch, contractFieldsFor({
+        role: patch.role || current?.role || 'doctor', category: request.requested_value,
+        contractType: current?.contract_type, subtype: current?.psych_subcategory,
+      }))
       await supabase.from('profiles').update(patch).eq('id', request.profile_id)
     } else if (request.request_type === 'hours') {
       try {

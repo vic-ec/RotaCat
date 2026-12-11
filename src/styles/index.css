@@ -138,8 +138,9 @@
   --color-shift-12: 199 232 224;              /* #C7E8E0 */
   --color-shift-13: 183 224 214;              /* #B7E0D6 */
   --color-shift-15: 165 214 203;              /* #A5D6CB */
-  --color-shift-20: 240 207 219;              /* #F0CFDB */
-  --color-shift-22: 228 182 199;              /* #E4B6C7 */
+  --color-shift-20: 230 211 226;              /* #E6D3E2 plum tint */
+  --color-shift-22: 212 179 205;              /* #D4B3CD */
+  --color-shift-night-ink: 92 26 78;          /* #5C1A4E deep plum: night text */
 
   /* band — DecorativeRosterGrid's pills. Applied from JS as inline styles,
      so these are read as `rgb(var(--color-band-3))` rather than through a
@@ -508,8 +509,9 @@
   --color-shift-12: 31 51 46;                 /* #1F332E */
   --color-shift-13: 36 64 58;                 /* #24403A */
   --color-shift-15: 41 74 66;                 /* #294A42 */
-  --color-shift-20: 51 33 42;                 /* #33212A */
-  --color-shift-22: 61 40 51;                 /* #3D2833 */
+  --color-shift-20: 44 30 46;                 /* #2C1E2E */
+  --color-shift-22: 56 36 58;                 /* #38243A */
+  --color-shift-night-ink: 226 170 212;       /* #E2AAD4 */
 
   /* band — retoned; the light tones would glow against this ground. */
   --color-band-1: 22 31 29;                   /* #161F1D */

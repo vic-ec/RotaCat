@@ -31,7 +31,7 @@ export async function fetchMyYearSettings() {
 // from the roster rows alone.
 async function fetchShiftTypes() {
   try {
-    const { data, error } = await supabase.from('shift_types').select('code, label, day_type, is_night_shift, start_time, is_active')
+    const { data, error } = await supabase.from('shift_types').select('code, label, day_type, is_night_shift, start_time, end_time, is_active')
     return error ? [] : (data || [])
   } catch {
     return []

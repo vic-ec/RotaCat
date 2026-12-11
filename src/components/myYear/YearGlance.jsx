@@ -194,7 +194,7 @@ export function Legend({ days, showLate, profileId = null, className = 'mt-4' })
 // the leave code, OC, or nothing for a day off (see dayPill). Today's cell
 // is filled in the accent. A phone opens one from a month row; a desktop
 // shows it beside the year grid, with ‹ › to step months (`onPrev`/`onNext`).
-export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSelect, showLate, profileId, onPrev = null, onNext = null, tall = false, withKey = false }) {
+export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSelect, showLate, profileId, onPrev = null, onNext = null, tall = false, withKey = false, line = null }) {
   // The Special planner only when the month's leave is special leave (it
   // doesn't show sick leave); the Annual planner otherwise.
   const leaveDays = monthDays.filter(d => d.leave)
@@ -206,9 +206,11 @@ export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSel
     <div className="pb-3 pt-1" data-testid="month-calendar">
       <div className="mb-2 flex items-center gap-2">
         {onPrev && <button type="button" onClick={onPrev} disabled={monthIndex === 0} aria-label="Previous month" className={arrow}><ChevronLeft className="h-4 w-4" /></button>}
-        <span className="text-sm font-semibold text-ink">{MONTH_NAMES[monthIndex]} {year}</span>
+        {/* A phone names the month in its row or section header, so its
+            breakdown line takes the name's place here. */}
+        {line || <span className="text-sm font-semibold text-ink">{MONTH_NAMES[monthIndex]} {year}</span>}
         {onNext && <button type="button" onClick={onNext} disabled={monthIndex === 11} aria-label="Next month" className={arrow}><ChevronRight className="h-4 w-4" /></button>}
-        <Link to={plannerMonthLink(year, monthIndex + 1, { special })} className="ml-auto text-sm font-medium text-accent hover:text-accent-dark">
+        <Link to={plannerMonthLink(year, monthIndex + 1, { special })} className="ml-auto flex-shrink-0 whitespace-nowrap text-sm font-medium text-accent hover:text-accent-dark">
           {special ? 'Special' : 'Annual'} planner ›
         </Link>
       </div>
@@ -267,6 +269,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
 
   if (!isDesktop) {
     const months = daysByMonth(days)
+    const monthLine = i => (onBreakdown && totals?.[i] ? <MonthLine month={i} totals={totals} onBreakdown={onBreakdown} /> : null)
     const monthRow = i => {
       const monthDays = months[i]
       const leaveDays = monthDays.filter(d => d.leave)
@@ -289,8 +292,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
           </button>
           {open && (
             <>
-              <MonthLine month={i} totals={totals} onBreakdown={onBreakdown} />
-              <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
+              <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey line={monthLine(i)} />
             </>
           )}
         </li>
@@ -308,8 +310,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
         <div data-testid="year-glance-months">
           <p className="sheen-divider" data-current-month>This month · {MONTH_NAMES[currentMonth]}</p>
           <div data-testid="year-glance-this-month">
-            <MonthLine month={currentMonth} totals={totals} onBreakdown={onBreakdown} />
-            <MonthCalendar year={year} monthIndex={currentMonth} monthDays={months[currentMonth]} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
+            <MonthCalendar year={year} monthIndex={currentMonth} monthDays={months[currentMonth]} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey line={monthLine(currentMonth)} />
           </div>
           {coming.length > 0 && (
             <section className="mt-2" aria-label="Coming months">
@@ -323,7 +324,6 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
               {!folded.previous && <ul className="mt-1 divide-y divide-slate-line">{previous.map(monthRow)}</ul>}
             </section>
           )}
-          <Legend days={days} showLate={showLate} profileId={profileId} />
         </div>
       )
     }
@@ -333,7 +333,6 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
         <ul className="divide-y divide-slate-line">
           {months.map((_, i) => monthRow(i))}
         </ul>
-        <Legend days={days} showLate={showLate} profileId={profileId} />
       </div>
     )
   }
@@ -364,7 +363,7 @@ function MonthLine({ month, totals, onBreakdown }) {
       type="button"
       onClick={e => onBreakdown(month, 'shifts', e.currentTarget)}
       aria-label={`${MONTH_NAMES[month]} breakdown: ${monthTotalsLine(totals[month], { always: false })}`}
-      className="mt-1 flex min-h-[44px] w-full items-center text-left text-sm font-medium text-accent underline decoration-accent/40 underline-offset-2"
+      className="flex min-h-[44px] min-w-0 items-center text-left text-[13px] font-medium leading-tight text-accent underline decoration-accent/40 underline-offset-2"
       data-testid="month-line"
     >
       {monthTotalsLine(totals[month], { always: false })}

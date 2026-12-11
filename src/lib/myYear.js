@@ -7,6 +7,7 @@ import { addDays, datesInRange, monthBounds, parseLocalDate, dayOfWeek } from '.
 import { annualDaysInRange } from './leaveDashboard'
 import { leaveTypeGroupKey } from './leaveMatrix'
 import { timeRangeLabel } from './shiftTimes'
+import { shiftTimeRange } from './shiftLabels'
 
 // Stored as a leave type, but a weekend-off arrangement rather than leave:
 // never counted in a total, a month cell or the leave record (All Leave's
@@ -333,7 +334,25 @@ export function shiftLineOf(shiftType) {
   const start = String(shiftType.start_time || '').slice(0, 2)
   if (!/^\d\d$/.test(start)) return null
   const night = Boolean(shiftType.is_night_shift)
-  return { key: `${shiftType.day_type}:${start}${night ? 'n' : ''}`, group: shiftType.day_type, start, night, label: `${start}h${night ? ' night' : ''}` }
+  return { key: `${shiftType.day_type}:${start}${night ? 'n' : ''}`, group: shiftType.day_type, start, night, label: shiftRangeOf(shiftType, start), kind: shiftKindOf(start, night) }
+}
+
+// "08h-18h", as Hours Summary heads its columns; for a type the frontend
+// hasn't been taught, built from its own start and end.
+function shiftRangeOf(shiftType, start) {
+  const known = shiftTimeRange(shiftType.code)
+  if (known && known !== shiftType.code) return known
+  const end = String(shiftType.end_time || '').slice(0, 2)
+  return /^\d\d$/.test(end) ? `${start}h-${end}h` : `${start}h`
+}
+
+// Day, Midday, Late or Night, from the start (the swap screen's bands).
+export const SHIFT_KIND_LABELS = { day: 'Day', midday: 'Midday', late: 'Late', night: 'Night' }
+function shiftKindOf(start, night) {
+  const h = Number(start)
+  if (night || h >= 19 || h < 6) return 'night'
+  if (h >= 14) return 'late'
+  return h >= 11 ? 'midday' : 'day'
 }
 
 // Every line the breakdown shows, by group: one per shift type in
@@ -435,12 +454,12 @@ export function breakdownGroups(tab, { lines, tally, leave, leaveTypes = [] } = 
   }
   const count = l => tally?.byLine[l.key] || 0
   if (tab === 'nights') {
-    const rows = lines.groups.flatMap(g => g.lines.filter(l => l.night).map(l => ({ key: l.key, label: `${g.nightLabel} · ${l.start}h`, count: count(l) })))
+    const rows = lines.groups.flatMap(g => g.lines.filter(l => l.night).map(l => ({ key: l.key, label: `${g.nightLabel} · ${l.label}`, start: l.start, kind: l.kind, count: count(l) })))
     const total = rows.reduce((s, r) => s + r.count, 0)
     return { groups: [{ key: 'nights', label: 'Nights', total, lines: rows }], total }
   }
   const groups = lines.groups.map(g => {
-    const rows = g.lines.map(l => ({ key: l.key, label: l.label, count: count(l) }))
+    const rows = g.lines.map(l => ({ key: l.key, label: l.label, start: l.start, kind: l.kind, count: count(l) }))
     return { key: g.key, label: g.label, total: rows.reduce((s, r) => s + r.count, 0), lines: rows }
   })
   return { groups, total: groups.reduce((s, g) => s + g.total, 0) }

@@ -6,7 +6,7 @@ import { plural } from '../../lib/text'
 
 // The year's shifts by day type, the groups Hours Summary's columns use
 // (and the month breakdown on the Overview): one bar per group, its starts
-// on one line under it ("08h 8 · 12h 2 · 15h – · 22h night 3").
+// on one line under it ("08h-18h 8 · 12h-22h 2 · 15h-01h – · 22h-10h 3").
 export default function MyYearShifts({ year, shifts, lines, onCall, lieu, holidayRows, data, hoursSummaryTo }) {
   const { groups } = breakdownGroups('shifts', { lines, tally: { byLine: shifts.counts } })
   const max = Math.max(1, ...groups.map(g => g.total))

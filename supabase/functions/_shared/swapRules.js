@@ -249,9 +249,9 @@ export function checkSwap({
   cover = null,
 }) {
   const findings = []
-  const add = (tier, code, doctorId, message) => findings.push({ code, tier, doctorId, message })
+  const add = (tier, code, doctorId, message, extra = {}) => findings.push({ code, tier, doctorId, message, ...extra })
   const block = (code, doctorId, message) => add('blocked', code, doctorId, message)
-  const admin = (code, doctorId, message) => add('admin', code, doctorId, message)
+  const admin = (code, doctorId, message, extra) => add('admin', code, doctorId, message, extra)
   const done = () => ({
     tier: findings.some(f => f.tier === 'blocked') ? 'blocked' : findings.some(f => f.tier === 'admin') ? 'admin' : 'clean',
     findings,
@@ -342,7 +342,9 @@ export function checkSwap({
   }
   // Anything above means the shifts or people are not what a swap needs;
   // the schedule rules below would only add noise.
-  if (findings.length > 0) return done()
+  // Anything that already blocks the swap ends the check; a finding that
+  // only needs an administrator does not: the other rules still run.
+  if (findings.some(f => f.tier === 'blocked')) return done()
 
   // ── Before and after ──────────────────────────────────────────────────
   // Only real doctors' own shifts count toward a doctor's schedule.
@@ -492,7 +494,7 @@ export function checkSwap({
         if (!first || !second) continue
         const [r1, r2] = [rankOf(first), rankOf(second)]
         if (r1 == null || r2 == null || r2 >= r1) continue
-        admin('backward_rotation', id, `${who} would go from a later shift on ${shiftWhen(first, shiftTypes)} to an earlier one on ${shiftWhen(second, shiftTypes)}. Shift times should not move earlier on back-to-back days.`)
+        admin('backward_rotation', id, `${who} would go from a later shift on ${shiftWhen(first, shiftTypes)} to an earlier one on ${shiftWhen(second, shiftTypes)}. Shift times should not move earlier on back-to-back days.`, { dates: [first.date, second.date] })
       }
     }
     // A run of back-to-back days of the same kind (day or night) that

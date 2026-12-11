@@ -8,7 +8,7 @@ export default function SwapRuleExplainer({ alerts, context = 'ask', onClose }) 
   const next = RULE_NEXT[context]
   return (
     <Modal
-      title={one ? alerts[0].title : 'Needs admin approval'}
+      title={one ? alerts[0].title : `${alerts.length} rules affected`}
       onClose={onClose}
       maxWidthClassName="md:max-w-[440px]"
       footer={<button type="button" className="btn-secondary w-full justify-center" onClick={onClose}>Got it</button>}

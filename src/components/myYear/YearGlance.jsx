@@ -6,7 +6,7 @@ import { MONTH_ABBR, todayStr } from '../../lib/dateRange'
 import { leaveGroupInk, leaveTypeInk, LEAVE_GROUP_OPTIONS } from '../../lib/leaveMatrix'
 import { LEAVE_TYPE_LABELS, SPECIAL_LEAVE_TYPES, leaveTypeCode } from '../../lib/leaveRequests'
 import { yearWeekColumns, daysByMonth, dayPill, monthKeyItems } from '../../lib/myYear'
-import { bandForCode } from '../../lib/shiftBands'
+import { bandForCode, startForCode } from '../../lib/shiftBands'
 import { WEEKDAY_SHORT_MONDAY_FIRST } from '../../lib/plannerCalendar'
 import { plannerMonthLink } from '../../lib/myYearLinks'
 import LeaveTypeIcon, { LeaveTypePill } from '../LeaveTypeIcon'
@@ -17,10 +17,11 @@ const ROW_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
 
 // "18 Nov: Sick leave" — the square's title and accessible name, so the
 // colour is never the only thing saying what a day is.
-function dayLabel(day, { showLate = false } = {}) {
+function dayLabel(day, { showLate = false, profileId = null } = {}) {
   const [, m, d] = day.date.split('-').map(Number)
   const parts = []
   if (day.leave) parts.push(LEAVE_TYPE_LABELS[day.leave.leave_type] || 'Leave')
+  else if (shiftStart(day, profileId)) parts.push(`${shiftStart(day, profileId)}h shift`)
   if (day.holidayName) parts.push(day.holidayName)
   if (day.onCall) parts.push('On call')
   if (showLate && day.late) parts.push('Late arrival')
@@ -29,7 +30,25 @@ function dayLabel(day, { showLate = false } = {}) {
 
 // Leave takes its group's colour (--leave-ink-*, so it follows the theme);
 // every other day the same light grey (weekends are not shaded).
-function squareStyle(day, isToday = false) {
+// A worked shift: a stronger step of the roster's ramp than the calendar
+// pills use (those carry text; a square is a few pixels and must still read
+// against the grey of a day off) — teal deepening through the day, rose for
+// the nights.
+const SHIFT_SQUARE = {
+  '08': 'rgb(var(--color-accent) / 0.22)',
+  '12': 'rgb(var(--color-accent) / 0.42)',
+  '13': 'rgb(var(--color-accent) / 0.42)',
+  '15': 'rgb(var(--color-accent) / 0.65)',
+  '20': 'rgb(var(--color-rose) / 0.55)',
+  '22': 'rgb(var(--color-rose) / 0.75)',
+}
+function shiftStart(day, profileId) {
+  const e = day.shift
+  if (!profileId || !e || e.profile_id !== profileId || !e.shift_types) return null
+  return startForCode(e.shift_types.code)
+}
+
+function squareStyle(day, isToday = false, profileId = null) {
   // Today: solid accent, whatever the day holds (the panel under the grid
   // says what that is), so it stands out from every leave colour.
   if (isToday) return { backgroundColor: 'rgb(var(--color-accent))' }
@@ -37,6 +56,8 @@ function squareStyle(day, isToday = false) {
     const ink = leaveGroupInk(day.leaveGroup)
     return { backgroundColor: `color-mix(in srgb, ${ink} 62%, transparent)` }
   }
+  const start = shiftStart(day, profileId)
+  if (start && SHIFT_SQUARE[start]) return { backgroundColor: SHIFT_SQUARE[start] }
   return { backgroundColor: 'rgb(var(--color-ink) / 0.07)' }
 }
 
@@ -82,9 +103,9 @@ function monthEdges(columns, c, r) {
   }
 }
 
-function Square({ day, showLate, selected, onSelect, interactive, edges = null }) {
+function Square({ day, showLate, selected, onSelect, interactive, edges = null, profileId = null }) {
   const isToday = day.date === todayStr()
-  const label = `${dayLabel(day, { showLate })}${isToday ? ' (today)' : ''}`
+  const label = `${dayLabel(day, { showLate, profileId })}${isToday ? ' (today)' : ''}`
   // Today wears an accent ring as well as the fill; a selected day that is
   // not today, an ink ring.
   const ring = isToday
@@ -95,7 +116,7 @@ function Square({ day, showLate, selected, onSelect, interactive, edges = null }
     <span aria-hidden="true" data-testid="late-dot" className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-ink ring-1 ring-canvas-raised" />
   )
   if (!interactive) {
-    return <span role="img" aria-label={label} title={label} data-date={day.date} data-today={isToday || undefined} className={className} style={squareStyle(day, isToday)}>{dot}<MonthEdges edges={edges} /></span>
+    return <span role="img" aria-label={label} title={label} data-date={day.date} data-today={isToday || undefined} className={className} style={squareStyle(day, isToday, profileId)}>{dot}<MonthEdges edges={edges} /></span>
   }
   return (
     <button
@@ -107,7 +128,7 @@ function Square({ day, showLate, selected, onSelect, interactive, edges = null }
       onClick={() => onSelect(day.date)}
       data-today={isToday || undefined}
       className={`${className} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent`}
-      style={squareStyle(day, isToday)}
+      style={squareStyle(day, isToday, profileId)}
     >
       {dot}
       <MonthEdges edges={edges} />
@@ -174,14 +195,23 @@ export function MonthKey({ monthDays, profileId, showLate = false }) {
 
 // Under the grid: today, the leave groups the year holds, public
 // holidays and late arrivals.
-function Legend({ days, showLate }) {
+const SQUARE_KINDS = [['Day', ['08']], ['Midday', ['12', '13']], ['Late', ['15']], ['Night', ['20', '22']]]
+
+function Legend({ days, showLate, profileId = null }) {
   const groups = LEAVE_GROUP_OPTIONS.filter(g => days.some(d => d.leaveGroup === g.key))
+  const worked = new Set(days.filter(d => !d.leave).map(d => shiftStart(d, profileId)).filter(Boolean))
+  const kinds = SQUARE_KINDS.filter(([, starts]) => starts.some(st => worked.has(st)))
   const sample = 'inline-block h-3 w-3 rounded-[3px]'
   return (
     <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted" aria-label="Legend">
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={sample} style={{ backgroundColor: 'rgb(var(--color-accent))' }} />Today
       </li>
+      {kinds.map(([label, starts]) => (
+        <li key={label} className="flex items-center gap-1.5" data-testid="legend-shift">
+          <span aria-hidden="true" className={sample} style={{ backgroundColor: SHIFT_SQUARE[starts.find(st => worked.has(st))] }} />{label}
+        </li>
+      ))}
       {groups.map(g => (
         <li key={g.key} className="flex items-center gap-1.5"><LeaveTypeIcon groupKey={g.key} size="sm" />{g.label}</li>
       ))}
@@ -291,7 +321,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
           >
             <span className={`w-8 flex-shrink-0 text-xs ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'}`} data-current-month={i === currentMonth || undefined}>{MONTH_ABBR[i]}</span>
             <span className="grid min-w-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
-              {monthDays.map(day => <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} />)}
+              {monthDays.map(day => <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} profileId={profileId} />)}
             </span>
             <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
@@ -327,7 +357,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
               {!folded.previous && <ul className="mt-1 divide-y divide-slate-line">{previous.map(monthRow)}</ul>}
             </section>
           )}
-          <Legend days={days} showLate={showLate} />
+          <Legend days={days} showLate={showLate} profileId={profileId} />
         </div>
       )
     }
@@ -337,7 +367,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
         <ul className="divide-y divide-slate-line">
           {months.map((_, i) => monthRow(i))}
         </ul>
-        <Legend days={days} showLate={showLate} />
+        <Legend days={days} showLate={showLate} profileId={profileId} />
       </div>
     )
   }
@@ -368,14 +398,14 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
             {columns.map((column, i) => (
               <div key={i} className="grid grid-rows-7 gap-[3px]">
                 {column.map((day, row) => day
-                  ? <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} onSelect={onSelect} interactive edges={monthEdges(columns, i, row)} />
+                  ? <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} onSelect={onSelect} interactive edges={monthEdges(columns, i, row)} profileId={profileId} />
                   : <span key={`pad-${row}`} className="block aspect-square w-full" aria-hidden="true" />)}
               </div>
             ))}
           </div>
         </div>
       </div>
-      <Legend days={days} showLate={showLate} />
+      <Legend days={days} showLate={showLate} profileId={profileId} />
     </div>
   )
 }

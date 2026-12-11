@@ -60,6 +60,11 @@
   /* My year's shift squares: deep plum for nights (clear of sick red and
      parental pink); 20h a step lighter than 22h. */
   --square-night-20: rgb(112 40 96 / 0.6);
+  --square-off: rgb(var(--color-ink) / 0.07);
+  --square-weekend: rgb(var(--color-ink) / 0.16);
+  --square-08: rgb(var(--color-accent) / 0.16);
+  --square-12: rgb(var(--color-accent) / 0.42);
+  --square-15: rgb(var(--color-accent) / 0.78);
   --square-night-22: rgb(92 26 78 / 0.9);
   --leave-ink-weekend: #64748B;
   /* flagRed */
@@ -436,6 +441,11 @@
   --leave-ink-parental: #FF8CC6;
   --leave-ink-lieu: #A3E635;
   --square-night-20: rgb(190 120 172 / 0.6);
+  --square-off: rgb(var(--color-ink) / 0.06);
+  --square-weekend: rgb(var(--color-ink) / 0.15);
+  --square-08: rgb(var(--color-accent) / 0.34);
+  --square-12: rgb(var(--color-accent) / 0.58);
+  --square-15: rgb(var(--color-accent) / 0.82);
   --square-night-22: rgb(214 140 196 / 0.9);
   --leave-ink-weekend: #B4C0CE;
   /* flagRed */

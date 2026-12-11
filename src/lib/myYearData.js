@@ -26,6 +26,18 @@ export async function fetchMyYearSettings() {
   }
 }
 
+// Every shift type, for the breakdown's lines (one per type, a zero shown
+// as "–"). Never throws: without it (offline, a cached shell) the lines come
+// from the roster rows alone.
+async function fetchShiftTypes() {
+  try {
+    const { data, error } = await supabase.from('shift_types').select('code, label, day_type, is_night_shift, start_time, is_active')
+    return error ? [] : (data || [])
+  } catch {
+    return []
+  }
+}
+
 function holidayMap(rows) {
   return new Map((rows || []).map(h => [String(h.date).slice(0, 10), h.name]))
 }
@@ -36,12 +48,13 @@ function holidayMap(rows) {
 export async function fetchMyYear(profileId) {
   if (!isProfileId(profileId)) throw new Error('Unknown person.')
 
-  const [profileRes, leaveRes, monthsRes, holidaysRes, settings] = await Promise.all([
+  const [profileRes, leaveRes, monthsRes, holidaysRes, settings, shiftTypes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', profileId).maybeSingle(),
     supabase.from('leave_requests').select('*').eq('profile_id', profileId).order('date_from', { ascending: true }),
     supabase.from('roster_months').select('id, year, month, status').is('deleted_at', null),
     supabase.from('public_holidays').select('date, name'),
     fetchMyYearSettings(),
+    fetchShiftTypes(),
   ])
   for (const res of [profileRes, leaveRes, monthsRes, holidaysRes]) {
     if (res.error) throw new Error(res.error.message)
@@ -77,6 +90,7 @@ export async function fetchMyYear(profileId) {
     entries,
     holidays: holidayMap(holidaysRes.data),
     settings,
+    shiftTypes,
     names,
     // 'YYYY-MM' -> roster month id, for links to the roster. Every month
     // this viewer can open; `publishedMonths` is the subset that counts.

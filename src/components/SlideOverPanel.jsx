@@ -26,12 +26,18 @@ import { useDismissablePopover } from '../lib/useDismissablePopover'
 // explicitly to render no footer bar at all, for a panel body that
 // already carries its own close/decision affordance and would otherwise
 // show a redundant second "Cancel" strip below it.
-export default function SlideOverPanel({ fallbackPath = '/', children, footer }) {
+//
+// `onClose`: a panel the page opens from its own state (My year's month
+// breakdown) closes through this instead of the route. `scrim={false}`
+// leaves the page behind at full strength, for a panel read beside it.
+// `label` names the dialog.
+export default function SlideOverPanel({ fallbackPath = '/', children, footer, onClose = null, scrim = true, label }) {
   const navigate = useNavigate()
   const location = useLocation()
   const panelRef = useRef(null)
 
   function close() {
+    if (onClose) { onClose(); return }
     const backgroundLocation = location.state?.backgroundLocation
     navigate(backgroundLocation ? `${backgroundLocation.pathname}${backgroundLocation.search}` : fallbackPath, { replace: true })
   }
@@ -46,11 +52,12 @@ export default function SlideOverPanel({ fallbackPath = '/', children, footer })
           panel for attention. The scrim is a sibling rather than a wrapper so
           the outside-click dismissal keeps working: a click on it is outside
           `panelRef`. */}
-      <div className="fixed inset-0 z-40 scrim" aria-hidden="true" />
+      {scrim && <div className="fixed inset-0 z-40 scrim" aria-hidden="true" />}
       <div
         ref={panelRef}
         role="dialog"
-        aria-modal="true"
+        aria-modal={scrim ? 'true' : undefined}
+        aria-label={label}
         className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-edge bg-canvas-raised shadow-raised md:w-[35%] md:min-w-[320px]"
       >
         <div className="flex-1 overflow-y-auto px-5 py-5 md:px-6">

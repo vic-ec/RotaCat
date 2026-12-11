@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useIsDesktop } from '../../lib/useIsDesktop'
-import { MONTH_ABBR, todayStr } from '../../lib/dateRange'
+import { MONTH_ABBR, todayStr, dayOfWeek } from '../../lib/dateRange'
 import { leaveGroupInk, leaveTypeInk, LEAVE_GROUP_OPTIONS } from '../../lib/leaveMatrix'
 import { LEAVE_TYPE_LABELS, SPECIAL_LEAVE_TYPES, leaveTypeCode } from '../../lib/leaveRequests'
-import { yearWeekColumns, daysByMonth, dayPill, monthKeyItems } from '../../lib/myYear'
+import { daysByMonth, dayPill, monthKeyItems, monthTotalsLine } from '../../lib/myYear'
 import { bandForCode, startForCode } from '../../lib/shiftBands'
 import { WEEKDAY_SHORT_MONDAY_FIRST } from '../../lib/plannerCalendar'
 import { plannerMonthLink } from '../../lib/myYearLinks'
@@ -13,7 +13,7 @@ import LeaveTypeIcon, { LeaveTypePill } from '../LeaveTypeIcon'
 import SectionBar from '../SectionBar'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const ROW_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
+const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 // "18 Nov: Sick leave" — the square's title and accessible name, so the
 // colour is never the only thing saying what a day is.
@@ -29,16 +29,16 @@ function dayLabel(day, { showLate = false, profileId = null } = {}) {
 }
 
 // Leave takes its group's colour (--leave-ink-*, so it follows the theme);
-// every other day the same light grey (weekends are not shaded).
+// a free day light grey, a free weekend day a shade darker.
 // A worked shift: a stronger step of the roster's ramp than the calendar
 // pills use (those carry text; a square is a few pixels and must still read
 // against the grey of a day off). Teal in three well-spaced steps through
 // the day; deep plum for the nights, clear of sick red and parental pink.
 const SHIFT_SQUARE = {
-  '08': 'rgb(var(--color-accent) / 0.16)',
-  '12': 'rgb(var(--color-accent) / 0.42)',
-  '13': 'rgb(var(--color-accent) / 0.42)',
-  '15': 'rgb(var(--color-accent) / 0.78)',
+  '08': 'var(--square-08)',
+  '12': 'var(--square-12)',
+  '13': 'var(--square-12)',
+  '15': 'var(--square-15)',
   '20': 'var(--square-night-20)',
   '22': 'var(--square-night-22)',
 }
@@ -58,52 +58,12 @@ function squareStyle(day, isToday = false, profileId = null) {
   }
   const start = shiftStart(day, profileId)
   if (start && SHIFT_SQUARE[start]) return { backgroundColor: SHIFT_SQUARE[start] }
-  return { backgroundColor: 'rgb(var(--color-ink) / 0.07)' }
+  // A free weekend day a shade darker than a weekday: in a row of 31 it is
+  // the only cue to where the weeks fall.
+  return { backgroundColor: day.weekend ? 'var(--square-weekend)' : 'var(--square-off)' }
 }
 
-// Thin ink lines along a square's sides where the next day is in another
-// month (or there is none), in the gap between squares, so each month
-// reads as one outlined block. `edges`: { top, right, bottom, left }.
-function MonthEdges({ edges }) {
-  if (!edges) return null
-  const line = 'pointer-events-none absolute bg-ink/70'
-  return (
-    <>
-      {edges.top && <span aria-hidden="true" className={`${line} -left-[2px] -right-[2px] -top-[2px] h-px`} />}
-      {edges.bottom && <span aria-hidden="true" className={`${line} -bottom-[2px] -left-[2px] -right-[2px] h-px`} />}
-      {edges.left && <span aria-hidden="true" className={`${line} -bottom-[2px] -left-[2px] -top-[2px] w-px`} />}
-      {edges.right && <span aria-hidden="true" className={`${line} -bottom-[2px] -right-[2px] -top-[2px] w-px`} />}
-    </>
-  )
-}
-
-// The week columns each month covers: [{ m, from, to }], column indexes.
-function monthSpans(columns) {
-  const spans = []
-  columns.forEach((column, c) => {
-    for (const day of column) {
-      if (!day) continue
-      const m = Number(day.date.slice(5, 7)) - 1
-      const span = spans[m] || (spans[m] = { m, from: c, to: c })
-      span.to = c
-    }
-  })
-  return spans.filter(Boolean)
-}
-
-function monthEdges(columns, c, r) {
-  const month = d => (d ? d.date.slice(0, 7) : null)
-  const here = month(columns[c][r])
-  const other = d => month(d) !== here
-  return {
-    top: r === 0 || other(columns[c][r - 1]),
-    bottom: r === 6 || other(columns[c][r + 1]),
-    left: c === 0 || other(columns[c - 1][r]),
-    right: c === columns.length - 1 || other(columns[c + 1][r]),
-  }
-}
-
-function Square({ day, showLate, selected, onSelect, interactive, edges = null, profileId = null }) {
+function Square({ day, showLate, selected, onSelect, interactive, profileId = null }) {
   const isToday = day.date === todayStr()
   const label = `${dayLabel(day, { showLate, profileId })}${isToday ? ' (today)' : ''}`
   // Today wears an accent ring as well as the fill; a selected day that is
@@ -116,7 +76,7 @@ function Square({ day, showLate, selected, onSelect, interactive, edges = null, 
     <span aria-hidden="true" data-testid="late-dot" className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-ink ring-1 ring-canvas-raised" />
   )
   if (!interactive) {
-    return <span role="img" aria-label={label} title={label} data-date={day.date} data-today={isToday || undefined} className={className} style={squareStyle(day, isToday, profileId)}>{dot}<MonthEdges edges={edges} /></span>
+    return <span role="img" aria-label={label} title={label} data-date={day.date} data-today={isToday || undefined} className={className} style={squareStyle(day, isToday, profileId)}>{dot}</span>
   }
   return (
     <button
@@ -131,7 +91,6 @@ function Square({ day, showLate, selected, onSelect, interactive, edges = null, 
       style={squareStyle(day, isToday, profileId)}
     >
       {dot}
-      <MonthEdges edges={edges} />
     </button>
   )
 }
@@ -197,13 +156,13 @@ export function MonthKey({ monthDays, profileId, showLate = false }) {
 // holidays and late arrivals.
 const SQUARE_KINDS = [['Day', ['08']], ['Midday', ['12', '13']], ['Late', ['15']], ['Night', ['20', '22']]]
 
-function Legend({ days, showLate, profileId = null }) {
+export function Legend({ days, showLate, profileId = null, className = 'mt-4' }) {
   const groups = LEAVE_GROUP_OPTIONS.filter(g => days.some(d => d.leaveGroup === g.key))
   const worked = new Set(days.filter(d => !d.leave).map(d => shiftStart(d, profileId)).filter(Boolean))
   const kinds = SQUARE_KINDS.filter(([, starts]) => starts.some(st => worked.has(st)))
   const sample = 'inline-block h-3 w-3 rounded-[3px]'
   return (
-    <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted" aria-label="Legend">
+    <ul className={`${className} flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted`} aria-label="Legend">
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={sample} style={{ backgroundColor: 'rgb(var(--color-accent))' }} />Today
       </li>
@@ -215,6 +174,9 @@ function Legend({ days, showLate, profileId = null }) {
       {groups.map(g => (
         <li key={g.key} className="flex items-center gap-1.5"><LeaveTypeIcon groupKey={g.key} size="sm" />{g.label}</li>
       ))}
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden="true" className={sample} style={{ backgroundColor: 'var(--square-weekend)' }} />Weekend off
+      </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={`${sample} outline outline-1 -outline-offset-1 outline-ink`} />Public holiday
       </li>
@@ -293,7 +255,7 @@ export function MonthCalendar({ year, monthIndex, monthDays, selectedDate, onSel
 // `openOn`: the date whose month starts open on a phone (today), else the
 // selected day's.
 // The current month's name is in the accent, as on the Rotations table.
-export default function YearGlance({ days, year, selectedDate, onSelect, showLate = false, openOn = null, profileId = null, onMonth = null }) {
+export default function YearGlance({ days, year, selectedDate, onSelect, showLate = false, openOn = null, profileId = null, totals = null, onBreakdown = null }) {
   const isDesktop = useIsDesktop(768)
   const today = todayStr()
   const currentMonth = today.startsWith(`${year}-`) ? Number(today.slice(5, 7)) - 1 : null
@@ -326,7 +288,10 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
             <ChevronDown className={`h-4 w-4 flex-shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {open && (
-            <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
+            <>
+              <MonthLine month={i} totals={totals} onBreakdown={onBreakdown} />
+              <MonthCalendar year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
+            </>
           )}
         </li>
       )
@@ -343,6 +308,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
         <div data-testid="year-glance-months">
           <p className="sheen-divider" data-current-month>This month · {MONTH_NAMES[currentMonth]}</p>
           <div data-testid="year-glance-this-month">
+            <MonthLine month={currentMonth} totals={totals} onBreakdown={onBreakdown} />
             <MonthCalendar year={year} monthIndex={currentMonth} monthDays={months[currentMonth]} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} withKey />
           </div>
           {coming.length > 0 && (
@@ -372,40 +338,159 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
     )
   }
 
-  const columns = yearWeekColumns(days)
-  const template = { gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }
   return (
-    <div data-testid="year-glance-weeks">
-      <div className="flex gap-2">
-        <div className="flex w-7 flex-shrink-0 flex-col pt-5 text-[10px] leading-none text-ink-muted" aria-hidden="true">
-          <div className="grid flex-1 grid-rows-7 gap-[3px]">
-            {ROW_LABELS.map((l, i) => <span key={i} className="flex items-center">{l}</span>)}
-          </div>
-        </div>
-        <div className="min-w-0 flex-1">
-          {/* Each month's name centred over its block of weeks. */}
-          <div className="mb-1 grid h-4 gap-[3px] text-[10px] font-medium leading-none text-ink-muted" style={template} aria-hidden={onMonth ? undefined : 'true'}>
-            {monthSpans(columns).map(({ m, from, to }) => {
-              const cls = `overflow-visible whitespace-nowrap text-center ${m === currentMonth ? 'font-bold text-accent' : ''}`
-              const style = { gridColumn: `${from + 1} / ${to + 2}`, gridRow: 1 }
-              if (onMonth) {
-                return <button key={m} type="button" onClick={() => onMonth(m)} aria-label={`Show ${MONTH_NAMES[m]} in the calendar`} className={`${cls} hover:text-ink hover:underline`} style={style} data-current-month={m === currentMonth || undefined}>{MONTH_ABBR[m]}</button>
-              }
-              return <span key={m} className={cls} style={style} data-current-month={m === currentMonth || undefined}>{MONTH_ABBR[m]}</span>
-            })}
-          </div>
-          <div className="grid gap-[3px]" style={template}>
-            {columns.map((column, i) => (
-              <div key={i} className="grid grid-rows-7 gap-[3px]">
-                {column.map((day, row) => day
-                  ? <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} onSelect={onSelect} interactive edges={monthEdges(columns, i, row)} profileId={profileId} />
-                  : <span key={`pad-${row}`} className="block aspect-square w-full" aria-hidden="true" />)}
-              </div>
-            ))}
-          </div>
-        </div>
+    <MonthRows
+      days={days}
+      year={year}
+      selectedDate={selectedDate}
+      onSelect={onSelect}
+      showLate={showLate}
+      profileId={profileId}
+      totals={totals}
+      onBreakdown={onBreakdown}
+      currentMonth={currentMonth}
+      openMonth={openMonth}
+      setOpenMonth={setOpenMonth}
+    />
+  )
+}
+
+// A phone: over an open month's calendar, "6 shifts · 1 night" (and its
+// leave and sick days when it has any), one button opening its breakdown.
+function MonthLine({ month, totals, onBreakdown }) {
+  if (!onBreakdown || !totals?.[month]) return null
+  return (
+    <button
+      type="button"
+      onClick={e => onBreakdown(month, 'shifts', e.currentTarget)}
+      aria-label={`${MONTH_NAMES[month]} breakdown: ${monthTotalsLine(totals[month], { always: false })}`}
+      className="mt-1 flex min-h-[44px] w-full items-center text-left text-sm font-medium text-accent underline decoration-accent/40 underline-offset-2"
+      data-testid="month-line"
+    >
+      {monthTotalsLine(totals[month], { always: false })}
+    </button>
+  )
+}
+
+const TOTAL_COLUMNS = [
+  { key: 'shifts', label: 'Shifts', tab: 'shifts' },
+  { key: 'nights', label: 'Nights', tab: 'nights' },
+  { key: 'leave', label: 'Leave', tab: 'leave' },
+  { key: 'sick', label: 'Sick', tab: 'leave' },
+]
+
+// The Special planner only when the month's leave is special leave (it
+// doesn't show sick leave); the Annual planner otherwise.
+function plannerFor(year, monthIndex, monthDays) {
+  const leaveDays = monthDays.filter(d => d.leave)
+  const special = leaveDays.some(d => SPECIAL_LEAVE_TYPES.includes(d.leave.leave_type)) && !leaveDays.some(d => d.leave.leave_type === 'annual')
+  return { to: plannerMonthLink(year, monthIndex + 1, { special }), label: `${special ? 'Special' : 'Annual'} planner ›` }
+}
+
+// The open month under its row (desktop): 31 equal cells, each its
+// weekday letter, date and pill (the shift start or leave code, dayPill).
+function DayStrip({ year, monthIndex, monthDays, selectedDate, onSelect, showLate, profileId, totals }) {
+  const today = todayStr()
+  const planner = plannerFor(year, monthIndex, monthDays)
+  return (
+    <div className="my-1 rounded-lg border border-accent/40 bg-accent-tint/50 p-2.5" data-testid="month-strip">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-sm font-semibold text-ink">{MONTH_NAMES[monthIndex]} {year}</span>
+        <span className="text-xs text-ink-muted" data-testid="month-strip-totals">{monthTotalsLine(totals)}</span>
+        <Link to={planner.to} className="ml-auto text-sm font-medium text-accent hover:text-accent-dark">{planner.label}</Link>
       </div>
-      <Legend days={days} showLate={showLate} profileId={profileId} />
+      <div className="grid gap-[3px]" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
+        {monthDays.map(day => {
+          const isToday = day.date === today
+          const selected = day.date === selectedDate
+          const pill = dayPill(day, profileId, leaveTypeCode)
+          const label = `${dayLabel(day, { showLate })}${pill?.kind === 'shift' ? `, ${pill.text} shift` : ''}${isToday ? ' (today)' : ''}`
+          return (
+            <button
+              key={day.date}
+              type="button"
+              aria-label={label}
+              aria-pressed={selected}
+              data-date={day.date}
+              data-today={isToday || undefined}
+              onClick={() => onSelect(day.date)}
+              className={`relative flex min-w-0 flex-col items-center rounded-md border px-0 pb-1 pt-0.5 ${
+                isToday ? 'border-accent bg-accent text-on-fill' : `border-slate-line ${day.weekend ? 'bg-canvas-sunken' : 'bg-canvas-raised'} hover:bg-canvas-sunken`
+              } ${day.holidayName ? 'outline outline-1 -outline-offset-1 outline-ink' : ''} ${selected && !isToday ? 'ring-2 ring-ink ring-offset-1 ring-offset-canvas-raised' : ''}`}
+            >
+              <span className={`text-[9px] font-semibold leading-tight ${isToday ? '' : 'text-ink-muted'}`} aria-hidden="true">{WEEKDAY_LETTER[dayOfWeek(day.date)]}</span>
+              <span className={`text-xs font-semibold leading-tight ${isToday ? '' : 'text-ink'}`}>{Number(day.date.slice(8, 10))}</span>
+              <span className="mt-0.5 flex h-[16px] items-center">{pill && <DayPill pill={pill} className="!h-[14px] !min-w-0 !px-0.5 !text-[9px]" />}</span>
+              {showLate && day.late && <span aria-hidden="true" className={`absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full ${isToday ? 'bg-on-fill' : 'bg-ink'}`} />}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// Desktop: one row per month, 31 squares across, then that month's
+// Shifts, Nights, Leave and Sick, each a button that opens its breakdown.
+// A click on a month name or a square opens that month's day strip under
+// its row (one at a time); a square also selects its day. The squares
+// shrink with the page; under about 12px the rows scroll sideways with the
+// month names kept in place.
+function MonthRows({ days, year, selectedDate, onSelect, showLate, profileId, totals, onBreakdown, currentMonth, openMonth, setOpenMonth }) {
+  const months = daysByMonth(days)
+  const template = { gridTemplateColumns: '2.75rem repeat(31, minmax(12px, 1fr)) repeat(4, 3.25rem)' }
+  const pick = date => { setOpenMonth(Number(date.slice(5, 7)) - 1); onSelect(date) }
+  return (
+    <div className="overflow-x-auto" data-testid="year-glance-rows">
+      <div className="min-w-[640px]">
+        <div className="grid items-end gap-x-[3px] pb-1 text-[10px] font-medium leading-none text-ink-muted" style={template} aria-hidden="true">
+          <span className="sticky left-0 bg-canvas-raised" />
+          {Array.from({ length: 31 }, (_, i) => <span key={i} className="text-center">{i + 1}</span>)}
+          {TOTAL_COLUMNS.map(c => <span key={c.key} className="text-center">{c.label}</span>)}
+        </div>
+        {months.map((monthDays, i) => {
+          const open = openMonth === i
+          const t = totals?.[i]
+          return (
+            <div key={i}>
+              <div className={`grid items-center gap-x-[3px] rounded-md py-[2px] ${open ? 'bg-accent-tint' : ''}`} style={template} data-testid="month-row">
+                <button
+                  type="button"
+                  onClick={() => setOpenMonth(open ? null : i)}
+                  aria-expanded={open}
+                  aria-label={`${MONTH_NAMES[i]}: ${open ? 'close' : 'open'} its day strip`}
+                  className={`sticky left-0 z-[1] h-full pl-1 text-left text-xs ${open ? 'bg-accent-tint' : 'bg-canvas-raised'} ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'} hover:underline`}
+                  data-current-month={i === currentMonth || undefined}
+                >
+                  {MONTH_ABBR[i]}
+                </button>
+                {monthDays.map(day => (
+                  <Square key={day.date} day={day} showLate={showLate} selected={day.date === selectedDate} onSelect={pick} interactive profileId={profileId} />
+                ))}
+                {Array.from({ length: 31 - monthDays.length }, (_, k) => <span key={`pad-${k}`} aria-hidden="true" />)}
+                {TOTAL_COLUMNS.map(c => {
+                  const n = t?.[c.key] || 0
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={e => onBreakdown?.(i, c.tab, e.currentTarget)}
+                      aria-label={`${MONTH_NAMES[i]} ${c.key === 'sick' ? 'sick leave' : c.key} breakdown`}
+                      className="text-center text-sm font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:text-accent-dark"
+                      data-testid={`month-total-${c.key}`}
+                    >
+                      {n || '–'}
+                    </button>
+                  )
+                })}
+              </div>
+              {open && (
+                <DayStrip year={year} monthIndex={i} monthDays={monthDays} selectedDate={selectedDate} onSelect={onSelect} showLate={showLate} profileId={profileId} totals={t} />
+              )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

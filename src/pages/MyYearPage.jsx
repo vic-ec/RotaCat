@@ -6,8 +6,9 @@ import { todayStr } from '../lib/dateRange'
 import { ANNUAL_LEAVE_ALLOWANCE } from '../lib/leaveRequests'
 import { categoryLabel } from '../lib/categoryLabels'
 import { useDismissablePopover } from '../lib/useDismissablePopover'
+import { useIsDesktop } from '../lib/useIsDesktop'
 import {
-  leaveTotals, breakSummary, lieuBalance, shiftCounts, onCallDates, leaveRecord, buildYearDays, approvedLeaveRanges,
+  leaveTotals, breakSummary, lieuBalance, shiftCounts, leaveCounts, shiftLines, onCallDates, leaveRecord, buildYearDays, approvedLeaveRanges,
 } from '../lib/myYear'
 import { fetchMyYear, isProfileId } from '../lib/myYearData'
 import { useBack, rememberPageLabel } from '../lib/backNav'
@@ -93,13 +94,17 @@ function GoToMenu({ links }) {
 
 function MyYear({ profileId, own }) {
   const { isAdmin } = useAuth()
+  const isWide = useIsDesktop(768)
   const back = useBack()
   const [searchParams, setSearchParams] = useSearchParams()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   // The Overview's selected day opens on today (a past or future year, on nothing).
-  const [selectedDate, setSelectedDate] = useState(() => todayStr())
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const y = Number(searchParams.get('year'))
+    return !y || y === Number(todayStr().slice(0, 4)) ? todayStr() : null
+  })
   const [formOpen, setFormOpen] = useState(false)
   // Late arrivals for the displayed year. Admins read the records
   // themselves (and can edit them); everyone else gets their own through
@@ -161,6 +166,8 @@ function MyYear({ profileId, own }) {
       lieu,
       holidayRows: lieu.rows.filter(r => r.date.startsWith(`${year}-`)),
       shifts: shiftCounts(entries, { profileId, year, leaveRanges }),
+      leaveMonths: leaveCounts(requests, year),
+      shiftLines: shiftLines(data.shiftTypes || [], entries),
       onCall: onCallDates(entries, profileId, year),
       record: leaveRecord(requests, year),
       days: buildYearDays(year, { requests, holidays, entries, profileId, lateDates: new Set(lateRecords.map(r => r.entry_date)) }),
@@ -232,10 +239,19 @@ function MyYear({ profileId, own }) {
         </Link>
       )}
 
+      {/* A desktop: the year, Go to and the page's one filled button on the
+          name's row, at the right. A phone (and the Leave tab, which has
+          its own row): under the tabs. */}
       <div className="mb-4 flex min-w-0 items-center gap-3">
         {!own && <ProfileAvatar profile={person} size={40} />}
         <h1 className="min-w-0 truncate font-display text-xl font-bold text-ink md:text-2xl">{title}</h1>
         {!own && person.category && <Tag>{categoryLabel(person.category)}</Tag>}
+        {isWide && tab !== 'leave' && (
+          <div className="ml-auto flex flex-shrink-0 flex-nowrap items-center gap-2" data-testid="my-year-controls">
+            {yearControls}
+            {actionButton}
+          </div>
+        )}
       </div>
 
       <PageTabs tabs={tabs} active={tab} onChange={key => setParam('tab', key)} ariaLabel={title} />
@@ -243,7 +259,7 @@ function MyYear({ profileId, own }) {
       {/* Under the tabs, from the panel's left edge: the page's one action
           first, then the year and Go to straight after it. The Leave tab
           puts them in its own row with search and Filter. */}
-      {tab !== 'leave' && (
+      {!isWide && tab !== 'leave' && (
         <div className={`mt-3 flex flex-nowrap items-center gap-2 ${tab === 'attendance' || tab === 'shifts' ? 'mx-auto md:max-w-2xl' : ''}`} data-testid="my-year-controls">
           {actionButton}
           {yearControls}
@@ -267,6 +283,9 @@ function MyYear({ profileId, own }) {
             showLate={showAttendance}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
+            shifts={view.shifts}
+            leaveMonths={view.leaveMonths}
+            shiftLines={view.shiftLines}
           />
         )}
         {/* Leave: the Overview's width (its table needs it). Attendance:
@@ -277,6 +296,7 @@ function MyYear({ profileId, own }) {
           <MyYearShifts
             year={year}
             shifts={view.shifts}
+            lines={view.shiftLines}
             onCall={view.onCall}
             lieu={view.lieu}
             holidayRows={view.holidayRows}

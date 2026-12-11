@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom'
 import { formatWeekdayDateShort } from '../../lib/dateRange'
-import { SHIFT_GROUPS } from '../../lib/myYear'
+import { breakdownGroups } from '../../lib/myYear'
 import { rosterLinkForDate } from '../../lib/myYearData'
 import { plural } from '../../lib/text'
 
-export default function MyYearShifts({ year, shifts, onCall, lieu, holidayRows, data, hoursSummaryTo }) {
-  const max = Math.max(1, ...SHIFT_GROUPS.map(g => shifts.counts[g.key]))
+// The year's shifts by day type, the groups Hours Summary's columns use
+// (and the month breakdown on the Overview): one bar per group, its starts
+// on one line under it ("08h 8 · 12h 2 · 15h – · 22h night 3").
+export default function MyYearShifts({ year, shifts, lines, onCall, lieu, holidayRows, data, hoursSummaryTo }) {
+  const { groups } = breakdownGroups('shifts', { lines, tally: { byLine: shifts.counts } })
+  const max = Math.max(1, ...groups.map(g => g.total))
   const nightBefore = data.settings.lieuCountNightBefore
   return (
     <div className="space-y-6">
@@ -17,19 +21,23 @@ export default function MyYearShifts({ year, shifts, onCall, lieu, holidayRows, 
           <Link to={hoursSummaryTo} className="-my-3 flex min-h-[44px] items-center text-sm font-medium text-accent hover:text-accent-dark md:my-0 md:min-h-0">Hours Summary ›</Link>
         </div>
         <div className="card p-4" data-testid="my-year-shift-bars">
-          <ul className="space-y-3">
-            {SHIFT_GROUPS.map(g => {
-              const count = shifts.counts[g.key]
-              return (
-                <li key={g.key} className="flex items-center gap-3 text-sm">
-                  <span className="w-28 flex-shrink-0 text-ink-light">{g.label}</span>
+          <ul className="space-y-3.5">
+            {groups.map(g => (
+              <li key={g.key} className="text-sm" data-testid={`shift-group-${g.key}`}>
+                <div className="flex items-center gap-3">
+                  <span className="w-44 flex-shrink-0 text-ink-light">{g.label}</span>
                   <span className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-canvas-sunken" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(count / max) * 100}%` }} />
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(g.total / max) * 100}%` }} />
                   </span>
-                  <span className="w-8 flex-shrink-0 text-right font-semibold text-ink">{count}</span>
-                </li>
-              )
-            })}
+                  <span className="w-8 flex-shrink-0 text-right font-semibold text-ink">{g.total}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  {g.lines.map((l, i) => (
+                    <span key={l.key}>{i > 0 && ' · '}{l.label} <span className={l.count ? 'font-semibold text-ink-light' : ''}>{l.count || '–'}</span></span>
+                  ))}
+                </p>
+              </li>
+            ))}
           </ul>
           <p className="mt-4 border-t border-slate-line pt-3 text-xs text-ink-muted">
             {plural(shifts.total, 'shift')} on published rosters.

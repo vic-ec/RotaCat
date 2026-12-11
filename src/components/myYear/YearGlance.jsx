@@ -32,15 +32,15 @@ function dayLabel(day, { showLate = false, profileId = null } = {}) {
 // every other day the same light grey (weekends are not shaded).
 // A worked shift: a stronger step of the roster's ramp than the calendar
 // pills use (those carry text; a square is a few pixels and must still read
-// against the grey of a day off) — teal deepening through the day, rose for
-// the nights.
+// against the grey of a day off). Teal in three well-spaced steps through
+// the day; deep plum for the nights, clear of sick red and parental pink.
 const SHIFT_SQUARE = {
-  '08': 'rgb(var(--color-accent) / 0.22)',
+  '08': 'rgb(var(--color-accent) / 0.16)',
   '12': 'rgb(var(--color-accent) / 0.42)',
   '13': 'rgb(var(--color-accent) / 0.42)',
-  '15': 'rgb(var(--color-accent) / 0.65)',
-  '20': 'rgb(var(--color-rose) / 0.55)',
-  '22': 'rgb(var(--color-rose) / 0.75)',
+  '15': 'rgb(var(--color-accent) / 0.78)',
+  '20': 'var(--square-night-20)',
+  '22': 'var(--square-night-22)',
 }
 function shiftStart(day, profileId) {
   const e = day.shift

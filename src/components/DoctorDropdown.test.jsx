@@ -30,7 +30,7 @@ function renderPicker(props = {}) {
 describe('DoctorDropdown', () => {
   it('is a labelled dialog, so it can be found and scoped by role', () => {
     renderPicker()
-    expect(screen.getByRole('dialog', { name: 'Assign doctor — WD_22 on 2026-08-03' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Assign doctor — WD_22 on Mon, 3 Aug 2026' })).toBeInTheDocument()
   })
 
   it('closes on the explicit × — the backdrop beside a max-w-xs card is a thin strip on a phone', async () => {

@@ -311,7 +311,7 @@ describe('RosterGridPage day blocks', () => {
     mockAuth = { isAdmin: true, isLocum: false, user: { id: 'admin-1' } }
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     await user.click(within(rail).getByText('De Haan'))
-    expect(await screen.findByRole('dialog', { name: /Assign doctor — Consultant on 2026-08-03/ })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: /Assign doctor — Consultant on Mon, 3 Aug 2026/ })).toBeInTheDocument()
   })
 })
 

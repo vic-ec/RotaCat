@@ -763,6 +763,7 @@ export default function InternRotationsMatrix({
       search={addDoctorSearch}
       onSearchChange={setAddDoctorSearch}
       onSelect={handlePickNewDoctor}
+      cancelLabel="Cancel"
       onClose={() => { if (!addingDoctor) { setAddDoctorFor(null); setAddDoctorSearch(''); setAddDoctorError('') } }}
       date={today}
       shiftCode={addingDoctor ? 'Adding…' : 'Add to rotation'}

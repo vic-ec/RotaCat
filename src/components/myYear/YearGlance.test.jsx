@@ -98,3 +98,29 @@ describe('MonthCalendar: plain cells with one pill each', () => {
     vi.useRealTimers()
   })
 })
+
+describe('YearGlance on a desktop: a row per month', () => {
+  it('shows 12 rows of squares, the four totals as buttons ("–" for none), and a darker free weekend', async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    const totals = Array.from({ length: 12 }, (_, i) => ({ shifts: i === 2 ? 25 : 0, nights: i === 2 ? 10 : 0, leave: 0, sick: i === 2 ? 2 : 0 }))
+    const onBreakdown = vi.fn()
+    render(<MemoryRouter><YearGlance days={days2026(2024)} year={2024} selectedDate={null} onSelect={vi.fn()} totals={totals} onBreakdown={onBreakdown} /></MemoryRouter>)
+    const rows = screen.getAllByTestId('month-row')
+    expect(rows).toHaveLength(12)
+    // February 2024: 29 squares.
+    expect(rows[1].querySelectorAll('[data-date]')).toHaveLength(29)
+    const march = rows[2]
+    expect(within(march).getByRole('button', { name: 'March shifts breakdown' })).toHaveTextContent('25')
+    expect(within(march).getByRole('button', { name: 'March leave breakdown' })).toHaveTextContent('–')
+    await userEvent.click(within(march).getByRole('button', { name: 'March sick leave breakdown' }))
+    expect(onBreakdown).toHaveBeenCalledWith(2, 'leave', expect.anything())
+    // Saturday 2 March against Friday 1 March.
+    const sat = march.querySelector('[data-date="2024-03-02"]').style.backgroundColor
+    const fri = march.querySelector('[data-date="2024-03-01"]').style.backgroundColor
+    expect(sat).not.toBe(fri)
+    // Another year: no month open until one is clicked; then its strip.
+    expect(screen.queryByTestId('month-strip')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^March: open/ }))
+    expect(screen.getByTestId('month-strip-totals')).toHaveTextContent('25 shifts · 10 nights · 0 leave · 2 sick')
+  })
+})

@@ -86,7 +86,7 @@ export function leaveDaysByMonth(request, year) {
     const { start, end } = monthBounds(year, i + 1)
     return clipDays(request, start, end)
   })
-  if (request.leave_type !== 'annual' || request.annual_leave_days == null) return calendar
+  if (request.leave_type !== 'annual') return calendar
 
   const total = leaveDaysInRange(request, yearStart(year), yearEnd(year))
   const weight = calendar.reduce((s, d) => s + d, 0)
@@ -312,43 +312,138 @@ export function lieuBalancesByProfile(entries, holidays, requests, { countNightB
 
 // ── Shifts worked ──────────────────────────────────────────────────────
 
-export const SHIFT_GROUPS = [
-  { key: 'wd08', label: '08h00' },
-  { key: 'wd12', label: '12h00' },
-  { key: 'wd15', label: '15h00' },
-  { key: 'wd22', label: '22h00 night' },
-  { key: 'weDay', label: 'Weekend day' },
-  { key: 'weNight', label: 'Weekend night' },
+// The four day types, in Hours Summary's order and with its split: every
+// shift sits in exactly one, by the shift type's own day_type (never its
+// code), with its night inside it, as Hours Summary's Weekday, Weekend,
+// PH (Weekday) and PH (Weekend) columns have it. So My year and Hours
+// Summary count and show the same thing, line for line.
+export const SHIFT_DAY_GROUPS = [
+  { key: 'weekday', label: 'Weekdays', nightLabel: 'Weekdays' },
+  { key: 'weekend', label: 'Weekends', nightLabel: 'Weekends' },
+  { key: 'PH_weekday', label: 'Public holiday on a weekday', nightLabel: 'Public holiday on a weekday' },
+  { key: 'PH', label: 'Public holiday on a weekend', nightLabel: 'Public holiday on a weekend' },
 ]
+const GROUP_KEYS = new Set(SHIFT_DAY_GROUPS.map(g => g.key))
 
-// From the shift type's own fields (day_type, is_night_shift, start_time),
-// never its code. Weekend and public holiday shifts count together.
-export function shiftGroupOf(shiftType) {
-  if (!shiftType) return null
-  if (shiftType.day_type !== 'weekday') return shiftType.is_night_shift ? 'weNight' : 'weDay'
-  if (shiftType.is_night_shift) return 'wd22'
-  const hour = Number(String(shiftType.start_time || '').slice(0, 2))
-  if (hour < 10) return 'wd08'
-  if (hour < 14) return 'wd12'
-  return 'wd15'
+// One line of the breakdown: a day type and a start, from the shift type's
+// fields ('weekday:08', 'weekend:20n'). Null when the type fits no group,
+// which the tests treat as a failure rather than a silent drop.
+export function shiftLineOf(shiftType) {
+  if (!shiftType || !GROUP_KEYS.has(shiftType.day_type)) return null
+  const start = String(shiftType.start_time || '').slice(0, 2)
+  if (!/^\d\d$/.test(start)) return null
+  const night = Boolean(shiftType.is_night_shift)
+  return { key: `${shiftType.day_type}:${start}${night ? 'n' : ''}`, group: shiftType.day_type, start, night, label: `${start}h${night ? ' night' : ''}` }
 }
 
-// Shifts this person worked in `year`, by group. A shift held over
-// approved leave was not worked; a shift that does not count toward
-// contract hours (a locum shift) is left out, as on Hours Summary.
-export function shiftCounts(entries, { profileId, year, leaveRanges = [] } = {}) {
-  const counts = Object.fromEntries(SHIFT_GROUPS.map(g => [g.key, 0]))
-  let total = 0
-  for (const e of entries || []) {
-    if (e.profile_id !== profileId || e.counts_toward_contract_hours === false) continue
-    const date = entryDate(e)
-    if (date < yearStart(year) || date > yearEnd(year) || onLeave(date, leaveRanges)) continue
-    const group = shiftGroupOf(e.shift_types)
-    if (!group) continue
-    counts[group] += 1
-    total += 1
+// Every line the breakdown shows, by group: one per shift type in
+// `shiftTypes` (the live table; inactive types only when someone worked
+// one) and any other a roster row carries. Day shifts by start, the night
+// last. `unplaced`: shift types that fit no line.
+export function shiftLines(shiftTypes = [], entries = []) {
+  const lines = new Map()
+  const unplaced = []
+  const add = st => {
+    const line = shiftLineOf(st)
+    if (!line) { if (st && !unplaced.some(u => u.code === st.code)) unplaced.push(st); return }
+    if (!lines.has(line.key)) lines.set(line.key, line)
   }
-  return { counts, total }
+  for (const st of shiftTypes || []) if (st.is_active !== false) add(st)
+  for (const e of entries || []) if (e.shift_types) add(e.shift_types)
+  const order = (a, b) => Number(a.night) - Number(b.night) || a.start.localeCompare(b.start)
+  return {
+    groups: SHIFT_DAY_GROUPS.map(g => ({ ...g, lines: [...lines.values()].filter(l => l.group === g.key).sort(order) })),
+    unplaced,
+  }
+}
+
+// Whether a roster row is a shift this person worked — Hours Summary's
+// rule: theirs, with a shift type, counting toward contract hours (a
+// locum-tagged shift is locum hours, not a shift), and not held over their
+// approved leave (unless they worked it as a locum).
+export function isWorkedShift(entry, { profileId, leaveRanges = [] } = {}) {
+  if (!entry || entry.profile_id !== profileId || !entry.shift_types) return false
+  if (entry.counts_toward_contract_hours === false || entry.counts_toward_contract_hours === null) return false
+  return entry.is_locum || !onLeave(entryDate(entry), leaveRanges)
+}
+
+const emptyTally = () => ({ byLine: {}, total: 0, nights: 0 })
+
+// Shifts this person worked in `year`: per line, the total and the nights,
+// for each month and for the year. Every month's lines add up to its total,
+// and the twelve months to the year's.
+export function shiftCounts(entries, { profileId, year, leaveRanges = [] } = {}) {
+  const months = Array.from({ length: 12 }, emptyTally)
+  const all = emptyTally()
+  for (const e of entries || []) {
+    const date = entryDate(e)
+    if (date < yearStart(year) || date > yearEnd(year)) continue
+    if (!isWorkedShift(e, { profileId, leaveRanges })) continue
+    const line = shiftLineOf(e.shift_types)
+    if (!line) continue
+    for (const t of [months[Number(date.slice(5, 7)) - 1], all]) {
+      t.byLine[line.key] = (t.byLine[line.key] || 0) + 1
+      t.total += 1
+      if (line.night) t.nights += 1
+    }
+  }
+  return { counts: all.byLine, total: all.total, nights: all.nights, months }
+}
+
+// Leave days per month and type, by the same rule as the totals (annual
+// leave its charged days, shared over the months; every other type its
+// calendar days). `leave` is every type but sick; `sick` is sick.
+export function leaveCounts(requests, year) {
+  const months = Array.from({ length: 12 }, () => ({ byType: {}, leave: 0, sick: 0 }))
+  for (const r of requests || []) {
+    if (!isCountedLeave(r) || !touches(r, yearStart(year), yearEnd(year))) continue
+    leaveDaysByMonth(r, year).forEach((days, i) => {
+      if (!days) return
+      const m = months[i]
+      m.byType[r.leave_type] = (m.byType[r.leave_type] || 0) + days
+      if (r.leave_type === 'sick') m.sick += days
+      else m.leave += days
+    })
+  }
+  return months
+}
+
+// "6 shifts · 1 night · 0 leave · 0 sick" for a month's { shifts, nights,
+// leave, sick }; with `always: false` the leave and sick only when either
+// is above zero.
+export function monthTotalsLine(t, { always = true } = {}) {
+  if (!t) return ''
+  const n = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+  const parts = [n(t.shifts, 'shift'), n(t.nights, 'night')]
+  if (always || t.leave || t.sick) parts.push(`${t.leave} leave`, `${t.sick} sick`)
+  return parts.join(' · ')
+}
+
+// A breakdown, ready to print: groups of { key, label, count } lines, each
+// with its total, and the whole total. `tab`: 'shifts' (the four day
+// types, each with its night), 'nights' (one group, a line per day type's
+// night) or 'leave' (one group, a line per leave type; annual and sick
+// always). `lines` from shiftLines; `tally` one month's (or the year's)
+// { byLine } from shiftCounts; `leave` one month's leaveCounts.
+export function breakdownGroups(tab, { lines, tally, leave, leaveTypes = [] } = {}) {
+  if (tab === 'leave') {
+    const types = ['annual', 'sick', ...leaveTypes.filter(t => t !== 'annual' && t !== 'sick' && leave?.byType[t])]
+    for (const t of Object.keys(leave?.byType || {})) if (!types.includes(t)) types.push(t)
+    const rows = types.map(t => ({ key: t, leaveType: t, count: leave?.byType[t] || 0 }))
+    const total = rows.reduce((s, r) => s + r.count, 0)
+    return { groups: [{ key: 'leave', label: 'Leave by type', total, lines: rows }], total }
+  }
+  const count = l => tally?.byLine[l.key] || 0
+  if (tab === 'nights') {
+    const rows = lines.groups.flatMap(g => g.lines.filter(l => l.night).map(l => ({ key: l.key, label: `${g.nightLabel} · ${l.start}h`, count: count(l) })))
+    const total = rows.reduce((s, r) => s + r.count, 0)
+    return { groups: [{ key: 'nights', label: 'Nights', total, lines: rows }], total }
+  }
+  const groups = lines.groups.map(g => {
+    const rows = g.lines.map(l => ({ key: l.key, label: l.label, count: count(l) }))
+    return { key: g.key, label: g.label, total: rows.reduce((s, r) => s + r.count, 0), lines: rows }
+  })
+  return { groups, total: groups.reduce((s, g) => s + g.total, 0) }
 }
 
 // Days a consultant appears on the roster. Consultant rostering proper is a

@@ -99,10 +99,10 @@ describe('MyYearPage', () => {
       .toEqual(['Overview', 'Leave', 'Shifts', 'Attendance'])
 
     const totals = screen.getByTestId('my-year-totals').textContent
-    expect(totals).toMatch(/Days left\s*17/)
-    expect(totals).toMatch(/Days booked\s*5\s*5 taken · 0 upcoming/)
-    expect(totals).toMatch(/Pending requests\s*1/)
-    expect(totals).toMatch(/Sick days\s*2\s*1 request/)
+    expect(totals).toMatch(/Annual leave left\s*17\s*of 22/)
+    expect(totals).toMatch(/Annual leave booked\s*5\s*5 taken · 0 upcoming/)
+    expect(totals).toMatch(/Pending leave requests\s*1/)
+    expect(totals).toMatch(/Sick days taken\s*2\s*1 request/)
     expect(totals).toMatch(/Public holidays worked\s*0/)
     expect(totals).toMatch(/Days in lieu owed\s*0/)
 
@@ -115,8 +115,8 @@ describe('MyYearPage', () => {
   it('names every day in the year grid and shows the breaks card', async () => {
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    expect(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '18 Nov: Sick leave' })).toBeInTheDocument()
-    expect(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '25 Dec: Christmas Day' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('year-glance-rows')).getAllByRole('button', { name: '18 Nov: Sick leave' })[0]).toBeInTheDocument()
+    expect(within(screen.getByTestId('year-glance-rows')).getAllByRole('button', { name: '25 Dec: Christmas Day' })[0]).toBeInTheDocument()
 
     const breaks = screen.getByTestId('my-year-breaks').textContent
     expect(breaks).toMatch(/2–8 Mar 2026 · 261 days ago/)
@@ -129,7 +129,7 @@ describe('MyYearPage', () => {
     await screen.findByTestId('my-year-totals')
     // It opens on today, in the row above the grid.
     expect(screen.getByTestId('selected-day-card').textContent).toMatch(new RegExp(formatWeekdayDate(todayStr())))
-    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '2 Nov: 08h shift' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-rows')).getAllByRole('button', { name: '2 Nov: 08h shift' })[0])
     const card = screen.getByTestId('selected-day-card')
     expect(card.textContent).toMatch(/Monday, 2 Nov 2026/)
     // A rostered day shows its shift only: no "Not on leave" line.
@@ -146,7 +146,7 @@ describe('MyYearPage', () => {
   it('opens a day\'s leave in Team Leave for an admin, in the planner for the doctor', async () => {
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '18 Nov: Sick leave' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-rows')).getAllByRole('button', { name: '18 Nov: Sick leave' })[0])
     let card = screen.getByTestId('selected-day-card')
     expect(within(card).queryByRole('link', { name: /Team Leave/ })).not.toBeInTheDocument()
     // Sick leave isn't on any planner: the doctor's link opens the request itself.
@@ -179,7 +179,7 @@ describe('MyYearPage', () => {
     mockAuth = { profile: doctor(ME, 'Maurice'), isAdmin: true, canSubmitLeave: true }
     renderAt('/my-year')
     await screen.findByTestId('my-year-totals')
-    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: '18 Nov: Sick leave' }))
+    await userEvent.click(within(screen.getByTestId('year-glance-rows')).getAllByRole('button', { name: '18 Nov: Sick leave' })[0])
     const card = screen.getByTestId('selected-day-card')
     expect(within(card).getByRole('link', { name: /Open in All Leave/ }))
       .toHaveAttribute('href', '/leave?tab=team&sub=all&lyear=2026&lrequest=k1')
@@ -191,8 +191,9 @@ describe('MyYearPage', () => {
   it('reads the tab and year from the URL and writes them back', async () => {
     renderAt('/my-year?tab=shifts&year=2026')
     const bars = await screen.findByTestId('my-year-shift-bars')
-    expect(bars.textContent).toMatch(/08h00\s*1/)
-    expect(bars.textContent).toMatch(/Weekend night\s*1/)
+    // Hours Summary's groups: each day type with its night inside it.
+    expect(within(bars).getByTestId('shift-group-weekday').textContent).toMatch(/Weekdays\s*1.*08h 1/s)
+    expect(within(bars).getByTestId('shift-group-weekend').textContent).toMatch(/Weekends\s*1.*20h night 1/s)
     expect(screen.getByTestId('my-year-lieu').textContent).toMatch(/does not earn one/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Leave' }))
@@ -202,20 +203,62 @@ describe('MyYearPage', () => {
     expect(screen.queryByRole('button', { name: /leave$/ })).not.toBeInTheDocument()
   })
 
-  it('desktop: the month calendar sits beside the year grid and follows a click on a day or a month', async () => {
+  it('desktop: a row per month; this month\'s strip open, a click on a day or a month opens its strip', async () => {
     renderAt('/my-year')
-    const panel = await screen.findByTestId('year-month-panel')
+    const rows = await screen.findByTestId('year-glance-rows')
+    expect(within(rows).getAllByTestId('month-row')).toHaveLength(12)
     // Opens on this month (the tests run in November 2026).
-    expect(within(panel).getByText('November 2026')).toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: '2 Nov, 08h shift' })).toBeInTheDocument()
-    await userEvent.click(within(screen.getByTestId('year-glance-weeks')).getByRole('button', { name: /^25 Dec/ }))
-    expect(within(panel).getByText('December 2026')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Show March in the calendar' }))
-    expect(within(panel).getByText('March 2026')).toBeInTheDocument()
-    await userEvent.click(within(panel).getByRole('button', { name: 'Previous month' }))
-    expect(within(panel).getByText('February 2026')).toBeInTheDocument()
-    // The selected day's details sit under the grid, in the same card.
-    expect(screen.getByTestId('selected-day-card').closest('.card')).toBe(screen.getByTestId('year-glance-weeks').closest('.card'))
+    let strip = screen.getByTestId('month-strip')
+    expect(within(strip).getByText('November 2026')).toBeInTheDocument()
+    expect(within(strip).getByRole('button', { name: '2 Nov, 08h shift' })).toBeInTheDocument()
+    await userEvent.click(within(rows).getByRole('button', { name: /^25 Dec/ }))
+    strip = screen.getByTestId('month-strip')
+    expect(within(strip).getByText('December 2026')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^March: open/ }))
+    expect(screen.getAllByTestId('month-strip')).toHaveLength(1)
+    expect(within(screen.getByTestId('month-strip')).getByText('March 2026')).toBeInTheDocument()
+    // The selected day sits beside Breaks, under the year card.
+    expect(screen.getByTestId('selected-day-card').closest('section')).toBeNull()
+  })
+
+  it('desktop: a month\'s total opens its breakdown at the right, on the matching tab', async () => {
+    renderAt('/my-year')
+    await screen.findByTestId('year-glance-rows')
+    const shifts = screen.getByRole('button', { name: 'November shifts breakdown' })
+    expect(shifts).toHaveTextContent('2')
+    await userEvent.click(shifts)
+    const panel = screen.getByRole('dialog', { name: 'November 2026 breakdown' })
+    expect(within(panel).getByRole('button', { name: 'Shifts', pressed: true })).toBeInTheDocument()
+    expect(within(panel).getByTestId('breakdown-group-weekday').textContent).toMatch(/Weekdays\s*1/)
+    expect(within(panel).getByTestId('breakdown-total').textContent).toMatch(/Total shifts\s*2/)
+    // Groups fold from their heading.
+    const heading = within(within(panel).getByTestId('breakdown-group-weekday')).getByRole('button', { expanded: true })
+    await userEvent.click(heading)
+    expect(heading).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(within(panel).getByRole('button', { name: 'Leave' }))
+    expect(within(panel).getByTestId('breakdown-total').textContent).toMatch(/Total leave days\s*2/)
+    // Escape closes it, and focus goes back to the total.
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: /breakdown/ })).not.toBeInTheDocument()
+    expect(shifts).toHaveFocus()
+    // Sick opens the Leave tab.
+    await userEvent.click(screen.getByRole('button', { name: 'November sick leave breakdown' }))
+    expect(within(screen.getByRole('dialog', { name: 'November 2026 breakdown' })).getByRole('button', { name: 'Leave', pressed: true })).toBeInTheDocument()
+  })
+
+  it('on a phone, an open month\'s "n shifts · n nights" opens its breakdown in a sheet', async () => {
+    const original = window.matchMedia
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    try {
+      renderAt('/my-year')
+      await screen.findByTestId('my-year-totals')
+      const line = screen.getByTestId('month-line')
+      expect(line.textContent).toMatch(/^2 shifts · 1 night · 0 leave · 2 sick$/)
+      await userEvent.click(line)
+      expect(screen.getByTestId('month-breakdown')).toBeInTheDocument()
+    } finally {
+      window.matchMedia = original
+    }
   })
 
   it('the Leave tab: no quick type buttons; search narrows the rows', async () => {
@@ -405,12 +448,11 @@ describe('MyYearPage', () => {
     renderAt(`/my-year/${ADA}`)
     expect(await screen.findByRole('heading', { level: 1, name: 'Ada’s year' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'All Leave' })).toHaveAttribute('href', '/leave?tab=team&sub=all')
-    // Capture leave first under the tabs on their Overview, then the year
-    // and Go to straight after it.
+    // On the name's row: the year, Go to, then Capture leave.
     expect(screen.queryByRole('button', { name: 'Request leave' })).not.toBeInTheDocument()
     const controls = screen.getByTestId('my-year-controls')
     const buttons = within(controls).getAllByRole('button')
-    expect(buttons[0]).toHaveAccessibleName('Capture leave')
+    expect(buttons[buttons.length - 1]).toHaveAccessibleName('Capture leave')
     expect(within(controls).getByRole('button', { name: /Go to/ })).toBeInTheDocument()
     await userEvent.click(within(controls).getByRole('button', { name: /Go to/ }))
     expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', `/account/${ADA}`)

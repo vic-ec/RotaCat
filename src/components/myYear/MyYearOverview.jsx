@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useIsDesktop } from '../../lib/useIsDesktop'
@@ -10,8 +10,8 @@ import { rosterLinkForDate } from '../../lib/myYearData'
 import { leaveDestination } from '../../lib/myYearLinks'
 import { LeaveTypePill } from '../LeaveTypeIcon'
 import { shortWeekdayDate } from '../../lib/whosAway'
-import YearGlance, { MonthCalendar, MonthKey } from './YearGlance'
-import { daysByMonth } from '../../lib/myYear'
+import YearGlance, { Legend } from './YearGlance'
+import { BreakdownPanel, BreakdownSheet } from './MonthBreakdown'
 import { ActionSheet } from '../ActionSheet'
 import DetailInfoButton from '../DetailInfoButton'
 import { plural } from '../../lib/text'
@@ -29,32 +29,32 @@ function pendingElsewhereLine(rows = []) {
   return `${rows.length} in ${years}`
 }
 
+// One slim strip of six figures: the label above, the number with its note
+// beside it. One row on a desktop; three across, two rows on a phone. The
+// allowance is the note under Annual leave left ("of 22"), its rule on
+// hover.
 export function TotalsCard({ totals, holidaysWorked, lieuOwed }) {
   const stats = [
-    { label: 'Days left', value: totals.daysLeft },
-    { label: 'Days booked', value: totals.daysBooked, sub: `${totals.daysTaken} taken · ${totals.daysUpcoming} upcoming` },
-    { label: 'Pending requests', value: totals.pendingRequests, sub: pendingElsewhereLine(totals.pendingElsewhere) },
-    { label: 'Sick days', value: totals.sickDays, sub: plural(totals.sickRequests, 'request') },
+    { label: 'Annual leave left', value: totals.daysLeft, sub: `of ${totals.allowance}`, title: `${totals.allowance} days a year · resets on 1 January` },
+    { label: 'Annual leave booked', value: totals.daysBooked, sub: `${totals.daysTaken} taken · ${totals.daysUpcoming} upcoming` },
+    { label: 'Pending leave requests', value: totals.pendingRequests, sub: pendingElsewhereLine(totals.pendingElsewhere) },
+    { label: 'Sick days taken', value: totals.sickDays, sub: plural(totals.sickRequests, 'request') },
     { label: 'Public holidays worked', value: holidaysWorked },
     { label: 'Days in lieu owed', value: lieuOwed },
   ]
   return (
     <div className="card overflow-hidden" data-testid="my-year-totals">
-      <dl className="-ml-px -mt-px grid grid-cols-3 lg:grid-cols-6">
+      <dl className="-ml-px -mt-px grid grid-cols-3 md:grid-cols-6">
         {stats.map(stat => (
-          // Label, number and note sit on rows the whole line of tiles shares
-          // (subgrid), so a label that wraps to two lines never pushes its
-          // number below its neighbours'.
-          <div key={stat.label} className="row-span-3 grid min-w-0 grid-rows-subgrid gap-0 border-l border-t border-slate-line p-3 sm:p-4">
+          <div key={stat.label} title={stat.title} className="row-span-2 grid min-w-0 grid-rows-subgrid gap-0 border-l border-t border-slate-line px-3 py-2.5 md:border-t-0 md:px-4">
             <dt className="text-xs font-medium text-ink-muted">{stat.label}</dt>
-            <dd className="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">{stat.value}</dd>
-            <dd className="mt-1 text-xs text-ink-muted">{stat.sub || ''}</dd>
+            <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+              <span className="font-display text-2xl font-bold text-ink">{stat.value}</span>
+              {stat.sub && <span className="text-xs text-ink-muted">{stat.sub}</span>}
+            </dd>
           </div>
         ))}
       </dl>
-      <p className="border-t border-slate-line px-3 py-2 text-xs text-ink-muted sm:px-4">
-        {totals.allowance} days a year · resets on 1 January
-      </p>
     </div>
   )
 }
@@ -230,90 +230,87 @@ function DayRow({ day, data, profileId, isAdmin, own, onClose, bare = false }) {
 
 export default function MyYearOverview({
   year, totals, days, breaks, lieu, holidaysWorked, data, profileId, isAdmin, own = false, showLate = false, selectedDate, onSelectDate,
+  shifts, leaveMonths, shiftLines,
 }) {
-  const isDesktop = useIsDesktop()
+  const isDesktop = useIsDesktop(768)
   // A phone: the Today panel above the grid; a day tapped in an opened
   // month opens in a sheet where it was tapped.
   const [sheetDate, setSheetDate] = useState(null)
   const sheetDay = sheetDate ? days.find(d => d.date === sheetDate) : null
-  // Desktop: the day clicked, else today. Phone: today.
+  // Desktop: the day clicked, else today (this year). Another year starts
+  // on nothing, with a prompt. Phone: today.
   const todayDay = days.find(d => d.date === todayStr()) || null
   const selected = isDesktop
     ? ((selectedDate && days.find(d => d.date === selectedDate)) || todayDay)
     : todayDay
-  // Desktop: the month in the calendar beside the grid — the selected
-  // day's, else this month (this year), else January. A click on a square
-  // or a month label moves it; ‹ › step it.
-  const startMonth = d => (d && d.startsWith(`${year}-`) ? Number(d.slice(5, 7)) - 1 : null)
-  const [calMonth, setCalMonth] = useState(() => startMonth(selectedDate) ?? startMonth(todayStr()) ?? 0)
-  const [calYear, setCalYear] = useState(year)
-  if (calYear !== year) { setCalYear(year); setCalMonth(startMonth(todayStr()) ?? 0) }
-  const months = daysByMonth(days)
-  const pickDay = date => { onSelectDate(date); if (date) setCalMonth(Number(date.slice(5, 7)) - 1) }
+
+  // The month totals each row ends in, and the breakdown behind them.
+  const monthTotals = shifts.months.map((m, i) => ({ shifts: m.total, nights: m.nights, leave: leaveMonths[i].leave, sick: leaveMonths[i].sick }))
+  const [breakdown, setBreakdown] = useState(null) // { month, tab }
+  const triggerRef = useRef(null)
+  const openBreakdown = (month, tab, el) => { triggerRef.current = el; setBreakdown({ month, tab }) }
+  const closeBreakdown = () => { setBreakdown(null); triggerRef.current?.focus?.() }
+  const breakdownProps = breakdown && {
+    month: breakdown.month,
+    year,
+    tab: breakdown.tab,
+    onTab: tab => setBreakdown(b => ({ ...b, tab })),
+    onClose: closeBreakdown,
+    lines: shiftLines,
+    tally: shifts.months[breakdown.month],
+    leave: leaveMonths[breakdown.month],
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-5">
       <TotalsCard totals={totals} holidaysWorked={holidaysWorked} lieuOwed={lieu.owed} />
 
-      {/* Desktop: the year grid, with the selected day (today, or the day
-          clicked) under it, and beside it that month as a calendar of
-          shifts and leave. A phone: the Today panel above the grid, and a
-          day tapped in an opened month opens in a sheet. */}
-      <section className="min-w-0">
-        <h2 className="mb-2 text-sm font-semibold text-ink">Year at a glance · {year}</h2>
-        {isDesktop ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">
-            <div className="min-w-0">
-            <div className="card p-4">
-              <YearGlance
-                days={days}
-                year={year}
-                selectedDate={selectedDate}
-                onSelect={pickDay}
-                onMonth={setCalMonth}
-                showLate={showLate}
-                profileId={profileId}
-              />
-              <p className="mt-3 text-xs text-ink-muted">Click a day or a month to open it in the calendar.</p>
-              {selected && <DayRow bare day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} onClose={() => onSelectDate(null)} />}
+      {isDesktop ? (
+        <>
+          <section className="card p-4 lg:p-5" aria-labelledby="year-glance-heading">
+            <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <h2 id="year-glance-heading" className="font-display text-base font-semibold text-ink">Year at a glance · {year}</h2>
+              <Legend days={days} showLate={showLate} profileId={profileId} className="ml-auto justify-end" />
             </div>
-            {/* Breaks under the grid, beside the calendar, so the two
-                columns come out about the same height. */}
-            <h2 className="mb-2 mt-6 text-sm font-semibold text-ink">Breaks</h2>
+            <YearGlance
+              days={days}
+              year={year}
+              selectedDate={selected?.date || null}
+              openOn={selected?.date || null}
+              onSelect={onSelectDate}
+              showLate={showLate}
+              profileId={profileId}
+              totals={monthTotals}
+              onBreakdown={openBreakdown}
+            />
+            <p className="mt-3 text-xs text-ink-muted">Click a month to open its strip. Click a day for its detail. Click a Shifts, Nights, Leave or Sick total for its breakdown.</p>
+          </section>
+          <div className="grid grid-cols-2 items-start gap-4">
+            {selected
+              ? <DayRow day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} onClose={() => onSelectDate(null)} />
+              : <p className="card px-4 py-3 text-sm text-ink-muted" data-testid="selected-day-card">Pick a day in the year to see what it holds.</p>}
             <BreaksCard breaks={breaks} year={year} longBreakDays={data.settings.longBreakDays} />
-            </div>
-            <div className="card px-4 pt-3" data-testid="year-month-panel">
-              <MonthCalendar
-                year={year}
-                monthIndex={calMonth}
-                monthDays={months[calMonth]}
-                selectedDate={selectedDate}
-                onSelect={pickDay}
-                showLate={showLate}
-                profileId={profileId}
-                onPrev={() => setCalMonth(m => Math.max(0, m - 1))}
-                onNext={() => setCalMonth(m => Math.min(11, m + 1))}
-                tall
-              />
-              <MonthKey monthDays={months[calMonth]} profileId={profileId} showLate={showLate} />
-            </div>
           </div>
-        ) : (
-          <>
-            {selected && <DayCard day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} />}
-            <div className="card p-4">
-              <YearGlance
-                days={days}
-                year={year}
-                selectedDate={sheetDate}
-                openOn={todayStr()}
-                onSelect={setSheetDate}
-                showLate={showLate}
-                profileId={profileId}
-              />
-            </div>
-          </>
-        )}
-      </section>
+        </>
+      ) : (
+        <section className="min-w-0">
+          <h2 className="mb-2 text-sm font-semibold text-ink">Year at a glance · {year}</h2>
+          {selected && <DayCard day={selected} data={data} profileId={profileId} isAdmin={isAdmin} own={own} />}
+          <div className="card p-4">
+            <YearGlance
+              days={days}
+              year={year}
+              selectedDate={sheetDate}
+              openOn={todayStr()}
+              onSelect={setSheetDate}
+              showLate={showLate}
+              profileId={profileId}
+              totals={monthTotals}
+              onBreakdown={openBreakdown}
+            />
+          </div>
+        </section>
+      )}
 
       {!isDesktop && sheetDay && (
         <ActionSheet title={formatWeekdayDate(sheetDay.date)} onClose={() => setSheetDate(null)}>
@@ -322,6 +319,8 @@ export default function MyYearOverview({
           </div>
         </ActionSheet>
       )}
+
+      {breakdownProps && (isDesktop ? <BreakdownPanel {...breakdownProps} /> : <BreakdownSheet {...breakdownProps} />)}
 
       {!isDesktop && (
         <section>

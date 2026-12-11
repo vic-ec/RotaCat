@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   monthKeyItems,
   readMyYearSettings, leaveBucket, leaveDaysByMonth, buildMonthRow, leaveTotals, breakRanges, breakSummary,
-  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftGroupOf, shiftCounts, onCallDates, leaveRecord, requestInYear, dayPill,
+  lieuEarnedRows, lieuBalance, lieuBalancesByProfile, shiftLineOf, shiftLines, shiftCounts, leaveCounts, breakdownGroups, onCallDates, leaveRecord, requestInYear, dayPill,
   coverForRequest, coverSummary, shiftsAffected, coverNote, affectedShiftLines, buildYearDays, yearWeekColumns, daysByMonth,
 } from './myYear'
 
@@ -197,10 +197,33 @@ describe('days in lieu', () => {
   })
 })
 
+// The live shift_types table (11 Dec 2026).
+const LIVE_TYPES = [
+  ['WD_08', 'weekday', false, '08'], ['WD_12', 'weekday', false, '12'], ['WD_15', 'weekday', false, '15'], ['WD_22', 'weekday', true, '22'],
+  ['WE_08', 'weekend', false, '08'], ['WE_13', 'weekend', false, '13'], ['WE_20', 'weekend', true, '20'],
+  ['PHW_08', 'PH_weekday', false, '08'], ['PHW_12', 'PH_weekday', false, '12'], ['PHW_15', 'PH_weekday', false, '15'], ['PHW_22', 'PH_weekday', true, '22'],
+  ['PH_08', 'PH', false, '08'], ['PH_13', 'PH', false, '13'], ['PH_20', 'PH', true, '20'],
+].map(([code, day_type, is_night_shift, h]) => ({ code, day_type, is_night_shift, start_time: `${h}:00:00`, is_active: true }))
+
 describe('shifts worked', () => {
-  it('groups by day type, night flag and start time', () => {
-    expect(Object.keys(ST).map(c => shiftGroupOf(ST[c]))).toEqual(['wd08', 'wd12', 'wd15', 'wd22', 'weDay', 'weNight', 'weDay', 'weNight'])
-    expect(shiftGroupOf(null)).toBeNull()
+  it('puts every live shift type on exactly one line, from its own fields', () => {
+    const { groups, unplaced } = shiftLines(LIVE_TYPES)
+    expect(unplaced).toEqual([])
+    const keys = groups.flatMap(g => g.lines.map(l => l.key))
+    expect(keys).toHaveLength(LIVE_TYPES.length)
+    expect(new Set(keys).size).toBe(LIVE_TYPES.length)
+    expect(groups.map(g => [g.label, g.lines.map(l => l.label)])).toEqual([
+      ['Weekdays', ['08h', '12h', '15h', '22h night']],
+      ['Weekends', ['08h', '13h', '20h night']],
+      ['Public holiday on a weekday', ['08h', '12h', '15h', '22h night']],
+      ['Public holiday on a weekend', ['08h', '13h', '20h night']],
+    ])
+    expect(shiftLineOf(null)).toBeNull()
+  })
+
+  it('reports a shift type that fits no line instead of dropping it', () => {
+    const odd = { code: 'X_09', day_type: 'training', is_night_shift: false, start_time: '09:00:00' }
+    expect(shiftLines([...LIVE_TYPES, odd]).unplaced).toEqual([odd])
   })
 
   it('counts the year, skipping locum shifts, other years, other people and shifts on leave', () => {
@@ -212,11 +235,77 @@ describe('shifts worked', () => {
       entry('2026-11-05', 'WD_15', { profile_id: 'p2' }),
       entry('2026-11-10', 'WD_22'),
     ]
-    const { counts, total } = shiftCounts(entries, { profileId: 'p1', year: 2026, leaveRanges: [['2026-11-10', '2026-11-10']] })
-    expect(counts).toEqual({ wd08: 2, wd12: 0, wd15: 0, wd22: 0, weDay: 1, weNight: 1 })
+    const { counts, total, nights, months } = shiftCounts(entries, { profileId: 'p1', year: 2026, leaveRanges: [['2026-11-10', '2026-11-10']] })
+    expect(counts).toEqual({ 'weekday:08': 2, 'weekend:20n': 1, 'PH:08': 1 })
     expect(total).toBe(4)
+    expect(nights).toBe(1)
+    expect(months[10].total).toBe(3)
+    expect(months[11].total).toBe(1)
   })
 
+  it('keeps a shift worked as a locum during leave, as Hours Summary does', () => {
+    const entries = [entry('2026-11-10', 'WD_08', { is_locum: true })]
+    expect(shiftCounts(entries, { profileId: 'p1', year: 2026, leaveRanges: [['2026-11-10', '2026-11-10']] }).total).toBe(1)
+  })
+
+  it('balances: lines add up to each month, months add up to the year, nights to the nights', () => {
+    const lines = shiftLines(LIVE_TYPES)
+    const types = Object.fromEntries(LIVE_TYPES.map(t => [t.code, t]))
+    const entries = []
+    let n = 0
+    for (let m = 1; m <= 12; m++) {
+      for (const code of Object.keys(types)) {
+        if ((m + code.length + n++) % 3 === 0) continue
+        entries.push({ ...entry(`2026-${String(m).padStart(2, '0')}-${String((n % 27) + 1).padStart(2, '0')}`, 'WD_08'), shift_types: types[code] })
+      }
+    }
+    const year = shiftCounts(entries, { profileId: 'p1', year: 2026 })
+    let sum = 0
+    for (const month of year.months) {
+      const shifts = breakdownGroups('shifts', { lines, tally: month })
+      const nights = breakdownGroups('nights', { lines, tally: month })
+      expect(shifts.total).toBe(month.total)
+      expect(shifts.groups.reduce((s, g) => s + g.lines.reduce((a, l) => a + l.count, 0), 0)).toBe(month.total)
+      expect(nights.total).toBe(month.nights)
+      sum += month.total
+    }
+    expect(sum).toBe(year.total)
+    expect(breakdownGroups('shifts', { lines, tally: { byLine: year.counts } }).total).toBe(year.total)
+  })
+
+  it('names the nights by day type, each with its own start', () => {
+    const lines = shiftLines(LIVE_TYPES)
+    const { groups } = breakdownGroups('nights', { lines, tally: { byLine: { 'weekday:22n': 3, 'PH:20n': 1 } } })
+    expect(groups[0].lines.map(l => [l.label, l.count])).toEqual([
+      ['Weekdays · 22h', 3], ['Weekends · 20h', 0], ['Public holiday on a weekday · 22h', 0], ['Public holiday on a weekend · 20h', 1],
+    ])
+  })
+})
+
+describe('leave by month', () => {
+  it('splits each month into leave and sick, and the Leave tab adds up to both', () => {
+    const requests = [
+      leave('annual', '2026-01-26', '2026-02-06', { annual_leave_days: 10 }),
+      leave('sick', '2026-02-10', '2026-02-11'),
+      leave('study', '2026-02-20', '2026-02-20'),
+      leave('weekend_exception', '2026-02-21', '2026-02-22'),
+      leave('annual', '2026-03-02', '2026-03-03', { status: 'pending', annual_leave_days: 2 }),
+    ]
+    const months = leaveCounts(requests, 2026)
+    expect(months[0]).toEqual({ byType: { annual: 5 }, leave: 5, sick: 0 })
+    expect(months[1]).toEqual({ byType: { annual: 5, sick: 2, study: 1 }, leave: 6, sick: 2 })
+    expect(months[2].leave + months[2].sick).toBe(0)
+    for (const m of months) {
+      const view = breakdownGroups('leave', { leave: m })
+      expect(view.total).toBe(m.leave + m.sick)
+      expect(view.groups[0].lines.slice(0, 2).map(l => l.key)).toEqual(['annual', 'sick'])
+    }
+    // The twelve months agree with the totals card's annual leave booked.
+    expect(months.reduce((s, m) => s + (m.byType.annual || 0), 0)).toBe(leaveTotals(requests, 2026, '2026-12-11', 22).daysBooked)
+  })
+})
+
+describe('on call', () => {
   it('lists a consultant\'s on-call days', () => {
     const entries = [
       entry('2026-11-02', 'WD_08', { profile_id: null, consultant_profile_id: 'c1' }),

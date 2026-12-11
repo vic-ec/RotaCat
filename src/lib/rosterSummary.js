@@ -4,11 +4,11 @@
 // vhw_scheduling_rules_v2.md for the physical sheet this replicates.
 import { supabase } from './supabase'
 import { monthBounds, datesInRange } from './dateRange'
-import { annualDaysInRange } from './leaveDashboard'
 import { fetchApprovedLeaveByProfile } from './approvedLeave'
 import { isEntryOnLeave } from './rosterVacancy'
 import { entryDurationHours } from './shiftTimes'
 import { fetchLieuBalances } from './myYearData'
+import { leaveDaysByMonth } from './myYear'
 import { fetchMonthMinimums, isUnderHoursTracked } from './contractMinimum'
 
 // PH_* is the 3-slot weekend-style code set; PHW_* is the separate 4-slot
@@ -21,7 +21,7 @@ export const SUMMARY_SHIFT_CODES = [
   'PH_08', 'PH_13', 'PH_20',
 ]
 
-function emptyRow(profile) {
+export function emptyRow(profile) {
   return {
     profileId: profile.id,
     name: profile.name,
@@ -93,58 +93,12 @@ export async function fetchRosterSummary({ month, year }) {
   if (entriesRes.error) throw new Error(entriesRes.error.message)
 
   const rows = (profilesRes.data || []).map(emptyRow)
-  const rowByProfileId = Object.fromEntries(rows.map(r => [r.profileId, r]))
 
   // A shift a doctor still holds but was on approved leave for is not a
   // shift they worked: it adds no hours and no shift, night or PH count.
   const leaveByProfile = await fetchApprovedLeaveByProfile(monthStart, monthEnd)
-
-  for (const entry of entriesRes.data || []) {
-    const row = rowByProfileId[entry.profile_id]
-    const st = entry.shift_types
-    if (!row || !st) continue
-    if (isEntryOnLeave(entry, leaveByProfile)) continue
-    // An adjusted shift counts its own length; it stays its shift type for
-    // the night and PH counts below.
-    const hours = entryDurationHours(entry, st) + Number(entry.extra_hours || 0)
-
-    if (!entry.counts_toward_contract_hours) {
-      row.locumHours += hours
-      continue
-    }
-    row.totalHours += hours
-    if (st.code in row.shiftsByCode) row.shiftsByCode[st.code]++
-    if (st.is_night_shift) {
-      row.totalNights++
-      if (st.counts_as_we_night) row.totalWeekendNights++
-      else row.totalWeekdayNights++
-    }
-    if (st.day_type === 'PH' || st.day_type === 'PH_weekday') row.totalPH++
-  }
-
-  for (const lr of leaveRes.data || []) {
-    const row = rowByProfileId[lr.profile_id]
-    if (!row) continue
-    const from = lr.date_from < monthStart ? monthStart : lr.date_from
-    const to = lr.date_to > monthEnd ? monthEnd : lr.date_to
-    if (from > to) continue
-    const calendarDays = datesInRange(from, to).length
-    // The breakdown counts what the leave actually costs: for annual leave
-    // that is annual_leave_days (a 9-day absence over two weekends is 5
-    // leave days), shared across months in proportion when a request spans
-    // a month end — the same rule the My leave balance uses. Every other
-    // type has no such figure, so its calendar days stand.
-    const typeDays = lr.leave_type === 'annual'
-      ? annualDaysInRange([lr], monthStart, monthEnd)
-      : calendarDays
-    if (lr.status === 'cancelled') {
-      row.cancelledLeaveByType[lr.leave_type] = (row.cancelledLeaveByType[lr.leave_type] || 0) + typeDays
-      continue
-    }
-    // `leaveDays` stays calendar days — how long the doctor is away.
-    row.leaveDays += calendarDays
-    row.leaveByType[lr.leave_type] = (row.leaveByType[lr.leave_type] || 0) + typeDays
-  }
+  tallyRosterEntries(rows, entriesRes.data || [], leaveByProfile)
+  tallyLeaveRows(rows, leaveRes.data || [], { year, month })
 
   const minimums = await fetchMonthMinimums({ profiles: profilesRes.data || [], year, month })
   const underTracked = isUnderHoursTracked(year, month)
@@ -169,6 +123,64 @@ export async function fetchRosterSummary({ month, year }) {
     row.phLieuTaken = balance.taken
   }
 
+  return rows
+}
+
+// Hours and shifts per doctor row, from the month's roster rows. Pure, and
+// the rule My year's shiftCounts (lib/myYear.js) applies too, so the two
+// pages count the same shifts: the tests hold them to it.
+export function tallyRosterEntries(rows, entries, leaveByProfile) {
+  const rowByProfileId = Object.fromEntries(rows.map(r => [r.profileId, r]))
+  for (const entry of entries || []) {
+    const row = rowByProfileId[entry.profile_id]
+    const st = entry.shift_types
+    if (!row || !st) continue
+    if (isEntryOnLeave(entry, leaveByProfile)) continue
+    // An adjusted shift counts its own length; it stays its shift type for
+    // the night and PH counts below.
+    const hours = entryDurationHours(entry, st) + Number(entry.extra_hours || 0)
+
+    if (!entry.counts_toward_contract_hours) {
+      row.locumHours += hours
+      continue
+    }
+    row.totalHours += hours
+    if (st.code in row.shiftsByCode) row.shiftsByCode[st.code]++
+    if (st.is_night_shift) {
+      row.totalNights++
+      if (st.counts_as_we_night) row.totalWeekendNights++
+      else row.totalWeekdayNights++
+    }
+    if (st.day_type === 'PH' || st.day_type === 'PH_weekday') row.totalPH++
+  }
+  return rows
+}
+
+// Leave days per doctor row for one month. Annual leave counts what it
+// costs (annual_leave_days, shared over the months the way My year shares
+// it, so the two pages and the twelve months always agree); every other
+// type its calendar days.
+export function tallyLeaveRows(rows, leaveRows, { year, month }) {
+  const { start: monthStart, end: monthEnd } = monthBounds(year, month)
+  const rowByProfileId = Object.fromEntries(rows.map(r => [r.profileId, r]))
+  for (const lr of leaveRows || []) {
+    const row = rowByProfileId[lr.profile_id]
+    if (!row) continue
+    const from = lr.date_from < monthStart ? monthStart : lr.date_from
+    const to = lr.date_to > monthEnd ? monthEnd : lr.date_to
+    if (from > to) continue
+    const calendarDays = datesInRange(from, to).length
+    const typeDays = lr.leave_type === 'annual'
+      ? leaveDaysByMonth(lr, year)[month - 1]
+      : calendarDays
+    if (lr.status === 'cancelled') {
+      row.cancelledLeaveByType[lr.leave_type] = (row.cancelledLeaveByType[lr.leave_type] || 0) + typeDays
+      continue
+    }
+    // `leaveDays` stays calendar days — how long the doctor is away.
+    row.leaveDays += calendarDays
+    row.leaveByType[lr.leave_type] = (row.leaveByType[lr.leave_type] || 0) + typeDays
+  }
   return rows
 }
 

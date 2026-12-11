@@ -286,7 +286,7 @@ describe('DashboardPage', () => {
     renderDashboard()
     const card = await screen.findByTestId('upcoming-shift-card')
     // (The mock answers every roster query with these rows, so the card repeats.)
-    expect(within(card).getAllByText('Late · 10h').length).toBeGreaterThan(0)
+    expect(within(card).getAllByText('Midday · 10h').length).toBeGreaterThan(0)
     const team = within(card).getAllByRole('list', { name: 'On with' })[0]
     expect(within(team).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Martin · locum', 'Alli · locum', 'Tout'])
     expect(screen.getAllByRole('link', { name: /Weekday 12:00–22:00, .*Open on the roster/ })[0])

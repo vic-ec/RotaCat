@@ -244,7 +244,7 @@ function MyYear({ profileId, own }) {
           first, then the year and Go to straight after it. The Leave tab
           puts them in its own row with search and Filter. */}
       {tab !== 'leave' && (
-        <div className={`mt-3 flex flex-nowrap items-center gap-2 ${tab === 'attendance' ? 'mx-auto md:max-w-2xl' : ''}`} data-testid="my-year-controls">
+        <div className={`mt-3 flex flex-nowrap items-center gap-2 ${tab === 'attendance' || tab === 'shifts' ? 'mx-auto md:max-w-2xl' : ''}`} data-testid="my-year-controls">
           {actionButton}
           {yearControls}
         </div>
@@ -273,6 +273,7 @@ function MyYear({ profileId, own }) {
             the Roster and Planners lists' width. */}
         {tab === 'leave' && <div><MyYearLeave rows={view.record} year={year} data={data} profileId={profileId} today={today} isAdmin={isAdmin} own={own} leading={actionButton} controls={yearControls} /></div>}
         {tab === 'shifts' && (
+          <div className="mx-auto md:max-w-2xl">
           <MyYearShifts
             year={year}
             shifts={view.shifts}
@@ -282,6 +283,7 @@ function MyYear({ profileId, own }) {
             data={data}
             hoursSummaryTo={hoursSummaryTo}
           />
+          </div>
         )}
         {tab === 'attendance' && (
           <div className="mx-auto md:max-w-2xl">

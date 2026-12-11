@@ -17,10 +17,11 @@ describe('upcomingShifts', () => {
     expect(shiftWindow({ date: '2026-11-30' })).toBeNull()
   })
 
-  it('names the kind: night from the flag only, late from midday or past midnight', () => {
+  it('names the kind: night from the flag only, midday from 12:00, late from 15:00 or past midnight', () => {
     expect(shiftKind(sun)).toBe('day')
     expect(shiftKind(mon)).toBe('late')
-    expect(shiftKind(shift('2026-11-30', '12:00', '22:00'))).toBe('late')
+    expect(shiftKind(shift('2026-11-30', '12:00', '22:00'))).toBe('midday')
+    expect(shiftKind(shift('2026-11-28', '13:00', '23:00'))).toBe('midday')
     expect(shiftKind(wed)).toBe('night')
     // A 22:00 start that is not flagged is not called a night.
     expect(shiftKind(shift('2026-12-02', '22:00', '08:00'))).toBe('late')

@@ -81,6 +81,7 @@ export default function ConsultantCell({ date, rosterMonthId, existing, consulta
           onSelect={assign}
           onRemove={existing ? remove : null}
           removeLabel={consultant ? `Remove ${displayNames?.get(consultant.id) ?? consultant.surname} as consultant` : 'Remove consultant'}
+          cancelLabel="Cancel"
           onClose={() => setOpen(false)}
           date={date}
           shiftCode="Consultant"

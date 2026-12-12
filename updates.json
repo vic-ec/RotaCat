@@ -1,5 +1,11 @@
 [
   {
+    "number": 604,
+    "version": "v1.604",
+    "mergedAt": "2026-12-12T11:12:49Z",
+    "summary": "Weekend planner: paste warnings now explain that odd weekends go to odd and even to even"
+  },
+  {
     "number": 603,
     "version": "v1.603",
     "mergedAt": "2026-12-12T10:56:26Z",

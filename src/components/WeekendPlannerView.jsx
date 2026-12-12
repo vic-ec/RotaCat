@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, ClipboardPaste, Trash2, ScrollText } from 'lucide-react'
+import { Trash2, ScrollText } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { todayStr, addDays, monthBounds } from '../lib/dateRange'
 import {
@@ -28,6 +28,7 @@ import WeekendDesktopView from './weekendPlanner/WeekendDesktopView'
 import WeekendCellEditor from './weekendPlanner/WeekendCellEditor'
 import WeekendDetailSheet from './weekendPlanner/WeekendDetailSheet'
 import WeekendPasteModal from './weekendPlanner/WeekendPasteModal'
+import WeekendCopyMonthsModal from './weekendPlanner/WeekendCopyMonthsModal'
 import WeekendClearConfirmModal from './weekendPlanner/WeekendClearConfirmModal'
 import WeekendExceptionsSheet from './weekendPlanner/WeekendExceptionsSheet'
 import WeekendAddDoctorsSheet from './weekendPlanner/WeekendAddDoctorsSheet'
@@ -248,24 +249,22 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
   }
 
   const {
-    pasteTarget, setPasteTarget, showClearMonthModal, setShowClearMonthModal, showClearQuarterModal,
-    setShowClearQuarterModal, clearWeekendTarget, setClearWeekendTarget, copyWeekend, copyMonth, copyQuarter,
-    openWeekendPaste, openMonthPaste, openQuarterPaste, handleConfirmPaste, handleConfirmClearMonth,
-    handleConfirmClearQuarter, handleConfirmClearWeekend, pasteActions,
+    pasteOpen, setPasteOpen, copyMonthsOpen, setCopyMonthsOpen, showClearMonthModal, setShowClearMonthModal,
+    showClearQuarterModal, setShowClearQuarterModal, clearWeekendTarget, setClearWeekendTarget, copyWeekend, copyMonth,
+    openPaste, handleConfirmPaste, handleConfirmClearMonth, handleConfirmClearQuarter, handleConfirmClearWeekend, pasteActions,
   } = useWeekendBulkActions({
     isAdmin, clipboard, setClipboard, byWeekend, monthSaturdays, fetchedSet, viewYear, viewMonth,
-    selectedSaturday, searchedSaturdays, setSaving, deleteEntries, insertEntries, pushUndo,
+    selectedSaturday, setSaving, setError, deleteEntries, insertEntries, pushUndo,
   })
+  const monthLabel = `${MONTH_LABELS[viewMonth - 1]} ${viewYear}`
 
-  // Weekend's page-level "More actions" kebab (PageActionsMenu) — the bulk
-  // Copy/Clear month+quarter actions as one group, Review log as its own
+  // Weekend's page-level "More actions" kebab (PageActionsMenu) — Clear
+  // month and quarter as one group (Copy and Paste live on the Copy and
+  // Paste buttons of the Selected weekend card and each card's own menu), Review log as its own
   // group after a divider (previously a separate always-visible button on
   // both viewports; now this menu's one home instead of two entry points
   // to the same action). Shared by both viewports' own trigger instances.
   const weekendMenuItems = [
-    { key: 'copy-month', icon: <Copy className="h-4 w-4" />, label: `Copy ${MONTH_LABELS[viewMonth - 1]} ${viewYear}`, disabled: monthEntryCount === 0, onClick: copyMonth },
-    { key: 'copy-quarter', icon: <Copy className="h-4 w-4" />, label: `Copy ${quarterLabel(quarterMonthsFrom(viewYear, viewMonth))}`, disabled: quarterEntryCount === 0, onClick: copyQuarter },
-    ...pasteActions.map(a => ({ key: a.key, icon: <ClipboardPaste className="h-4 w-4" />, label: a.label, disabled: a.disabled, onClick: a.onClick })),
     { key: 'clear-month', icon: <Trash2 className="h-4 w-4" />, label: `Clear ${MONTH_LABELS[viewMonth - 1]} ${viewYear}`, danger: true, disabled: monthEntryCount === 0, onClick: () => setShowClearMonthModal(true) },
     { key: 'clear-quarter', icon: <Trash2 className="h-4 w-4" />, label: `Clear ${quarterLabel(quarterMonthsFrom(viewYear, viewMonth))}`, danger: true, disabled: quarterEntryCount === 0, onClick: () => setShowClearQuarterModal(true) },
     'divider',
@@ -306,8 +305,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
 
           {isAdmin && clipboard && (
             <WeekendClipboardBar
-              clipboard={clipboard} viewYear={viewYear} viewMonth={viewMonth}
-              openMonthPaste={openMonthPaste} openQuarterPaste={openQuarterPaste} setClipboard={setClipboard}
+              clipboard={clipboard} onPaste={() => openPaste()} setClipboard={setClipboard}
             />
           )}
 
@@ -337,7 +335,8 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
             byWeekend={byWeekend} displayNames={displayNames} doctorById={doctorById}
             myRequestsBySaturday={myRequestsBySaturday} exceptionsBySaturday={exceptionsBySaturday} myName={myName}
             canViewRequests={canViewRequests} editingSaturday={editingSaturday} setEditingSaturday={setEditingSaturday}
-            setClearWeekendTarget={setClearWeekendTarget} copyWeekend={copyWeekend} openWeekendPaste={openWeekendPaste}
+            setClearWeekendTarget={setClearWeekendTarget} copyWeekend={copyWeekend} copyMonth={copyMonth}
+            onChooseMonths={() => setCopyMonthsOpen(true)} openPaste={openPaste} monthLabel={monthLabel} canCopyMonth={monthEntryCount > 0}
             clipboard={clipboard} onLeaveBySaturday={onLeaveBySaturday}
             row={{
               byWeekend, monthSaturdays, inspectorSaturday, isAdmin, editingSaturday, setSelectedSaturday,
@@ -433,26 +432,38 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
       {cardMenuSaturday && (
         <WeekendCardMenu
           saturday={cardMenuSaturday}
-          hasClipboard={clipboard?.granularity === 'weekend'}
-          isSourceCard={clipboard?.sourceSaturday === cardMenuSaturday}
+          monthLabel={monthLabel}
+          hasClipboard={Boolean(clipboard)}
           canCopy={weekendCoverageSummary(byWeekend.get(cardMenuSaturday)).filledGroups > 0}
-          onCopy={() => { copyWeekend(cardMenuSaturday); setCardMenuSaturday(null) }}
-          onPaste={() => { openWeekendPaste(cardMenuSaturday); setCardMenuSaturday(null) }}
+          canCopyMonth={monthEntryCount > 0}
+          onCopyWeekend={() => { copyWeekend(cardMenuSaturday); setCardMenuSaturday(null) }}
+          onCopyMonth={() => { copyMonth(); setCardMenuSaturday(null) }}
+          onChooseMonths={() => { setCopyMonthsOpen(true); setCardMenuSaturday(null) }}
+          onPaste={() => { openPaste(cardMenuSaturday); setCardMenuSaturday(null) }}
           onClear={() => { setClearWeekendTarget(cardMenuSaturday); setCardMenuSaturday(null) }}
           onClose={() => setCardMenuSaturday(null)}
         />
       )}
 
-      {pasteTarget && clipboard && (
+      {copyMonthsOpen && (
+        <WeekendCopyMonthsModal
+          viewYear={viewYear} viewMonth={viewMonth} fetchedSet={fetchedSet} byWeekend={byWeekend}
+          onCopy={copied => { setClipboard(copied); setCopyMonthsOpen(false) }}
+          onClose={() => setCopyMonthsOpen(false)}
+        />
+      )}
+
+      {pasteOpen && clipboard && (
         <WeekendPasteModal
           clipboard={clipboard}
-          targetMonths={pasteTarget.months}
-          targetLabel={pasteTarget.label}
-          existingByWeekend={byWeekend}
+          initialSaturday={pasteOpen.saturday}
+          viewYear={viewYear} viewMonth={viewMonth} today={today}
+          fetchedSet={fetchedSet} byWeekend={byWeekend}
           activeDoctorIds={activeDoctorIds}
+          displayNames={displayNames}
           saving={saving}
           onConfirm={handleConfirmPaste}
-          onClose={() => setPasteTarget(null)}
+          onClose={() => setPasteOpen(null)}
         />
       )}
 

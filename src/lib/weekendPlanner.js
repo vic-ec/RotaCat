@@ -236,6 +236,41 @@ export function approvedLeaveBySaturday(leaveRows, saturdays) {
   return map
 }
 
+// Paste's own "who is away" lookup: Map<saturday, Map<profileId, leave row>>
+// for every APPROVED leave row touching the Saturday or Sunday, a weekend
+// off included (approvedLeaveBySaturday leaves those out because the month
+// view lists them apart; a paste should not put either kind back on).
+export function leaveCoveringSaturdays(leaveRows, saturdays) {
+  const rows = (leaveRows || [])
+    .filter(r => r.status === 'approved' && r.date_from)
+    .map(r => ({ ...r, date_from: r.date_from.slice(0, 10), date_to: (r.date_to || addDays(r.date_from.slice(0, 10), 1)).slice(0, 10) }))
+    .sort((a, b) => a.date_from.localeCompare(b.date_from))
+  const map = new Map()
+  for (const saturday of saturdays || []) {
+    const sunday = addDays(saturday, 1)
+    for (const r of rows) {
+      if (!rangesOverlap(saturday, sunday, r.date_from, r.date_to)) continue
+      if (!map.has(saturday)) map.set(saturday, new Map())
+      if (!map.get(saturday).has(r.profile_id)) map.get(saturday).set(r.profile_id, r)
+    }
+  }
+  return map
+}
+
+// Splits a paste plan's inserts into the ones that are clear and the ones
+// that would put a doctor on a weekend they are on approved leave for.
+// `onLeave` rows carry the leave row itself, for naming it.
+export function splitPasteOnLeave(toInsert, leaveBySaturday) {
+  const clear = []
+  const onLeave = []
+  for (const item of toInsert) {
+    const leave = leaveBySaturday?.get(item.weekendSaturday)?.get(item.profileId)
+    if (leave) onLeave.push({ ...item, leave })
+    else clear.push(item)
+  }
+  return { clear, onLeave }
+}
+
 // Weekend-exception requests (approved or pending) touching a given month,
 // sorted chronologically — the Selected month panel's own list on the
 // admin/clerk year overview. Deliberately OVERLAP, not containment: a

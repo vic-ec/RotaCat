@@ -24,13 +24,13 @@ export default function WeekendMobileCard({
       data-testid="weekend-card"
       data-selected={selectedSaturday === saturday || undefined}
       onClick={() => setSelectedSaturday(saturday)}
-      /* Tapping anywhere on the card selects the weekend — the
-         target for a paste from the ⊕ or the More menu. The
-         selected card gets the accent ring; the one the
-         clipboard was copied from, a dashed outline. */
+      /* Tapping anywhere on the card selects the weekend: the one
+         the Paste window opens on. The selected card gets the
+         accent ring; the one the clipboard was copied from, a
+         dashed rose outline. */
       className={`card cursor-pointer border-l-4 p-4 ${even ? 'border-l-groupEven' : 'border-l-groupOdd'} ${
         selectedSaturday === saturday ? 'ring-2 ring-accent' : ''
-      } ${isClipboardSource ? 'outline-dashed outline-2 outline-offset-2 outline-accent' : ''}`}
+      } ${isClipboardSource ? 'outline-dashed outline-2 outline-offset-2 outline-rose' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

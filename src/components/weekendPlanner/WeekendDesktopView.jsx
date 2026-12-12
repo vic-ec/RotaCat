@@ -17,7 +17,8 @@ export default function WeekendDesktopView({
   onDataChanged, onBackToYear, searchQuery, setSearchQuery, monthStatusCounts, textSize, setTextSize, isAdmin, weekendMenuItems,
   rosterBase, searchedSaturdays, monthSaturdays, row, renderRequestPanel, inspectorSaturday, byWeekend,
   displayNames, doctorById, myRequestsBySaturday, exceptionsBySaturday, myName, canViewRequests, editingSaturday,
-  setEditingSaturday, setClearWeekendTarget, copyWeekend, openWeekendPaste, clipboard, onLeaveBySaturday = new Map(),
+  setEditingSaturday, setClearWeekendTarget, copyWeekend, copyMonth, onChooseMonths, openPaste, clipboard, monthLabel, canCopyMonth,
+  onLeaveBySaturday = new Map(),
 }) {
   return (
     <div className="hidden lg:block" data-testid="weekend-desktop">
@@ -121,8 +122,12 @@ export default function WeekendDesktopView({
               onToggleEditing={() => setEditingSaturday(prev => prev === inspectorSaturday ? null : inspectorSaturday)}
               onClearWeekend={saturday => setClearWeekendTarget(saturday)}
               onCopyWeekend={copyWeekend}
-              onPasteWeekend={openWeekendPaste}
-              hasWeekendClipboard={clipboard?.granularity === 'weekend'}
+              onCopyMonth={copyMonth}
+              onChooseMonths={onChooseMonths}
+              onPaste={openPaste}
+              hasClipboard={Boolean(clipboard)}
+              monthLabel={monthLabel}
+              canCopyMonth={canCopyMonth}
             />
           )}
         </PlannerDetailsCard>

@@ -1,9 +1,14 @@
 import { Link } from 'react-router-dom'
-import { Pencil, Users, CircleCheck, CircleAlert, Copy, ClipboardPaste, Trash2 } from 'lucide-react'
+import { Pencil, Users, CircleCheck, CircleAlert, Copy, ClipboardPaste, Trash2, Calendar, CalendarDays, CalendarRange } from 'lucide-react'
+import PageActionsMenu from '../PageActionsMenu'
 import { weekendCoverageSummary, formatWeekendRange } from '../../lib/weekendPlanner'
 import { weekendBadge, myRequestLine } from './viewHelpers'
 import WeekendRequestsList from './WeekendRequestsList'
 import WeekendOnLeaveList from './WeekendOnLeaveList'
+
+const copyOption = (title, detail) => (
+  <span className="min-w-0 flex-1">{title}<span className="block text-xs font-normal text-ink-muted">{detail}</span></span>
+)
 
 // The desktop split view's right-hand panel: the actions for whichever
 // weekend is selected in the table (edit assignments, requests, copy,
@@ -14,7 +19,7 @@ import WeekendOnLeaveList from './WeekendOnLeaveList'
 // a stale picker open.
 export default function WeekendInspector({
   saturday, weekendIndex, bySaturday, displayNames, doctorById, isAdmin, myRequest, myRequestName, canViewRequests,
-  exceptions = [], onLeave, onDataChanged, editing = false, onToggleEditing, onClearWeekend, onCopyWeekend, onPasteWeekend, hasWeekendClipboard,
+  exceptions = [], onLeave, onDataChanged, editing = false, onToggleEditing, onClearWeekend, onCopyWeekend, onCopyMonth, onChooseMonths, onPaste, hasClipboard, monthLabel, canCopyMonth,
 }) {
 
   const coverage = weekendCoverageSummary(bySaturday)
@@ -72,16 +77,23 @@ export default function WeekendInspector({
             )}
             {isAdmin && (
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => onCopyWeekend(saturday)}
-                  disabled={coverage.filledGroups === 0}
-                  className="btn-secondary btn-sheet"
-                >
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy
-                </button>
-                {hasWeekendClipboard && (
-                  <button type="button" onClick={() => onPasteWeekend(saturday)} className="btn-secondary btn-sheet">
+                {/* Copy asks what to copy: this weekend, the month on
+                    screen, or a run of months chosen from a grid. */}
+                <PageActionsMenu
+                  title="Copy"
+                  items={[
+                    { key: 'copy-weekend', icon: <Calendar className="h-4 w-4" />, label: copyOption('This weekend', formatWeekendRange(saturday)), disabled: coverage.filledGroups === 0, onClick: () => onCopyWeekend(saturday) },
+                    { key: 'copy-month', icon: <CalendarDays className="h-4 w-4" />, label: copyOption('This month', monthLabel), disabled: !canCopyMonth, onClick: onCopyMonth },
+                    { key: 'copy-months', icon: <CalendarRange className="h-4 w-4" />, label: copyOption('Choose months…', 'Any run of months, from a grid'), onClick: onChooseMonths },
+                  ]}
+                  trigger={(onClick, open) => (
+                    <button type="button" onClick={onClick} aria-expanded={open} aria-haspopup="menu" className="btn-secondary btn-sheet">
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy
+                    </button>
+                  )}
+                />
+                {hasClipboard && (
+                  <button type="button" onClick={() => onPaste(saturday)} className="btn-secondary btn-sheet">
                     <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" /> Paste
                   </button>
                 )}

@@ -161,6 +161,23 @@ async function clickMoreAction(user, label) {
   await user.click(await screen.findByRole('menuitem', { name: label }))
 }
 
+// Copy is the Selected weekend card's Copy button (desktop): it opens a
+// short menu of what to copy.
+async function inspectorCopy(user, option) {
+  await user.click(within(screen.getByTestId('weekend-inspector')).getByRole('button', { name: 'Copy' }))
+  await user.click(await screen.findByRole('menuitem', { name: option }))
+}
+// The clipboard bar's Paste… (the ⊕ carries one too, once it is open).
+async function openPasteFromBar(user) {
+  await user.click((await screen.findAllByRole('button', { name: 'Paste…' }))[0])
+  return screen.findByRole('dialog', { name: /^Paste (weekend|months)$/ })
+}
+async function confirmPaste(user, dialog) {
+  await within(dialog).findByTestId('paste-summary')
+  await user.click(within(dialog).getByRole('button', { name: 'Paste' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Paste (weekend|months)$/ })).not.toBeInTheDocument())
+}
+
 describe('WeekendPlannerView', () => {
   beforeEach(() => {
     vi.setSystemTime(new Date(2026, 7, 1, 9, 0, 0))
@@ -1107,25 +1124,37 @@ describe('WeekendPlannerView', () => {
   // — the assertions below account for that split rather than assuming a
   // 1:1 weekend-count match.
   describe('Copy/Paste/Clear (admin-only)', () => {
-    it('admin: Copy month builds a clipboard pill with a Paste action for the currently viewed month', async () => {
+    it('admin: Copy → This month puts the viewed month on the clipboard, with one Paste button', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       const user = userEvent.setup()
       renderView()
-      await screen.findByRole('button', { name: 'More Actions' })
+      await (await desktop()).findByText('August 2026')
 
-      await clickMoreAction(user, 'Copy August 2026')
+      await inspectorCopy(user, /This month/)
 
-      expect(screen.getByText('📋 August 2026 copied')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Paste into August 2026' })).toBeInTheDocument()
+      expect(await screen.findByText('August 2026 copied')).toBeInTheDocument()
+      expect(screen.getAllByRole('button', { name: 'Paste…' }).length).toBeGreaterThan(0)
     })
 
-    it('non-admin: no Copy/Clear month controls and no clipboard pill', async () => {
+    it('non-admin: no Copy/Clear controls and no clipboard pill', async () => {
       renderView()
       await screen.findAllByText('August 2026')
 
-      expect(screen.queryByRole('button', { name: /^Copy /})).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^Copy/ })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /^Clear /})).not.toBeInTheDocument()
       expect(screen.queryByText(/copied$/)).not.toBeInTheDocument()
+    })
+
+    it('admin: the More menu no longer carries Copy or Paste', async () => {
+      mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
+      const user = userEvent.setup()
+      renderView()
+      await (await desktop()).findByText('August 2026')
+      await inspectorCopy(user, /This month/)
+      await screen.findByText('August 2026 copied')
+      await user.click(screen.getByRole('button', { name: 'More Actions' }))
+      await screen.findByRole('menuitem', { name: 'Clear August 2026' })
+      expect(screen.queryByRole('menuitem', { name: /Copy|Paste/ })).not.toBeInTheDocument()
     })
 
     it('admin: pastes the copied month into a different month (fill-empty, default), keeping the clipboard for a further paste', async () => {
@@ -1135,23 +1164,26 @@ describe('WeekendPlannerView', () => {
       const view = await desktop()
       await view.findByText('August 2026')
 
-      await clickMoreAction(user, 'Copy August 2026')
+      await inspectorCopy(user, /This month/)
       await user.click(view.getByRole('button', { name: 'Next month' }))
       await view.findByText('September 2026')
 
-      await user.click(screen.getByRole('button', { name: 'Paste into September 2026' }))
-      await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
-      expect(screen.getByText(/Will add/).textContent).toContain('Will add 5 assignments across 4 weekends.')
+      const dialog = await openPasteFromBar(user)
+      expect(dialog).toHaveAccessibleName('Paste months')
+      // Where it came from, and the month on screen as where it goes.
+      expect(within(dialog).getByTestId('paste-origin')).toHaveTextContent('Copied: August 2026 · 1 month · 5 weekends')
+      expect(dialog).toHaveTextContent('Into September 2026')
+      expect(within(dialog).getByRole('button', { name: 'September 2026' })).toHaveAttribute('aria-pressed', 'true')
+      expect((await within(dialog).findByTestId('paste-summary')).textContent).toContain('Will add 5 assignments across 4 weekends.')
 
-      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
-      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Paste August 2026 into September 2026' })).not.toBeInTheDocument())
+      await confirmPaste(user, dialog)
 
       // Clipboard stays populated — the same copied month can be pasted again elsewhere.
-      expect(screen.getByText('📋 August 2026 copied')).toBeInTheDocument()
+      expect(screen.getByText('August 2026 copied')).toBeInTheDocument()
 
       // en-GB's short month name for September is "Sept" (4 letters), not "Sep".
       // August has 5 Saturdays (1,8,15,22,29), September has 4 (5,12,19,26)
-      // — paste now matches by real calendar parity, not weekend index, so
+      // — paste matches by real calendar parity, not weekend index, so
       // August 1's group (parity shared with Aug 15/29) lands on Sept 12
       // (the same parity), while August 8's group (shared with Aug 22)
       // lands on Sept 5 — see planWeekendPaste's own comment for why.
@@ -1165,6 +1197,20 @@ describe('WeekendPlannerView', () => {
       expect(within(sep12Row).getByText(/\bAnderson\b/)).toBeInTheDocument()
     })
 
+    it('admin: copied months paste into the month after them when the month on screen is one of them, and another start can be picked', async () => {
+      mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
+      const user = userEvent.setup()
+      renderView()
+      await (await desktop()).findByText('August 2026')
+      await inspectorCopy(user, /This month/)
+      const dialog = await openPasteFromBar(user)
+      expect(dialog).toHaveTextContent('Into September 2026')
+      // The copied month is marked as where it came from.
+      expect(within(dialog).getByRole('button', { name: 'August 2026' })).toHaveTextContent('copied')
+      await user.click(within(dialog).getByRole('button', { name: 'November 2026' }))
+      expect(dialog).toHaveTextContent('Into November 2026')
+    })
+
     it('admin: pasting a 4-weekend month into a 5-weekend one names the spare weekend and offers to fill it, off by default', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       // September 2026 has 4 Saturdays; October has 5 (3, 10, 17, 24, 31).
@@ -1174,11 +1220,11 @@ describe('WeekendPlannerView', () => {
       renderView({ initialYear: 2026, initialMonth: 9 })
       const view = await desktop()
       await view.findByText('September 2026')
-      await clickMoreAction(user, 'Copy September 2026')
+      await inspectorCopy(user, /This month/)
       await user.click(view.getByRole('button', { name: 'Next month' }))
       await view.findByText('October 2026')
-      await user.click(screen.getByRole('button', { name: 'Paste into October 2026' }))
-      const modal = await screen.findByRole('dialog', { name: 'Paste September 2026 into October 2026' })
+      const modal = await openPasteFromBar(user)
+      await within(modal).findByTestId('paste-summary')
       expect(modal).toHaveTextContent('Sat 31 Oct - Sun 1 Nov 2026 has nothing to copy from and will stay empty.')
       const fill = within(modal).getByRole('checkbox', { name: /Fill Sat 31 Oct - Sun 1 Nov 2026 with the same doctors as Sat 17 - Sun 18 Oct 2026/ })
       expect(fill).not.toBeChecked()
@@ -1187,16 +1233,43 @@ describe('WeekendPlannerView', () => {
       expect(modal).toHaveTextContent('Will add 5 assignments across 5 weekends.')
     })
 
-    it('admin: Copy month and Copy quarter are greyed out when there is nothing to copy', async () => {
+    it('admin: This weekend and This month are greyed out when there is nothing to copy', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       mockResponses['weekend_planner_entries:select'] = { data: [], error: null }
       const user = userEvent.setup()
       renderView()
       const view = await desktop()
       await view.findByText('August 2026')
-      await user.click(screen.getByRole('button', { name: 'More Actions' }))
-      expect(await screen.findByRole('menuitem', { name: 'Copy August 2026' })).toBeDisabled()
-      expect(screen.getByRole('menuitem', { name: 'Copy Aug-Oct 2026' })).toBeDisabled()
+      await user.click(within(screen.getByTestId('weekend-inspector')).getByRole('button', { name: 'Copy' }))
+      expect(await screen.findByRole('menuitem', { name: /This weekend/ })).toBeDisabled()
+      expect(screen.getByRole('menuitem', { name: /This month/ })).toBeDisabled()
+      expect(screen.getByRole('menuitem', { name: /Choose months/ })).toBeEnabled()
+    })
+
+    it('admin: Copy → Choose months copies a run of months picked from the grid', async () => {
+      mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
+      mockResponses['weekend_planner_entries:select'] = {
+        data: [...ENTRIES, { id: 'o1', weekend_saturday: '2026-10-03', profile_id: 'p1', category: 'MO' }], error: null,
+      }
+      const user = userEvent.setup()
+      renderView()
+      await (await desktop()).findByText('August 2026')
+      await inspectorCopy(user, /Choose months/)
+      const dialog = await screen.findByRole('dialog', { name: 'Copy months' })
+      // The month on screen starts selected; a month with nothing planned can't be chosen.
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'September 2026' })).toBeDisabled())
+      expect(within(dialog).getByRole('button', { name: 'August 2026' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(dialog).getByRole('button', { name: 'August 2026' })).toHaveTextContent('2 wknds')
+      await user.click(within(dialog).getByRole('button', { name: 'August 2026' }))
+      await user.click(within(dialog).getByRole('button', { name: 'October 2026' }))
+      expect(dialog).toHaveTextContent('3 months selected · 3 planned weekends')
+      await user.click(within(dialog).getByRole('button', { name: 'Copy Aug-Oct 2026' }))
+
+      expect(await screen.findByText('Aug-Oct 2026 copied')).toBeInTheDocument()
+      const paste = await openPasteFromBar(user)
+      expect(within(paste).getByTestId('paste-origin')).toHaveTextContent('Copied: Aug-Oct 2026 · 3 months · 14 weekends')
+      // The month on screen is one of the copied ones, so it starts after them.
+      expect(paste).toHaveTextContent('Into Nov 2026-Jan 2027')
     })
 
     it('admin: paste modal counts an already-assigned skip under fill-empty, and switches to a delete-first note under Overwrite', async () => {
@@ -1218,20 +1291,46 @@ describe('WeekendPlannerView', () => {
       const view = await desktop()
       await view.findByText('August 2026')
 
-      await clickMoreAction(user, 'Copy August 2026')
-      await user.click(view.getByRole('button', { name: 'Next month' }))
-      await view.findByText('September 2026')
-      await user.click(screen.getByRole('button', { name: 'Paste into September 2026' }))
-      await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
+      await inspectorCopy(user, /This month/)
+      const dialog = await openPasteFromBar(user)
 
-      const summary = screen.getByText(/Will add/).textContent
+      const summary = (await within(dialog).findByTestId('paste-summary')).textContent
       expect(summary).toContain('Will add 3 assignments across 4 weekends.')
       expect(summary).toContain('1 skipped (already assigned elsewhere that weekend).')
 
-      await user.click(screen.getByRole('button', { name: 'Overwrite instead' }))
-      const overwriteSummary = screen.getByText(/Will add/).textContent
+      await user.click(within(dialog).getByRole('button', { name: 'Overwrite instead' }))
+      const overwriteSummary = within(dialog).getByTestId('paste-summary').textContent
       expect(overwriteSummary).toContain('Will add 5 assignments across 4 weekends.')
       expect(overwriteSummary).toContain('1 existing assignment will be removed first.')
+    })
+
+    it('admin: a doctor on approved leave is left out of a paste by default, and can be put back', async () => {
+      mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
+      mockResponses['leave_requests:select'] = {
+        data: [{ id: 'l1', profile_id: 'p1', leave_type: 'annual', date_from: '2026-08-14', date_to: '2026-08-18', status: 'approved' }], error: null,
+      }
+      const user = userEvent.setup()
+      renderView()
+      const view = await desktop()
+      await user.click((await view.findByText('Sat 8 - Sun 9 Aug 2026')).closest('tr'))
+      await inspectorCopy(user, /This weekend/)
+      await user.click((await view.findByText('Sat 15 - Sun 16 Aug 2026')).closest('tr'))
+      await user.click(within(screen.getByTestId('weekend-inspector')).getByRole('button', { name: 'Paste' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Paste weekend' })
+
+      const warning = await within(dialog).findByTestId('paste-on-leave')
+      expect(warning).toHaveTextContent('On leave that weekend: Anderson (annual leave')
+      const leaveOut = within(warning).getByRole('checkbox', { name: 'Leave out doctors who are on leave' })
+      expect(leaveOut).toBeChecked()
+      expect(within(dialog).getByTestId('paste-summary')).toHaveTextContent('Will add 3 assignments across 1 weekend. 1 left out (on leave).')
+      await user.click(leaveOut)
+      expect(within(dialog).getByTestId('paste-summary')).toHaveTextContent('Will add 4 assignments across 1 weekend.')
+      await user.click(leaveOut)
+
+      await confirmPaste(user, dialog)
+      const aug15Row = within(view.getByRole('table')).getByText('Sat 15 - Sun 16 Aug 2026').closest('tr')
+      expect(within(aug15Row).getByText(/\bBotha\b/)).toBeInTheDocument()
+      expect(within(aug15Row).queryByText(/\bAnderson\b/)).not.toBeInTheDocument()
     })
 
     it('admin: Clear month deletes every entry in the viewed month, after confirmation', async () => {
@@ -1295,7 +1394,7 @@ describe('WeekendPlannerView', () => {
       expect(within(aug8Card).getAllByRole('button', { name: 'Open' })).toHaveLength(4)
     })
 
-    it('admin: per-card ⋮ menu — Copy weekend then Paste here on another card, with the source card highlighted', async () => {
+    it('admin (phone): a card’s ⋮ menu — Copy → This weekend, then Paste on another card, with the source card outlined', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       const user = userEvent.setup()
       renderView()
@@ -1305,23 +1404,34 @@ describe('WeekendPlannerView', () => {
       const aug8Card = (await view.findByRole('button', { name: 'Sat 8 - Sun 9 Aug 2026' })).closest('.card')
       await user.click(within(aug8Card).getByRole('button', { name: 'More actions for weekend 2026-08-08' }))
       const aug8Menu = await screen.findByRole('dialog', { name: 'Sat 8 - Sun 9 Aug 2026' })
-      await user.click(within(aug8Menu).getByRole('button', { name: 'Copy weekend' }))
+      // Nothing copied yet.
+      expect(within(aug8Menu).getByRole('button', { name: 'Paste' })).toBeDisabled()
+      await user.click(within(aug8Menu).getByRole('button', { name: 'Copy' }))
+      // The sheet swaps to what to copy, with a way back.
+      const copySheet = await screen.findByRole('dialog', { name: 'Copy' })
+      expect(within(copySheet).getByRole('button', { name: 'Back' })).toBeInTheDocument()
+      expect(within(copySheet).getByRole('button', { name: /This month.*August 2026/ })).toBeEnabled()
+      expect(within(copySheet).getByRole('button', { name: /Choose months/ })).toBeEnabled()
+      await user.click(within(copySheet).getByRole('button', { name: /This weekend/ }))
 
-      expect(await screen.findByText(/Sat 8 - Sun 9 Aug 2026 copied/)).toBeInTheDocument()
+      expect(await screen.findByText('Sat 8 - Sun 9 Aug 2026 copied')).toBeInTheDocument()
       expect(aug8Card.className).toMatch(/outline-dashed/)
 
       const aug15Card = (await view.findByRole('button', { name: 'Sat 15 - Sun 16 Aug 2026' })).closest('.card')
       await user.click(within(aug15Card).getByRole('button', { name: 'More actions for weekend 2026-08-15' }))
       const aug15Menu = await screen.findByRole('dialog', { name: 'Sat 15 - Sun 16 Aug 2026' })
-      await user.click(within(aug15Menu).getByRole('button', { name: 'Paste here' }))
+      await user.click(within(aug15Menu).getByRole('button', { name: 'Paste' }))
 
-      await screen.findByRole('heading', { name: /Paste Sat 8 - Sun 9 Aug 2026 into/ })
-      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Paste weekend' })
+      // It opens on the card it was asked from; the copied weekend can't be a target.
+      expect(within(dialog).getByRole('radio', { name: /Sat 15 - Sun 16 Aug 2026/ })).toBeChecked()
+      expect(within(dialog).getByRole('radio', { name: /Sat 8 - Sun 9 Aug 2026.*Copied from here/ })).toBeDisabled()
+      await confirmPaste(user, dialog)
 
       expect(await within(aug15Card).findByText(/\bAnderson\b/)).toBeInTheDocument()
     })
 
-    it('admin (phone): a copied weekend pastes into the tapped card from the ⊕, which stays disabled until a target is chosen', async () => {
+    it('admin (phone): Paste from the ⊕ asks for the weekend when none is selected, and opens on the tapped card when one is', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       const user = userEvent.setup()
       renderView()
@@ -1330,46 +1440,47 @@ describe('WeekendPlannerView', () => {
 
       const aug8Card = (await view.findByRole('button', { name: 'Sat 8 - Sun 9 Aug 2026' })).closest('.card')
       await user.click(within(aug8Card).getByRole('button', { name: 'More actions for weekend 2026-08-08' }))
-      await user.click(within(await screen.findByRole('dialog', { name: 'Sat 8 - Sun 9 Aug 2026' })).getByRole('button', { name: 'Copy weekend' }))
-      await screen.findByText(/Sat 8 - Sun 9 Aug 2026 copied/)
+      await user.click(within(await screen.findByRole('dialog', { name: 'Sat 8 - Sun 9 Aug 2026' })).getByRole('button', { name: 'Copy' }))
+      await user.click(within(await screen.findByRole('dialog', { name: 'Copy' })).getByRole('button', { name: /This weekend/ }))
+      await screen.findByText('Sat 8 - Sun 9 Aug 2026 copied')
 
-      // Nothing selected yet: the ⊕ offers paste, greyed out.
-      await user.click(screen.getByRole('button', { name: 'Quick actions' }))
-      expect(screen.getByRole('button', { name: 'Paste weekend — select a weekend first' })).toHaveAttribute('aria-disabled', 'true')
-      await user.click(screen.getByRole('button', { name: 'Close quick actions' }))
+      // Nothing selected yet: the window opens and asks.
+      let dialog = await openPasteFromBar(user)
+      expect(dialog).toHaveTextContent('Choose the weekend to paste into.')
+      expect(within(dialog).getByRole('button', { name: 'Paste' })).toBeDisabled()
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 
       // Tap another card to select it, then paste from the ⊕.
       const aug15Card = (await view.findByRole('button', { name: 'Sat 15 - Sun 16 Aug 2026' })).closest('.card')
       await user.click(within(aug15Card).getByText(/Wknd 3/))
       expect(aug15Card).toHaveAttribute('data-selected', 'true')
-      expect(aug15Card.className).toMatch(/ring-2 ring-accent/)
       await user.click(screen.getByRole('button', { name: 'Quick actions' }))
-      await user.click(screen.getByRole('button', { name: 'Paste into Sat 15 - Sun 16 Aug 2026' }))
+      const pasteButtons = screen.getAllByRole('button', { name: 'Paste…' })
+      await user.click(pasteButtons[pasteButtons.length - 1])
 
-      await screen.findByRole('heading', { name: /Paste Sat 8 - Sun 9 Aug 2026 into Sat 15 - Sun 16 Aug 2026/ })
-      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
+      dialog = await screen.findByRole('dialog', { name: 'Paste weekend' })
+      expect(within(dialog).getByRole('radio', { name: /Sat 15 - Sun 16 Aug 2026/ })).toBeChecked()
+      // Another weekend can still be chosen in the window.
+      await user.click(within(dialog).getByRole('radio', { name: /Sat 22 - Sun 23 Aug 2026/ }))
+      await user.click(within(dialog).getByRole('radio', { name: /Sat 15 - Sun 16 Aug 2026/ }))
+      await confirmPaste(user, dialog)
       expect(await within(aug15Card).findByText(/\bAnderson\b/)).toBeInTheDocument()
     })
 
-    it('admin (phone): a copied month offers Paste into the viewed month from the ⊕ and the More menu', async () => {
+    it('admin (phone): a card’s Copy → This month copies the viewed month', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       const user = userEvent.setup()
       renderView()
       const view = await mobile()
       await view.findByText('August 2026')
 
-      await user.click(screen.getByRole('button', { name: 'Quick actions' }))
-      await user.click(screen.getByRole('button', { name: 'More actions' }))
-      await user.click(await screen.findByRole('button', { name: 'Copy August 2026' }))
-      await screen.findByText(/August 2026 copied/)
-
-      await user.click(screen.getByRole('button', { name: 'Quick actions' }))
-      // Both the ⊕ action and the More menu entry exist; the pill's own
-      // button makes three routes to the same paste.
-      expect(screen.getAllByRole('button', { name: 'Paste into August 2026' }).length).toBeGreaterThanOrEqual(2)
-      await user.click(screen.getByRole('button', { name: 'More actions' }))
-      const sheet = await screen.findByRole('dialog', { name: 'More actions' })
-      expect(within(sheet).getByRole('button', { name: 'Paste into August 2026' })).toBeInTheDocument()
+      const aug8Card = (await view.findByRole('button', { name: 'Sat 8 - Sun 9 Aug 2026' })).closest('.card')
+      await user.click(within(aug8Card).getByRole('button', { name: 'More actions for weekend 2026-08-08' }))
+      await user.click(within(await screen.findByRole('dialog', { name: 'Sat 8 - Sun 9 Aug 2026' })).getByRole('button', { name: 'Copy' }))
+      await user.click(within(await screen.findByRole('dialog', { name: 'Copy' })).getByRole('button', { name: /This month/ }))
+      await screen.findByText('August 2026 copied')
+      const dialog = await openPasteFromBar(user)
+      expect(dialog).toHaveAccessibleName('Paste months')
     })
 
     it('non-admin: no Clear weekend action on the mobile card or desktop inspector', async () => {
@@ -1386,7 +1497,7 @@ describe('WeekendPlannerView', () => {
       expect(within(inspector).queryByRole('button', { name: 'Clear weekend' })).not.toBeInTheDocument()
     })
 
-    it('admin: Copy weekend + Paste weekend targets the specific weekend selected, not the whole month', async () => {
+    it('admin: Copy → This weekend, then Paste, targets the weekend selected, not the whole month', async () => {
       mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
       const user = userEvent.setup()
       renderView()
@@ -1399,33 +1510,22 @@ describe('WeekendPlannerView', () => {
       await user.click(aug8Cell.closest('tr'))
 
       const inspector = screen.getByTestId('weekend-inspector')
-      await user.click(within(inspector).getByRole('button', { name: 'Copy' }))
+      await inspectorCopy(user, /This weekend/)
 
       const aug15Cell = await view.findByText('Sat 15 - Sun 16 Aug 2026')
       await user.click(aug15Cell.closest('tr'))
 
       await user.click(within(inspector).getByRole('button', { name: 'Paste' }))
-      await screen.findByRole('heading', { name: 'Paste Sat 8 - Sun 9 Aug 2026 into Sat 15 - Sun 16 Aug 2026' })
-      expect(screen.getByText(/Will add/).textContent).toContain('Will add 4 assignments across 1 weekend.')
+      const dialog = await screen.findByRole('dialog', { name: 'Paste weekend' })
+      expect(within(dialog).getByTestId('paste-origin')).toHaveTextContent('Copied: Sat 8 - Sun 9 Aug 2026 · 4 doctors')
+      expect(within(dialog).getByRole('radio', { name: /Sat 15 - Sun 16 Aug 2026/ })).toBeChecked()
+      expect((await within(dialog).findByTestId('paste-summary')).textContent).toContain('Will add 4 assignments across 1 weekend.')
 
-      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
-      await waitFor(() => expect(screen.queryByRole('heading', { name: /Paste Sat 8/ })).not.toBeInTheDocument())
+      await confirmPaste(user, dialog)
 
       const aug15Row = within(view.getByRole('table')).getByText('Sat 15 - Sun 16 Aug 2026').closest('tr')
       expect(within(aug15Row).getByText(/\bAnderson\b/)).toBeInTheDocument()
       expect(within(aug15Row).getByText(/\bBotha\b/)).toBeInTheDocument()
-    })
-
-    it('admin: Copy quarter builds a clipboard pill labelled with the quarter (current month + next 2)', async () => {
-      mockAuth = { isAdmin: true, canSubmitLeave: false, profile: { id: 'admin-1' } }
-      const user = userEvent.setup()
-      renderView()
-      await screen.findByRole('button', { name: 'More Actions' })
-
-      await clickMoreAction(user, 'Copy Aug-Oct 2026')
-
-      expect(screen.getByText('📋 Aug-Oct 2026 copied')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Paste into Aug-Oct 2026' })).toBeInTheDocument()
     })
 
     it('admin: Clear quarter opens a confirmation stating the total entries across all 3 months', async () => {
@@ -1466,25 +1566,21 @@ describe('WeekendPlannerView', () => {
       const view = await desktop()
       await view.findByText('August 2026')
 
-      await clickMoreAction(user, 'Copy August 2026')
+      await inspectorCopy(user, /This month/)
       await user.click(view.getByRole('button', { name: 'Next month' }))
       await view.findByText('September 2026')
 
       // First paste: fill-empty (default) — nothing to overwrite, but every
-      // edit gets a toast now, not just destructive ones (Part 8).
-      await user.click(screen.getByRole('button', { name: 'Paste into September 2026' }))
-      await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
-      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
-      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Paste August 2026 into September 2026' })).not.toBeInTheDocument())
+      // edit gets a toast, not just destructive ones.
+      await confirmPaste(user, await openPasteFromBar(user))
       expect(await screen.findByText('Pasted into September 2026')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Dismiss' }))
 
       // Second paste: overwrite — September now has entries from the first
       // paste, so this one actually deletes something first.
-      await user.click(screen.getByRole('button', { name: 'Paste into September 2026' }))
-      await screen.findByRole('heading', { name: 'Paste August 2026 into September 2026' })
-      await user.click(screen.getByRole('button', { name: 'Overwrite instead' }))
-      await user.click(within(screen.getByRole('dialog', { name: /^Paste / })).getByRole('button', { name: 'Paste' }))
+      const dialog = await openPasteFromBar(user)
+      await user.click(within(dialog).getByRole('button', { name: 'Overwrite instead' }))
+      await confirmPaste(user, dialog)
 
       expect(await screen.findByText('Pasted into September 2026 (overwrite)')).toBeInTheDocument()
     })

@@ -1,5 +1,11 @@
 [
   {
+    "number": 606,
+    "version": "v1.606",
+    "mergedAt": "2026-12-12T11:33:30Z",
+    "summary": "Weekend planner: pasting months now says plainly how many copied weekends won't be pasted, and why"
+  },
+  {
     "number": 605,
     "version": "v1.605",
     "mergedAt": "2026-12-12T11:28:18Z",

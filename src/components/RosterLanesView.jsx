@@ -459,7 +459,7 @@ export default function RosterLanesView({
                   if (struck) {
                     const struckBand = bandForCode(struck.code)
                     return (
-                      <td key={key} className="border-r border-slate-hairline p-0">
+                      <td key={key} className={`border-r border-slate-hairline p-0 ${day.dayType !== 'weekday' ? 'bg-grid-weekend' : 'bg-grid-weekday'}`}>
                         <span
                           data-testid="lane-absent"
                           className="block px-0.5 py-1 text-center text-[0.834em] font-semibold tabular-nums text-ink-muted line-through"
@@ -480,7 +480,7 @@ export default function RosterLanesView({
                       <td
                         key={key}
                         className={`border-r border-slate-hairline text-center text-[0.834em] text-ink-muted ${
-                          off ? 'bg-grid-weekend' : ''
+                          off ? 'bg-grid-weekend' : 'bg-grid-weekday'
                         }`}
                       >
                         ·
@@ -544,7 +544,7 @@ export function LanesLegend({ textSize = 'md' }) {
       <span className="flex items-center gap-1.5">
         <span className="h-2.5 w-4 rounded-sm bg-accent-light" /> C — consultant on call
       </span>
-      <span>· — not working</span>
+      <span>· Off</span>
     </div>
   )
 }

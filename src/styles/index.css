@@ -321,8 +321,10 @@
   --color-grid-head: 247 249 250;             /* #F7F9FA */
   --color-day-rail: 238 241 243;              /* #EEF1F3 — roster grid: weekday date rail + header band, a neutral step below the white row */
   --color-grid-head-weekend: 210 228 223;     /* #D2E4DF — clearly a step darker than the weekday head */
-  /* Doctor Lanes: an empty weekend cell. Grey, not mint, so it never reads as an 08h shift. */
-  --color-grid-weekend: 234 238 238;          /* #EAEEEE */
+  /* Doctor Lanes: an empty day cell, white on a weekday, grey at the
+     weekend. Grey, not mint, so a weekend never reads as an 08h shift. */
+  --color-grid-weekday: 255 255 255;          /* #FFFFFF */
+  --color-grid-weekend: 226 231 231;          /* #E2E7E7 */
   /* The reviewer's Approve (filled) and Decline (outlined) pair. */
   --color-approve: 79 158 111;                /* #4F9E6F */
   --color-approve-dark: 68 140 97;            /* #448C61 */
@@ -517,10 +519,10 @@
 
   /* shift — the same ramp read the other way up: deepening instead of
      paling, so a later shift still reads as heavier against this ground. */
-  --color-shift-08: 27 42 39;                 /* #1B2A27 */
-  --color-shift-12: 31 51 46;                 /* #1F332E */
-  --color-shift-13: 31 51 46;                 /* #1F332E = 12h: one midday teal */
-  --color-shift-15: 41 74 66;                 /* #294A42 */
+  --color-shift-08: 29 50 45;                 /* #1D322D */
+  --color-shift-12: 31 74 64;                 /* #1F4A40 */
+  --color-shift-13: 31 74 64;                 /* #1F4A40 = 12h: one midday teal */
+  --color-shift-15: 36 102 88;                /* #246658 */
   --color-shift-20: 44 30 46;                 /* #2C1E2E: lighter than 22h */
   --color-shift-22: 56 36 58;                 /* #38243A */
   --color-shift-night-ink: 226 170 212;       /* #E2AAD4 */
@@ -633,7 +635,8 @@
   --color-grid-head: 23 33 30;                /* #17211E */
   --color-day-rail: 26 36 32;                 /* #1A2420 */
   --color-grid-head-weekend: 43 66 60;        /* #2B423C */
-  --color-grid-weekend: 31 40 39;             /* #1F2827 */
+  --color-grid-weekday: 10 16 14;             /* #0A100E: the canvas */
+  --color-grid-weekend: 21 28 27;             /* #151C1B: a step up, below every shift fill */
   --color-approve: 107 175 128;               /* #6BAF80 */
   --color-approve-dark: 134 193 152;          /* #86C198 */
   --color-decline: 217 140 127;               /* #D98C7F */

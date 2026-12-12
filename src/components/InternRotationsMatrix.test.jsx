@@ -331,6 +331,26 @@ describe('InternRotationsMatrix', () => {
     expect(legend.closest('aside')).toBeNull()
   })
 
+  it('add-doctor picker explains an empty list when everyone in the section already has rotations', async () => {
+    const user = userEvent.setup()
+    renderMatrix()
+    // registrar-1 is the only registrar and already has a rotation.
+    const registrarsHeading = screen.getAllByRole('button', { name: /Registrars 1/ })[0]
+    await user.click(within(registrarsHeading.closest('[data-section]')).getByRole('button', { name: '+ Add doctor' }))
+    const picker = screen.getByRole('dialog', { name: /Assign doctor/ })
+    expect(within(picker).getByText(/Every active registrar already has rotations\. To add a block, select the doctor in the list\. For an inactive doctor, use the Completed tab\./)).toBeInTheDocument()
+  })
+
+  it('add-doctor picker keeps the plain message when a search matches nobody', async () => {
+    const user = userEvent.setup()
+    renderMatrix()
+    const internsHeading = screen.getAllByRole('button', { name: /Interns 2/ })[0]
+    await user.click(within(internsHeading.closest('[data-section]')).getByRole('button', { name: '+ Add doctor' }))
+    const picker = screen.getByRole('dialog', { name: /Assign doctor/ })
+    await user.type(within(picker).getByPlaceholderText(/Search/), 'zzz')
+    expect(within(picker).getByText('No doctors found.')).toBeInTheDocument()
+  })
+
   it('add-doctor flow: picking an unassigned doctor creates a first EC block, selects them, and opens edit mode', async () => {
     const onCreateRotation = vi.fn().mockResolvedValue(undefined)
     const onSelectDoctor = vi.fn()

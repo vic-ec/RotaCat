@@ -5,6 +5,7 @@ import {
   saturdaysInMonth, nextWeekendSaturday, weekendCoverageSummary, isProfileAssignedToWeekend,
   isEvenWeekend, weekendExceptionRequestsBySaturday, weekendExceptionsForMonth, weekendHealthState, planWeekendPaste,
   planWeekendPasteAcrossMonths, planBatchRestore, resolveEffectiveCategory, resolveWeekendCategoryForDoctor,
+  leaveCoveringSaturdays, splitPasteOnLeave,
 } from './weekendPlanner'
 
 describe('groupForCategory', () => {
@@ -820,5 +821,32 @@ describe('approvedLeaveBySaturday', () => {
       { id: 'd', profile_id: 'p4', date_from: '2026-08-15', date_to: '2026-08-16', status: 'approved' },
     ], SATS)
     expect(map.size).toBe(0)
+  })
+})
+
+describe('leaveCoveringSaturdays / splitPasteOnLeave', () => {
+  const rows = [
+    { id: 'a', profile_id: 'p1', leave_type: 'annual', date_from: '2026-08-14', date_to: '2026-08-18', status: 'approved' },
+    { id: 'b', profile_id: 'p2', leave_type: 'weekend_exception', date_from: '2026-08-22', date_to: '2026-08-23', status: 'approved' },
+    { id: 'c', profile_id: 'p3', leave_type: 'annual', date_from: '2026-08-15', date_to: '2026-08-16', status: 'pending' },
+    { id: 'd', profile_id: 'p4', leave_type: 'sick', date_from: '2026-08-16', date_to: '2026-08-16', status: 'approved' },
+  ]
+  it('maps approved leave of every type, a weekend off included, onto the weekends it touches', () => {
+    const map = leaveCoveringSaturdays(rows, ['2026-08-08', '2026-08-15', '2026-08-22'])
+    expect(map.has('2026-08-08')).toBe(false)
+    // Sunday-only leave counts; pending leave does not.
+    expect([...map.get('2026-08-15').keys()].sort()).toEqual(['p1', 'p4'])
+    expect([...map.get('2026-08-22').keys()]).toEqual(['p2'])
+  })
+  it('splits a paste plan into the clear inserts and the ones on leave', () => {
+    const map = leaveCoveringSaturdays(rows, ['2026-08-15', '2026-08-22'])
+    const toInsert = [
+      { weekendSaturday: '2026-08-15', profileId: 'p1', groupKey: 'MO', category: 'MO' },
+      { weekendSaturday: '2026-08-15', profileId: 'p2', groupKey: 'Registrar', category: 'Registrar' },
+      { weekendSaturday: '2026-08-22', profileId: 'p2', groupKey: 'Registrar', category: 'Registrar' },
+    ]
+    const { clear, onLeave } = splitPasteOnLeave(toInsert, map)
+    expect(clear.map(i => `${i.weekendSaturday}:${i.profileId}`)).toEqual(['2026-08-15:p2'])
+    expect(onLeave.map(i => `${i.weekendSaturday}:${i.profileId}:${i.leave.id}`)).toEqual(['2026-08-15:p1:a', '2026-08-22:p2:b'])
   })
 })

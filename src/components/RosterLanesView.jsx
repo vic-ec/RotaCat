@@ -480,7 +480,7 @@ export default function RosterLanesView({
                       <td
                         key={key}
                         className={`border-r border-slate-hairline text-center text-[0.834em] text-ink-muted ${
-                          off ? 'bg-canvas-cool' : ''
+                          off ? 'bg-grid-weekend' : ''
                         }`}
                       >
                         ·

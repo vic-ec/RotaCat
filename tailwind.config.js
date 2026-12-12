@@ -117,6 +117,7 @@ export default {
           DEFAULT: 'rgb(var(--color-grid-head) / <alpha-value>)',
           weekend: 'rgb(var(--color-grid-head-weekend) / <alpha-value>)',
         },
+        'grid-weekend': 'rgb(var(--color-grid-weekend) / <alpha-value>)',
         approve: {
           DEFAULT: 'rgb(var(--color-approve) / <alpha-value>)',
           dark: 'rgb(var(--color-approve-dark) / <alpha-value>)',

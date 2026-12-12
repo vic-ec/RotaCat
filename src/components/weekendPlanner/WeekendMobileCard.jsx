@@ -1,5 +1,5 @@
 import { MessageSquareWarning, MoreVertical } from 'lucide-react'
-import { CATEGORY_GROUPS, weekendCoverageSummary, isEvenWeekend, formatWeekendRange } from '../../lib/weekendPlanner'
+import { CATEGORY_GROUPS, weekendCoverageSummary, formatWeekendRange } from '../../lib/weekendPlanner'
 import { weekendStatusPill, myRequestLine } from './viewHelpers'
 import Tag from '../Tag'
 import MobileRoleRow from './MobileRoleRow'
@@ -13,7 +13,6 @@ export default function WeekendMobileCard({
   const bySaturday = byWeekend.get(saturday) || {}
   const coverage = weekendCoverageSummary(bySaturday)
   const myRequest = myRequestsBySaturday.get(saturday)
-  const even = isEvenWeekend(saturday)
   const statusPill = weekendStatusPill(coverage)
   const isClipboardSource = clipboard?.granularity === 'weekend' && clipboard.sourceSaturday === saturday
 
@@ -28,7 +27,7 @@ export default function WeekendMobileCard({
          the Paste window opens on. The selected card gets the
          accent ring; the one the clipboard was copied from, a
          dashed rose outline. */
-      className={`card cursor-pointer border-l-4 p-4 ${even ? 'border-l-groupEven' : 'border-l-groupOdd'} ${
+      className={`card cursor-pointer p-4 ${
         selectedSaturday === saturday ? 'ring-2 ring-accent' : ''
       } ${isClipboardSource ? 'outline-dashed outline-2 outline-offset-2 outline-rose' : ''}`}
     >
@@ -46,7 +45,7 @@ export default function WeekendMobileCard({
             {formatWeekendRange(saturday)}
           </button>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Wknd {monthSaturdays.indexOf(saturday) + 1} · {even ? 'Even' : 'Odd'}
+            Weekend {monthSaturdays.indexOf(saturday) + 1}
           </p>
           {myRequest && (
             <p className="mt-0.5 text-xs font-semibold text-ink-light">

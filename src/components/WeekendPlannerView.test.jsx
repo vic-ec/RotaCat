@@ -4,7 +4,6 @@ import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import WeekendPlannerView from './WeekendPlannerView'
-import { isEvenWeekend } from '../lib/weekendPlanner'
 
 // Fixtures below assume "today" is 2026-08-01 (a Saturday) — pinned via
 // vi.setSystemTime in beforeEach rather than relying on the real wall-clock
@@ -320,11 +319,10 @@ describe('WeekendPlannerView', () => {
       expect(aug1Card.className).not.toMatch(/bg-accent-tint|bg-flagAmber-bg/)
       expect(aug8Card.className).not.toMatch(/bg-accent-tint|bg-flagAmber-bg/)
 
-      const aug1IsEven = aug1Card.className.includes('border-l-groupEven')
-      const aug8IsEven = aug8Card.className.includes('border-l-groupEven')
-      expect(aug1IsEven).not.toBe(aug8IsEven)
-      expect(aug1Card.className.includes('border-l-groupEven') || aug1Card.className.includes('border-l-groupOdd')).toBe(true)
-      expect(aug8Card.className.includes('border-l-groupEven') || aug8Card.className.includes('border-l-groupOdd')).toBe(true)
+      // No odd/even marking either: no coloured edge, no Odd or Even word.
+      expect(aug1Card.className).not.toMatch(/groupEven|groupOdd/)
+      expect(aug8Card.className).not.toMatch(/groupEven|groupOdd/)
+      expect(aug8Card).not.toHaveTextContent(/\b(Odd|Even)\b/)
     })
 
     it('the status pill reflects live coverage (Empty/N roles open/Complete) and is never a background fill', async () => {
@@ -660,7 +658,7 @@ describe('WeekendPlannerView', () => {
       // Weekend-index numbering is relative to the fetched window, which
       // shifts as "today" moves forward — assert the parity label alone,
       // not a specific "Wknd N" number.
-      expect(within(sheet).getByText(new RegExp(`Wknd \\d+ · ${isEvenWeekend('2026-08-08') ? 'Even' : 'Odd'}`))).toBeInTheDocument()
+      expect(within(sheet).getByText(/^Weekend \d+$/)).toBeInTheDocument()
       expect(within(sheet).getByText('4 of 4 groups planned')).toBeInTheDocument()
       expect(within(sheet).getByText(/\bAnderson\b/)).toBeInTheDocument()
       expect(within(sheet).getByText(/\bBotha\b/)).toBeInTheDocument()
@@ -722,7 +720,7 @@ describe('WeekendPlannerView', () => {
       expect(view.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument()
     })
 
-    it('rows are not tinted by parity — each weekend instead carries a small "Wknd N · Odd/Even" badge', async () => {
+    it('rows are not tinted by parity — each weekend carries a small "Weekend N" badge, with no Odd or Even', async () => {
       const user = userEvent.setup()
       renderView()
       const view = await desktop()
@@ -735,10 +733,11 @@ describe('WeekendPlannerView', () => {
       // selection highlight, which also uses bg-accent-tint.
       const aug8Row = table.getByText('Sat 8 - Sun 9 Aug 2026').closest('tr')
       expect(aug8Row.className).not.toMatch(/bg-accent-tint|bg-flagAmber-bg/)
-      expect(within(aug8Row).getByText(`Wknd 2 · ${isEvenWeekend('2026-08-08') ? 'Even' : 'Odd'}`)).toBeInTheDocument()
+      expect(within(aug8Row).getByText('Weekend 2')).toBeInTheDocument()
+      expect(aug8Row).not.toHaveTextContent(/\b(Odd|Even)\b/)
 
       const aug15Row = table.getByText('Sat 15 - Sun 16 Aug 2026').closest('tr')
-      expect(within(aug15Row).getByText(`Wknd 3 · ${isEvenWeekend('2026-08-15') ? 'Even' : 'Odd'}`)).toBeInTheDocument()
+      expect(within(aug15Row).getByText('Weekend 3')).toBeInTheDocument()
     })
 
     it('status lives in the selected-weekend card ("N roles open" / groups planned); open category cells show an Open chip', async () => {
@@ -902,14 +901,14 @@ describe('WeekendPlannerView', () => {
       expect(panel).toHaveTextContent('Weekends · Month')
     })
 
-    it('inspector: the Wknd parity badge sits beneath the date, not beside it', async () => {
+    it('inspector: the Weekend badge sits beneath the date, not beside it', async () => {
       renderView()
       const view = await desktop()
       await view.findByText('August 2026')
 
       const inspector = screen.getByTestId('weekend-inspector')
       const heading = within(inspector).getByText('Sat 1 - Sun 2 Aug 2026')
-      const badge = within(inspector).getByText(/Wknd 1 · Even/)
+      const badge = within(inspector).getByText('Weekend 1')
       // Siblings within the same header block, badge second — not a
       // separate flex item positioned to the date's side.
       expect(badge.parentElement).toBe(heading.parentElement)
@@ -1225,8 +1224,8 @@ describe('WeekendPlannerView', () => {
       await view.findByText('October 2026')
       const modal = await openPasteFromBar(user)
       await within(modal).findByTestId('paste-summary')
-      expect(modal).toHaveTextContent(/Sat 31 Oct - Sun 1 Nov 2026 \((odd|even)\) will stay empty: the copied month has no matching odd or even weekend\./)
-      const fill = within(modal).getByRole('checkbox', { name: /Fill it with the same doctors as the (odd|even) weekend before it \(Sat 17 - Sun 18 Oct 2026\)/ })
+      expect(modal).toHaveTextContent('Sat 31 Oct - Sun 1 Nov 2026 will stay empty: the copied month has no weekend left for it.')
+      const fill = within(modal).getByRole('checkbox', { name: /Fill it with the same doctors as two weekends earlier \(Sat 17 - Sun 18 Oct 2026\)/ })
       expect(fill).not.toBeChecked()
       expect(modal).toHaveTextContent('Will add 4 assignments across 4 weekends.')
       await user.click(fill)
@@ -1458,7 +1457,7 @@ describe('WeekendPlannerView', () => {
 
       // Tap another card to select it, then paste from the ⊕.
       const aug15Card = (await view.findByRole('button', { name: 'Sat 15 - Sun 16 Aug 2026' })).closest('.card')
-      await user.click(within(aug15Card).getByText(/Wknd 3/))
+      await user.click(within(aug15Card).getByText(/Weekend 3/))
       expect(aug15Card).toHaveAttribute('data-selected', 'true')
       await user.click(screen.getByRole('button', { name: 'Quick actions' }))
       const pasteButtons = screen.getAllByRole('button', { name: 'Paste…' })

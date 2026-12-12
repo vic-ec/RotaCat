@@ -43,8 +43,8 @@ function navLabels(role) {
 }
 
 describe('AppLayout nav order', () => {
-  it('admin: Dashboard, Roster, Planners, Staff, Account', () => {
-    expect(navLabels({ isAdmin: true })).toEqual(['Dashboard', 'Roster', 'Planners', 'Staff', 'Account'])
+  it('admin: the same six as a doctor', () => {
+    expect(navLabels({ isAdmin: true })).toEqual(['Dashboard', 'Roster', 'Planners', 'Swaps', 'Staff', 'Account'])
   })
 
   it('doctor: the same, with Swaps before Staff', () => {
@@ -74,6 +74,7 @@ describe('AppLayout swipe navigation', () => {
             <Route path="/" element={<p>DashboardScreen</p>} />
             <Route path="/roster" element={<p>RosterScreen</p>} />
             <Route path="/leave" element={<p>PlannersScreen</p>} />
+            <Route path="/swaps" element={<p>SwapsScreen</p>} />
             <Route path="/staff" element={<p>StaffScreen</p>} />
             <Route path="/account" element={<p>AccountScreen</p>} />
           </Route>
@@ -111,6 +112,7 @@ describe('AppLayout swipe navigation', () => {
     expect(screen.getByText('StaffScreen')).toBeInTheDocument()
 
     swipe('StaffScreen', 150)
+    swipe('SwapsScreen', 150)
     swipe('PlannersScreen', 150)
     swipe('RosterScreen', 150)
     swipe('DashboardScreen', 150)
@@ -221,13 +223,13 @@ describe('AppLayout nav badges', () => {
     swapCounts.mine = 0
   })
 
-  it('admin: Swaps is in the desktop sidebar only, with those waiting for approval', async () => {
+  it('admin: Swaps is in the sidebar and the phone tab bar, with those waiting for approval', async () => {
     swapCounts.admin = 3
     renderAdmin()
     const bars = screen.getAllByRole('navigation')
     const side = within(bars[0]).getByRole('link', { name: /Swaps/ })
     expect(await within(side).findByLabelText('3 pending')).toBeInTheDocument()
-    expect(within(bars[bars.length - 1]).queryByRole('link', { name: /Swaps/ })).not.toBeInTheDocument()
+    expect(within(bars[bars.length - 1]).getByRole('link', { name: /Swaps/ })).toBeInTheDocument()
     swapCounts.admin = 0
   })
 })

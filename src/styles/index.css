@@ -250,11 +250,13 @@
   --chip-evening-bg: #E8F1EF;    --chip-evening-ink: #4B5563; /* evening-shift time chip */
   --shadow-tabbar: 0 -14px 30px -18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   /* The space kept clear at the top in the installed iPhone app: the status
-     bar's height and a quarter more (47px becomes about 59px). iOS softens
-     whatever sits right under the status bar, which blurred the top edge
-     of the app when content started exactly at the inset. A multiple, not
-     an added number, so it stays 0 in a browser and on desktop. */
-  --status-safe: calc(env(safe-area-inset-top) * 1.25);
+     bar's height and four fifths more (47px becomes about 85px). iOS lays a
+     soft haze over whatever sits under and just below the status bar, and
+     on current iPhones it reaches well past the inset: at a quarter more
+     (the earlier value) page headings still sat inside it and looked
+     blurred. A multiple, not an added number, so it stays 0 in a browser
+     and on desktop. */
+  --status-safe: calc(env(safe-area-inset-top) * 1.8);
   /* The space kept clear under the phone tab bar. An installed iPhone app
      reports 34px for the home indicator, which only needs about 22px; the
      bar and everything stacked on it (edit bar, toasts, the + button) use

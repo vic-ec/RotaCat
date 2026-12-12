@@ -30,6 +30,7 @@ const adminNav = [
   { to: '/',       label: 'Dashboard',   icon: HomeIcon,      end: true },
   { to: '/roster', label: 'Roster',      icon: CalendarIcon },
   { to: '/leave',  label: 'Planners',    icon: NotebookTabs },
+  { to: '/swaps',  label: 'Swaps',       icon: SwapIcon },
   { to: '/staff',  label: 'Staff',       icon: UsersRound },
   { to: '/account', label: 'Account',    icon: UserCog },
 ]
@@ -200,15 +201,10 @@ export default function AppLayout() {
   // My Year sits under Dashboard in the desktop sidebar, for anyone who has
   // a year page (doctors, and admins who are doctors). Not on the phone tab
   // bar — five tabs is its limit; the phone Dashboard has a My Year button.
-  // Swaps sits after Planners in an admin's desktop sidebar only: the phone
-  // tab bar stays at five, and the Dashboard's Needs attention list carries
-  // "n swaps need approval" there.
   const withYear = canSubmitLeave
     ? [navItems[0], { to: '/my-year', label: 'My Year', icon: Grid2x2Check }, ...navItems.slice(1)]
     : navItems
-  const sidebarItems = isAdmin
-    ? withYear.flatMap(item => (item.to === '/leave' ? [item, { to: '/swaps', label: 'Swaps', icon: SwapIcon }] : [item]))
-    : withYear
+  const sidebarItems = withYear
   const swipe = useSwipeNavigation(navItems)
   // Where this page was opened from, for the standard "‹ <page>" back.
   const backTarget = useBackTarget()
@@ -371,8 +367,8 @@ export default function AppLayout() {
           without one, so nothing changes elsewhere. Matches what
           MobileFiltersSheet, ActionSheet and the FAB already do. */}
       {/* Chrome role (docs/app-theme/SPEC.md): sheen with a rounded top
-          edge and its lift shadow; labels on-sheen-2, the active label
-          white and its icon on a flat translucent mint tint — a selected
+          edge and its lift shadow; labels on-sheen-2, the active tab's
+          icon and label in mint inside one flat translucent mint box — a selected
           tab is a state, not a button, so it takes no bevel (a deliberate
           departure from the spec's "mint filled square with the bevel").
           Icons unchanged. */}
@@ -387,18 +383,16 @@ export default function AppLayout() {
             to={item.to}
             end={item.end ?? false}
             className={({ isActive }) =>
-              `flex h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight transition-colors ${
-                isActive ? 'font-semibold text-on-sheen' : 'font-medium text-on-sheen-2'
+              `flex h-[54px] min-w-0 flex-1 items-center justify-center text-[11px] leading-tight transition-colors ${
+                isActive ? 'font-semibold text-on-sheen-accent' : 'font-medium text-on-sheen-2'
               }`
             }
           >
             {({ isActive }) => (
-              <>
-                <span
-                  className={`relative inline-flex h-6 w-9 items-center justify-center rounded-lg transition-colors ${
-                    isActive ? 'bg-on-sheen-accent/20 text-on-sheen-accent' : ''
-                  }`}
-                >
+              // The selected tab: one tinted box around the icon and its
+              // label, both in the same mint.
+              <span className={`flex flex-col items-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1 transition-colors ${isActive ? 'bg-on-sheen-accent/20' : ''}`}>
+                <span className="relative inline-flex h-6 w-9 items-center justify-center">
                   <item.icon className="h-5 w-5" />
                   {item.to === '/staff' && staffBadgeCount > 0 && (
                     <NavBadge count={staffBadgeCount} />
@@ -410,8 +404,8 @@ export default function AppLayout() {
                     <NavBadge count={swapBadgeCount} />
                   )}
                 </span>
-                {item.label}
-              </>
+                <span>{item.label}</span>
+              </span>
             )}
           </NavLink>
         ))}

@@ -97,12 +97,15 @@ describe('doctor sections', () => {
       req('f', { status: 'cancelled' }),
     ]
     show()
-    const icon = async label => (await screen.findByText(label)).querySelector('[data-icon]')?.getAttribute('data-icon') ?? null
+    const icon = async label => (await screen.findByText(label)).parentElement.querySelector('[data-icon]')?.getAttribute('data-icon') ?? null
     expect(await icon('Waiting for a reply')).toBe('MessageCircleMore')
     expect(await icon('Waiting for admin')).toBe('Clock')
     expect(await icon('Swapped')).toBe('MessageCircleCheck')
     expect(await icon('Expired')).toBe('Hourglass')
-    expect(await icon('Cancelled')).toBeNull()
+    // No icon to fall back on, so the row keeps the word on every screen.
+    expect((await screen.findByText('Cancelled')).querySelector('[data-icon]')).toBeNull()
+    // In a row the words are kept for screen readers and hidden on a phone.
+    expect(screen.getByText('Swapped')).toHaveClass('sr-only', 'md:not-sr-only')
   })
 
   it('keeps History closed on a phone', async () => {
@@ -267,11 +270,13 @@ describe('admin', () => {
     asAdmin()
     state.requests = [waiting, req('p', { targets: [row('2', 'Jacobs', 'pending')] }), req('d', { status: 'completed', target_id: 'Jacobs', winner: person('Jacobs') })]
     show()
-    expect(await screen.findByRole('button', { name: /For approval · 1/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /In progress · 1/ })).toBeInTheDocument()
+    // The count is the tab's badge, as on every other tab in the app.
+    expect(await screen.findByRole('button', { name: 'For approval1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'In progress1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Waiting for your decision/ })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Sam Dlamini (MO) and Sam Jacobs (MO)')).toBeInTheDocument()
     expect(screen.getByText('Inside 48 hours')).toBeInTheDocument()
-    expect(screen.getByText(/Swaps that break no rule are applied automatically/)).toBeInTheDocument()
+    expect(screen.getByText(/Only swaps that touch a rule or contracted hours wait here for your review/)).toBeInTheDocument()
     // A consultant admin has no swaps of their own.
     expect(screen.queryByRole('button', { name: /My swaps/ })).not.toBeInTheDocument()
 
@@ -279,7 +284,10 @@ describe('admin', () => {
     expect(screen.getAllByTestId('swap-row')).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'All swaps' }))
     expect(screen.getAllByTestId('swap-row')).toHaveLength(3)
-    await userEvent.selectOptions(screen.getByLabelText('Status'), 'completed')
+    // Grouped by month under the standard section bar.
+    expect(screen.getByRole('button', { name: /December 2026/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Any status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Swapped' }))
     expect(screen.getAllByTestId('swap-row')).toHaveLength(1)
   })
 

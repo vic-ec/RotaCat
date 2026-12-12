@@ -232,12 +232,12 @@ export default function SwapDetails({ request, viewer, isAdmin, onClose, onChang
             <p className="label-text mb-1">{request.target_id ? 'Asked' : 'Asked · first to accept gets it'}</p>
             <ul className="divide-y divide-slate-line rounded-lg border border-slate-line">
               {rows.map(t => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <li key={t.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <span className="min-w-0 text-sm">
                     <span className="font-semibold text-ink">{nameAndCategory(t.person)}</span>
                     {!cover && <> · <ShiftLink entry={t.entry} doctorId={t.target_id} /></>}
                   </span>
-                  <SwapStatusTag status={targetStatus(t)} />
+                  <SwapStatusTag status={targetStatus(t)} compact />
                 </li>
               ))}
             </ul>

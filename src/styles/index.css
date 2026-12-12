@@ -255,13 +255,15 @@
      of the app when content started exactly at the inset. A multiple, not
      an added number, so it stays 0 in a browser and on desktop. */
   --status-safe: calc(env(safe-area-inset-top) * 1.25);
-  /* Extra room above a page's own heading in the installed iPhone app
-     (about 26px), so the heading starts below the haze iOS lays under the
-     status bar. It is part of the page, not of the covered band: it
-     scrolls away with the page, and the strip that hides scrolled content
-     behind the clock stays the status bar's own size. Not on the
-     Dashboard, whose header runs up under the status bar. */
-  --page-top-gap: calc(env(safe-area-inset-top) * 0.55);
+  /* A little extra room above a page's own heading in the installed
+     iPhone app (about 9px): just enough for the heading to start below
+     the haze iOS lays under the status bar, without a visible gap. The
+     strip that hides scrolled content and the bars that pin to the top
+     (roster toolbar, staff search) use the same line, so a pinned bar
+     stays where it started. Not on the Dashboard, whose header runs up
+     under the status bar. */
+  --page-top-gap: calc(env(safe-area-inset-top) * 0.15);
+  --page-top: calc(var(--status-safe) + var(--page-top-gap));
   /* The space kept clear under the phone tab bar. An installed iPhone app
      reports 34px for the home indicator, which only needs about 22px; the
      bar and everything stacked on it (edit bar, toasts, the + button) use

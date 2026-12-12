@@ -276,7 +276,7 @@ describe('admin', () => {
     expect(screen.getByRole('button', { name: /Waiting for your decision/ })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Sam Dlamini (MO) and Sam Jacobs (MO)')).toBeInTheDocument()
     expect(screen.getByText('Inside 48 hours')).toBeInTheDocument()
-    expect(screen.getByText(/Swaps that break no rule are applied automatically/)).toBeInTheDocument()
+    expect(screen.getByText(/Only swaps that touch a rule or contracted hours wait here for your review/)).toBeInTheDocument()
     // A consultant admin has no swaps of their own.
     expect(screen.queryByRole('button', { name: /My swaps/ })).not.toBeInTheDocument()
 

@@ -194,7 +194,7 @@ export default function SwapsPage() {
             {tab === 'approval' && (
               <>
                 <Section label="Waiting for your decision" items={admin.approval} empty="Nothing is waiting for approval.">{listOf(admin.approval, 'admin')}</Section>
-                <p className="mt-3 text-xs text-ink-muted">Swaps that break no rule are applied automatically. You are told, and they appear under All swaps.</p>
+                <p className="mt-3 text-xs text-ink-muted">Only swaps that touch a rule or contracted hours wait here for your review. All others go through automatically and are listed under All swaps.</p>
               </>
             )}
             {tab === 'progress' && (

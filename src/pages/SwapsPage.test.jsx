@@ -97,12 +97,15 @@ describe('doctor sections', () => {
       req('f', { status: 'cancelled' }),
     ]
     show()
-    const icon = async label => (await screen.findByText(label)).querySelector('[data-icon]')?.getAttribute('data-icon') ?? null
+    const icon = async label => (await screen.findByText(label)).parentElement.querySelector('[data-icon]')?.getAttribute('data-icon') ?? null
     expect(await icon('Waiting for a reply')).toBe('MessageCircleMore')
     expect(await icon('Waiting for admin')).toBe('Clock')
     expect(await icon('Swapped')).toBe('MessageCircleCheck')
     expect(await icon('Expired')).toBe('Hourglass')
-    expect(await icon('Cancelled')).toBeNull()
+    // No icon to fall back on, so the row keeps the word on every screen.
+    expect((await screen.findByText('Cancelled')).querySelector('[data-icon]')).toBeNull()
+    // In a row the words are kept for screen readers and hidden on a phone.
+    expect(screen.getByText('Swapped')).toHaveClass('sr-only', 'md:not-sr-only')
   })
 
   it('keeps History closed on a phone', async () => {

@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.607 | 12 Dec 2026 | 13:55 | Weekend planner: weekends are no longer labelled Odd or Even |
 | v1.606 | 12 Dec 2026 | 13:33 | Weekend planner: pasting months now says plainly how many copied weekends won't be pasted, and why |
 | v1.605 | 12 Dec 2026 | 13:28 | Weekend planner: the paste warning is now one short line, and the summary says "assignments skipped" |
 | v1.604 | 12 Dec 2026 | 13:12 | Weekend planner: paste warnings now explain that odd weekends go to odd and even to even |

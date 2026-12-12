@@ -1,5 +1,11 @@
 [
   {
+    "number": 607,
+    "version": "v1.607",
+    "mergedAt": "2026-12-12T11:55:38Z",
+    "summary": "Weekend planner: weekends are no longer labelled Odd or Even"
+  },
+  {
     "number": 606,
     "version": "v1.606",
     "mergedAt": "2026-12-12T11:33:30Z",

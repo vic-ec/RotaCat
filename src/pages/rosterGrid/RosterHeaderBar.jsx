@@ -168,7 +168,7 @@ export default function RosterHeaderBar({
   )
 
   return (
-    <div data-roster-bleed className="sticky top-[max(0.25rem,var(--status-safe))] z-[35] -mx-3 -mt-2 mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-line bg-canvas-raised/95 px-2 py-1.5 shadow-raised backdrop-blur sm:gap-2 md:mx-0 md:-mt-3 md:top-1.5 md:flex-nowrap">
+    <div data-roster-bleed className="sticky top-[max(0.25rem,var(--page-top))] z-[35] -mx-3 -mt-2 mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-line bg-canvas-raised/95 px-2 py-1.5 shadow-raised backdrop-blur sm:gap-2 md:mx-0 md:-mt-3 md:top-1.5 md:flex-nowrap">
     <button
       type="button"
       // The app's standard back: to wherever the roster was opened from

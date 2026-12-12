@@ -305,9 +305,9 @@ export default function AppLayout() {
           never shows through behind the clock. The Dashboard needs no
           strip: its sheen header runs up under the status bar instead. */}
       {!isDashboard && (
-        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[var(--status-safe)] bg-canvas md:hidden" />
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[var(--page-top)] bg-canvas md:hidden" />
       )}
-      <div ref={swipe.ref} data-app-shell className={`flex min-w-0 flex-1 flex-col overflow-x-clip ${isDashboard ? 'pt-[var(--status-safe)]' : 'pt-[calc(var(--status-safe)+var(--page-top-gap))]'} pb-[calc(54px+var(--tabbar-safe))] md:pb-0`}>
+      <div ref={swipe.ref} data-app-shell className={`flex min-w-0 flex-1 flex-col overflow-x-clip ${isDashboard ? 'pt-[var(--status-safe)]' : 'pt-[var(--page-top)]'} pb-[calc(54px+var(--tabbar-safe))] md:pb-0`}>
         {/* Top bar — mobile only, and Dashboard-only: every other mobile
             page starts straight into its own content/nav instead, the same
             way a native app only brands its home tab. Sign-out lives on the

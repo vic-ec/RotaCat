@@ -16,8 +16,10 @@
 // not a state.
 //
 // 12h/13h and 20h/22h never appear on the same date (12/15/22 are the
-// weekday pattern, 13/20 the weekend one), so each pair shares one colour:
-// one midday teal, one night plum (keys read "12h / 13h", "20h / 22h").
+// weekday pattern, 13/20 the weekend one). 12h and 13h share one midday
+// teal (keys read "12h / 13h"); the nights keep two plums, lighter for
+// the 20h weekend night and deeper for the 22h weekday one, so a lane
+// still tells them apart. A public holiday night takes its start's plum.
 
 // Every shift code the roster issues, mapped to the hour it starts.
 // Weekday and PH-weekday share a clock, as do weekend and PH.

@@ -118,7 +118,7 @@ function DayPill({ pill, className = '' }) {
 }
 
 // The month calendar's key: only what that month shows (monthKeyItems).
-// The shifts on one line ("08h Day · 12h / 13h Midday · 15h Late · 20h / 22h
+// The shifts on one line ("08h Day · 12h / 13h Midday · 15h Late · 20h 22h
 // Night"), then each leave type as its icon and code, on call, times
 // changed, late arrivals and "Empty: off".
 export function MonthKey({ monthDays, profileId, showLate = false }) {
@@ -131,9 +131,11 @@ export function MonthKey({ monthDays, profileId, showLate = false }) {
         <ul className="contents" data-testid="month-key-shifts">
           {k.shifts.map(s => (
             <li key={s.kind} className={item}>
-              {/* One pill per kind, its starts together ("12h / 13h"):
-                  the two share a colour. */}
-              <DayPill pill={{ kind: 'shift', text: s.starts.map(x => `${x.start}h`).join(' / '), code: s.starts[0].code }} />
+              {/* Midday's starts share a colour, so one pill ("12h / 13h");
+                  the nights are two plums, so a pill each. */}
+              {s.kind === 'night'
+                ? s.starts.map(x => <DayPill key={x.start} pill={{ kind: 'shift', text: `${x.start}h`, code: x.code }} />)
+                : <DayPill pill={{ kind: 'shift', text: s.starts.map(x => `${x.start}h`).join(' / '), code: s.starts[0].code }} />}
               <span className="ml-0.5">{s.label}</span>
             </li>
           ))}

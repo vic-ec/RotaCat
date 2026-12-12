@@ -1,5 +1,11 @@
 [
   {
+    "number": 602,
+    "version": "v1.602",
+    "mergedAt": "2026-12-12T10:34:19Z",
+    "summary": "Weekend planner: copying months asks for the first month, then the last, in clear steps"
+  },
+  {
     "number": 601,
     "version": "v1.601",
     "mergedAt": "2026-12-12T10:20:40Z",

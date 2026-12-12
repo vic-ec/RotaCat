@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Copy } from 'lucide-react'
+import { Copy, Info } from 'lucide-react'
 import Modal from '../Modal'
 import { StepperShell } from '../DateStepper'
 import {
@@ -91,6 +91,20 @@ export default function WeekendPasteModal({
   const alreadyAssignedCount = plan.skipped.filter(s => s.reason === 'already-assigned').length
   const sourceWeekendCount = clipboardWeekendCount(clipboard)
   const weekendCount = Math.min(sourceWeekendCount, targetSaturdays.length) + (fillExtra ? plan.unfilledTargets.length : 0)
+  const mostLost = plan.unmatchedSourceCount * 2 > sourceWeekendCount
+  // Why a copied weekend has nowhere to go, in plain words: the month it
+  // lands in is over, partly over, or simply has no weekend left for it.
+  const notPastedReason = saturday => {
+    const i = (clipboard.months || []).findIndex(month => month.some(w => w.saturday === saturday))
+    const target = targetMonthList[i]
+    if (!target) return 'nowhere to paste it'
+    const label = `${MONTH_LABELS[target.month - 1]} ${target.year}`
+    const saturdays = saturdaysInMonth(target.year, target.month)
+    const over = saturdays.filter(s => isPastWeekend(s, today)).length
+    if (over === saturdays.length) return `${label} is already over`
+    if (over > 0) return `part of ${label} is already over`
+    return `no matching weekend left in ${label}`
+  }
   const busy = loading || leaveLoading
   const ready = targetSaturdays.length > 0 && !busy
   const leaveName = item => `${displayNames.get(item.profileId) ?? 'A doctor'} (${(LEAVE_TYPE_LABELS[item.leave.leave_type] || 'Leave').toLowerCase()}, ${formatShortDateRange(item.leave.date_from, item.leave.date_to || item.leave.date_from)})`
@@ -204,19 +218,24 @@ export default function WeekendPasteModal({
       ) : (
         <>
           {plan.unmatchedSourceCount > 0 && (
-            <div className="mt-3 text-xs text-ink-muted">
-              <p>
-                <span className="font-semibold text-ink">{plural(plan.unmatchedSourceCount, 'copied weekend')} won’t be pasted.</span>{' '}
-                {overCount > 0
-                  ? 'The weekends they would go into are already over, or have no odd or even match.'
-                  : 'Odd weekends go into odd weekends and even into even, and there is no match left.'}{' '}
-                <button type="button" onClick={() => setShowUnmatched(v => !v)} aria-expanded={showUnmatched} className="font-medium text-accent-dark underline hover:no-underline">
-                  {showUnmatched ? 'Hide' : 'Show'}
-                </button>
+            <div data-testid="paste-not-pasted" className={mostLost ? 'mt-3 rounded-lg border border-flagAmber/40 bg-flagAmber-bg/40 px-3 py-2 text-xs text-ink' : 'mt-3 text-xs text-ink-muted'}>
+              <p className="flex items-start gap-1.5">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-flagAmber" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold text-ink">
+                    {mostLost
+                      ? `Only ${sourceWeekendCount - plan.unmatchedSourceCount} of ${plural(sourceWeekendCount, 'copied weekend')} will be pasted.`
+                      : `${plan.unmatchedSourceCount} of ${plural(sourceWeekendCount, 'copied weekend')} won’t be pasted.`}
+                  </span>{' '}
+                  {mostLost && overCount > 0 && `Much of ${targetLabel} is already over. Choose a later month? `}
+                  <button type="button" onClick={() => setShowUnmatched(v => !v)} aria-expanded={showUnmatched} className="font-medium text-accent-dark underline hover:no-underline">
+                    {showUnmatched ? 'Hide details' : 'Details'}
+                  </button>
+                </span>
               </p>
               {showUnmatched && (
-                <ul className="mt-1 max-h-28 overflow-y-auto">
-                  {plan.unmatchedSourceSaturdays.map(s => <li key={s}>{withParity(s)}</li>)}
+                <ul className="mt-1 max-h-28 overflow-y-auto pl-5">
+                  {plan.unmatchedSourceSaturdays.map(s => <li key={s}>{formatWeekendRange(s)}: {notPastedReason(s)}</li>)}
                 </ul>
               )}
             </div>

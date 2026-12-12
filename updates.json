@@ -1,5 +1,11 @@
 [
   {
+    "number": 609,
+    "version": "v1.609",
+    "mergedAt": "2026-12-12T13:27:01Z",
+    "summary": "Phone: page headings sit lower and the roster's dates no longer cover the tab bar"
+  },
+  {
     "number": 608,
     "version": "v1.608",
     "mergedAt": "2026-12-12T11:59:47Z",

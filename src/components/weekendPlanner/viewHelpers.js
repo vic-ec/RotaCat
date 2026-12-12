@@ -1,7 +1,6 @@
 // Plain helpers and constant lists for the Weekend Planner month view
 // (WeekendPlannerView and its pieces in this folder), moved here as they were.
 import { monthBounds, MONTH_ABBR } from '../../lib/dateRange'
-import { isEvenWeekend } from '../../lib/weekendPlanner'
 
 export const WEEKS_AHEAD = 26 // ~6 months, enough runway to plan several roster months ahead
 const MONTHS_PADDING = 3 // either side of a freshly-navigated-to month — see boundsAroundMonth below
@@ -91,18 +90,12 @@ export function weekendHealthScheme(coverage) {
   return { bg: 'bg-flagAmber-bg', text: 'text-flagAmber' }
 }
 
-// Desktop's weekend-parity badge — a small labelled pill ("Wknd 2 · Odd"),
-// never a background wash. Uses groupEven/groupOdd — a dedicated parity
-// color family, not flagAmber/success (reserved for the Status column's "N
-// gaps" chip, a genuine roster-state signal that parity mixing into would
-// blur) and not accent/rose (a status-adjacent pairing that read as one
-// more roster-state signal rather than its own thing — see tailwind.config.js).
+// The small pill under a weekend's dates: which weekend of the month it
+// is. It used to say Odd or Even and take a colour from that; nobody plans
+// by those words, so the alternation stays inside copy and paste only
+// (planWeekendPaste) and the pill is one neutral colour.
 export function weekendBadge(saturday, weekendIndex) {
-  const even = isEvenWeekend(saturday)
-  return {
-    label: `Wknd ${weekendIndex} · ${even ? 'Even' : 'Odd'}`,
-    chip: even ? 'bg-groupEven-tint text-groupEven' : 'bg-groupOdd-tint text-groupOdd',
-  }
+  return { label: `Weekend ${weekendIndex}`, chip: 'bg-canvas-sunken text-ink-muted' }
 }
 
 // Live status pill for a weekend's own coverage — Complete (success) / "N

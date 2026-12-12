@@ -3,7 +3,7 @@ import { Copy, Info } from 'lucide-react'
 import Modal from '../Modal'
 import { StepperShell } from '../DateStepper'
 import {
-  planWeekendPasteAcrossMonths, formatWeekendRange, isEvenWeekend, saturdaysInMonth, weekendCoverageSummary,
+  planWeekendPasteAcrossMonths, formatWeekendRange, saturdaysInMonth, weekendCoverageSummary,
   leaveCoveringSaturdays, splitPasteOnLeave,
 } from '../../lib/weekendPlanner'
 import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
@@ -24,9 +24,6 @@ const INLINE_LEAVE_NAMES = 3
 // where it is going is the accent. The plan (planWeekendPasteAcrossMonths,
 // the pure planner in weekendPlanner.js) is recomputed on every change, so
 // the counts always match what Paste would do.
-const parityWord = saturday => (isEvenWeekend(saturday) ? 'even' : 'odd')
-const withParity = saturday => `${formatWeekendRange(saturday)} (${parityWord(saturday)})`
-
 export default function WeekendPasteModal({
   clipboard, initialSaturday = null, viewYear, viewMonth, today, fetchedSet, byWeekend, activeDoctorIds,
   displayNames, saving, onConfirm, onClose,
@@ -244,15 +241,15 @@ export default function WeekendPasteModal({
             <div className="mt-3 rounded-lg border border-flagAmber/40 bg-flagAmber-bg/40 px-3 py-2 text-xs text-ink">
               <p>
                 {plan.unfilledTargets.length <= 2
-                  ? `${plan.unfilledTargets.map(t => withParity(t.saturday)).join(' and ')} will stay empty: the copied month has no matching odd or even weekend.`
-                  : `${plan.unfilledTargets.length} weekends will stay empty: the copied months have no matching odd or even weekend.`}
+                  ? `${plan.unfilledTargets.map(t => formatWeekendRange(t.saturday)).join(' and ')} will stay empty: the copied month has no weekend left for ${plan.unfilledTargets.length === 1 ? 'it' : 'them'}.`
+                  : `${plan.unfilledTargets.length} weekends will stay empty: the copied months have no weekend left for them.`}
               </p>
               <label className="mt-2 flex cursor-pointer items-start gap-2">
                 <input type="checkbox" checked={fillExtra} onChange={e => setFillExtra(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-line text-accent focus:ring-accent" />
                 <span>
                   {plan.unfilledTargets.length === 1
-                    ? `Fill it with the same doctors as the ${parityWord(plan.unfilledTargets[0].saturday)} weekend before it (${formatWeekendRange(plan.unfilledTargets[0].repeatOf)})`
-                    : 'Fill each with the same doctors as the odd or even weekend before it'}
+                    ? `Fill it with the same doctors as two weekends earlier (${formatWeekendRange(plan.unfilledTargets[0].repeatOf)})`
+                    : 'Fill each with the same doctors as two weekends earlier'}
                 </span>
               </label>
             </div>

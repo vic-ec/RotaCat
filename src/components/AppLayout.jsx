@@ -307,7 +307,7 @@ export default function AppLayout() {
       {!isDashboard && (
         <div aria-hidden="true" className="fixed inset-x-0 top-0 z-[36] h-[var(--status-safe)] bg-canvas md:hidden" />
       )}
-      <div ref={swipe.ref} data-app-shell className="flex min-w-0 flex-1 flex-col overflow-x-clip pt-[var(--status-safe)] pb-[calc(54px+var(--tabbar-safe))] md:pb-0">
+      <div ref={swipe.ref} data-app-shell className={`flex min-w-0 flex-1 flex-col overflow-x-clip ${isDashboard ? 'pt-[var(--status-safe)]' : 'pt-[calc(var(--status-safe)+var(--page-top-gap))]'} pb-[calc(54px+var(--tabbar-safe))] md:pb-0`}>
         {/* Top bar — mobile only, and Dashboard-only: every other mobile
             page starts straight into its own content/nav instead, the same
             way a native app only brands its home tab. Sign-out lives on the
@@ -372,10 +372,13 @@ export default function AppLayout() {
           tab is a state, not a button, so it takes no bevel (a deliberate
           departure from the spec's "mint filled square with the bevel").
           Icons unchanged. */}
+      {/* z-[25]: above the roster's pinned date column (z-20), which
+          otherwise drew over the bar's left end; below the + button and
+          the edit bar. */}
       {/* Exactly 54px of bar (plus --tabbar-safe under it): the edit bar,
           toasts and the + button above it are all positioned against that
           number, and a taller bar sat under the roster's edit bar. */}
-      <nav data-app-chrome className="sheen sheen-pinned fixed inset-x-0 bottom-0 z-10 flex rounded-t-[22px] pb-[var(--tabbar-safe)] shadow-tabbar md:hidden">
+      <nav data-app-chrome className="sheen sheen-pinned fixed inset-x-0 bottom-0 z-[25] flex rounded-t-[22px] pb-[var(--tabbar-safe)] shadow-tabbar md:hidden">
         {navItems.map((item) => (
           <NavLink
             state={{ navTab: true }}

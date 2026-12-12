@@ -65,17 +65,6 @@ function MyYearChip() {
   )
 }
 
-// Swaps for an administrator on a phone: a second door beside the tab bar,
-// in the same chip shape as My Year.
-function SwapsChip() {
-  return (
-    <Link to="/swaps" data-testid="dashboard-swaps" className="mt-0.5 inline-flex min-h-[36px] flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-line bg-canvas-raised px-3 text-[13px] font-semibold text-ink shadow-sm active:bg-canvas-sunken md:hidden">
-      <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-      Swaps
-    </Link>
-  )
-}
-
 function SectionHeading({ children, to, linkLabel }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
@@ -477,12 +466,7 @@ export default function DashboardPage() {
             takes the page's top right corner. On a phone it is in the
             header beside the avatar (AppLayout). */}
         <div className="hidden flex-shrink-0 md:block"><OnCallSwitch /></div>
-        {(canSubmitLeave || isAdmin) && (
-          <div className="flex flex-shrink-0 flex-col items-end gap-1.5 md:hidden">
-            {canSubmitLeave && <MyYearChip />}
-            {isAdmin && <SwapsChip />}
-          </div>
-        )}
+        {canSubmitLeave && <MyYearChip />}
       </div>
       <InstallPromptCard />
 

@@ -1,5 +1,11 @@
 [
   {
+    "number": 601,
+    "version": "v1.601",
+    "mergedAt": "2026-12-12T10:20:40Z",
+    "summary": "Weekend planner: Copy asks what to copy (weekend, month or chosen months) and Paste warns about doctors on leave"
+  },
+  {
     "number": 594,
     "version": "v1.594",
     "mergedAt": "2026-12-11T16:24:43Z",

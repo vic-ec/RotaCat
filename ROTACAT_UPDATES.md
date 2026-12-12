@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.601 | 12 Dec 2026 | 12:20 | Weekend planner: Copy asks what to copy (weekend, month or chosen months) and Paste warns about doctors on leave |
 | v1.594 | 11 Dec 2026 | 18:24 | My year shows each shift day in colour; night shifts are now deep plum and lieu leave lime |
 | v1.592 | 11 Dec 2026 | 14:14 | Roster pop-ups are now the same width, and the doctor picker has a Back or Cancel button |
 | v1.591 | 11 Dec 2026 | 09:56 | Changing someone's role or category now updates their hours to match |

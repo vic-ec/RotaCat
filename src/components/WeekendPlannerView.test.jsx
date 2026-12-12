@@ -1256,13 +1256,18 @@ describe('WeekendPlannerView', () => {
       await (await desktop()).findByText('August 2026')
       await inspectorCopy(user, /Choose months/)
       const dialog = await screen.findByRole('dialog', { name: 'Copy months' })
-      // The month on screen starts selected; a month with nothing planned can't be chosen.
+      // It asks for the first month; a month with nothing planned can't be chosen.
       await waitFor(() => expect(within(dialog).getByRole('button', { name: 'September 2026' })).toBeDisabled())
-      expect(within(dialog).getByRole('button', { name: 'August 2026' })).toHaveAttribute('aria-pressed', 'true')
+      expect(dialog).toHaveTextContent('Choose the first month')
+      expect(within(dialog).getByRole('button', { name: 'Copy' })).toBeDisabled()
       expect(within(dialog).getByRole('button', { name: 'August 2026' })).toHaveTextContent('2 wknds')
       await user.click(within(dialog).getByRole('button', { name: 'August 2026' }))
+      expect(dialog).toHaveTextContent('Now choose the last month')
       await user.click(within(dialog).getByRole('button', { name: 'October 2026' }))
-      expect(dialog).toHaveTextContent('3 months selected · 3 planned weekends')
+      // Both chosen: the prompt goes, the summary takes its place.
+      expect(dialog).not.toHaveTextContent(/Choose the first month|choose the last month/)
+      expect(dialog).toHaveTextContent('3 months selected · Aug-Oct 2026')
+      expect(dialog).toHaveTextContent('3 planned weekends')
       await user.click(within(dialog).getByRole('button', { name: 'Copy Aug-Oct 2026' }))
 
       expect(await screen.findByText('Aug-Oct 2026 copied')).toBeInTheDocument()

@@ -447,7 +447,7 @@ export default function WeekendPlannerView({ initialYear, initialMonth, onBackTo
 
       {copyMonthsOpen && (
         <WeekendCopyMonthsModal
-          viewYear={viewYear} viewMonth={viewMonth} fetchedSet={fetchedSet} byWeekend={byWeekend}
+          viewYear={viewYear} fetchedSet={fetchedSet} byWeekend={byWeekend}
           onCopy={copied => { setClipboard(copied); setCopyMonthsOpen(false) }}
           onClose={() => setCopyMonthsOpen(false)}
         />

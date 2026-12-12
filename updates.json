@@ -1,5 +1,11 @@
 [
   {
+    "number": 603,
+    "version": "v1.603",
+    "mergedAt": "2026-12-12T10:56:26Z",
+    "summary": "Weekend planner: pasting one copied month now says \"Paste month\""
+  },
+  {
     "number": 602,
     "version": "v1.602",
     "mergedAt": "2026-12-12T10:34:19Z",

@@ -3,7 +3,7 @@ import { Copy } from 'lucide-react'
 import Modal from '../Modal'
 import { StepperShell } from '../DateStepper'
 import {
-  planWeekendPasteAcrossMonths, formatWeekendRange, saturdaysInMonth, weekendCoverageSummary,
+  planWeekendPasteAcrossMonths, formatWeekendRange, isEvenWeekend, saturdaysInMonth, weekendCoverageSummary,
   leaveCoveringSaturdays, splitPasteOnLeave,
 } from '../../lib/weekendPlanner'
 import { LEAVE_TYPE_LABELS } from '../../lib/leaveRequests'
@@ -24,6 +24,9 @@ const INLINE_LEAVE_NAMES = 3
 // where it is going is the accent. The plan (planWeekendPasteAcrossMonths,
 // the pure planner in weekendPlanner.js) is recomputed on every change, so
 // the counts always match what Paste would do.
+const parityWord = saturday => (isEvenWeekend(saturday) ? 'even' : 'odd')
+const withParity = saturday => `${formatWeekendRange(saturday)} (${parityWord(saturday)})`
+
 export default function WeekendPasteModal({
   clipboard, initialSaturday = null, viewYear, viewMonth, today, fetchedSet, byWeekend, activeDoctorIds,
   displayNames, saving, onConfirm, onClose,
@@ -198,22 +201,25 @@ export default function WeekendPasteModal({
         </p>
       ) : (
         <>
+          {(plan.unmatchedSourceCount > 0 || plan.unfilledTargets.length > 0) && (
+            <p className="mt-3 text-xs font-semibold text-ink">Odd weekends are pasted into odd weekends, and even into even.</p>
+          )}
           {plan.unmatchedSourceCount > 0 && (
-            <p className="mt-3 text-xs text-ink-muted">
-              {plan.unmatchedSourceSaturdays.map(formatWeekendRange).join(', ')} {plan.unmatchedSourceSaturdays.length === 1 ? 'has' : 'have'} no weekend to paste into and won’t be pasted.
+            <p className="mt-1 text-xs text-ink-muted">
+              Not pasted, because the month {plan.unmatchedSourceSaturdays.length === 1 ? 'it goes' : 'they go'} into has no matching weekend left: {plan.unmatchedSourceSaturdays.map(withParity).join(', ')}.
             </p>
           )}
           {plan.unfilledTargets.length > 0 && (
-            <div className="mt-3 rounded-lg border border-flagAmber/40 bg-flagAmber-bg/40 px-3 py-2 text-xs text-ink">
+            <div className="mt-2 rounded-lg border border-flagAmber/40 bg-flagAmber-bg/40 px-3 py-2 text-xs text-ink">
               <p>
-                {plan.unfilledTargets.map(t => formatWeekendRange(t.saturday)).join(', ')} {plan.unfilledTargets.length === 1 ? 'has' : 'have'} nothing to copy from and will stay empty.
+                Left empty, because the copied month has no matching weekend for {plan.unfilledTargets.length === 1 ? 'it' : 'them'}: {plan.unfilledTargets.map(t => withParity(t.saturday)).join(', ')}.
               </p>
               <label className="mt-2 flex cursor-pointer items-start gap-2">
                 <input type="checkbox" checked={fillExtra} onChange={e => setFillExtra(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-line text-accent focus:ring-accent" />
                 <span>
                   {plan.unfilledTargets.length === 1
-                    ? `Fill ${formatWeekendRange(plan.unfilledTargets[0].saturday)} with the same doctors as ${formatWeekendRange(plan.unfilledTargets[0].repeatOf)}`
-                    : `Fill ${plan.unfilledTargets.map(t => formatWeekendRange(t.saturday)).join(' and ')} with the same doctors as the weekend two weeks before each`}
+                    ? `Fill it with the same doctors as the ${parityWord(plan.unfilledTargets[0].saturday)} weekend before it (${formatWeekendRange(plan.unfilledTargets[0].repeatOf)})`
+                    : 'Fill each with the same doctors as the odd or even weekend before it'}
                 </span>
               </label>
             </div>

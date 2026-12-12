@@ -267,8 +267,10 @@ describe('admin', () => {
     asAdmin()
     state.requests = [waiting, req('p', { targets: [row('2', 'Jacobs', 'pending')] }), req('d', { status: 'completed', target_id: 'Jacobs', winner: person('Jacobs') })]
     show()
-    expect(await screen.findByRole('button', { name: /For approval · 1/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /In progress · 1/ })).toBeInTheDocument()
+    // The count is the tab's badge, as on every other tab in the app.
+    expect(await screen.findByRole('button', { name: 'For approval1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'In progress1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Waiting for your decision/ })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Sam Dlamini (MO) and Sam Jacobs (MO)')).toBeInTheDocument()
     expect(screen.getByText('Inside 48 hours')).toBeInTheDocument()
     expect(screen.getByText(/Swaps that break no rule are applied automatically/)).toBeInTheDocument()
@@ -279,7 +281,10 @@ describe('admin', () => {
     expect(screen.getAllByTestId('swap-row')).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'All swaps' }))
     expect(screen.getAllByTestId('swap-row')).toHaveLength(3)
-    await userEvent.selectOptions(screen.getByLabelText('Status'), 'completed')
+    // Grouped by month under the standard section bar.
+    expect(screen.getByRole('button', { name: /December 2026/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Any status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Swapped' }))
     expect(screen.getAllByTestId('swap-row')).toHaveLength(1)
   })
 

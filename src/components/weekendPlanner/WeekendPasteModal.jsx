@@ -267,8 +267,8 @@ export default function WeekendPasteModal({
           <p className="mt-3 text-sm text-ink" data-testid="paste-summary">
             Will add {plural(toInsert.length, 'assignment')} across {plural(weekendCount, 'weekend')}.
             {leaveOut && onLeave.length > 0 && ` ${onLeave.length} left out (on leave).`}
-            {alreadyAssignedCount > 0 && ` ${alreadyAssignedCount} skipped (already assigned elsewhere that weekend).`}
-            {inactiveCount > 0 && ` ${inactiveCount} skipped (no longer active).`}
+            {alreadyAssignedCount > 0 && ` ${plural(alreadyAssignedCount, 'assignment')} skipped (already assigned elsewhere that weekend).`}
+            {inactiveCount > 0 && ` ${plural(inactiveCount, 'assignment')} skipped (no longer active).`}
             {mode === 'overwrite' && plan.toDelete.length > 0 && ` ${plural(plan.toDelete.length, 'existing assignment')} will be removed first.`}
           </p>
         </>

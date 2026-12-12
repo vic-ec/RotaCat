@@ -1302,7 +1302,7 @@ describe('WeekendPlannerView', () => {
 
       const summary = (await within(dialog).findByTestId('paste-summary')).textContent
       expect(summary).toContain('Will add 3 assignments across 4 weekends.')
-      expect(summary).toContain('1 skipped (already assigned elsewhere that weekend).')
+      expect(summary).toContain('1 assignment skipped (already assigned elsewhere that weekend).')
 
       await user.click(within(dialog).getByRole('button', { name: 'Overwrite instead' }))
       const overwriteSummary = within(dialog).getByTestId('paste-summary').textContent

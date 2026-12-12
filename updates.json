@@ -1,5 +1,11 @@
 [
   {
+    "number": 610,
+    "version": "v1.610",
+    "mergedAt": "2026-12-12T13:51:51Z",
+    "summary": "Phone: page headings sit closer to the top and pinned bars stay in place"
+  },
+  {
     "number": 609,
     "version": "v1.609",
     "mergedAt": "2026-12-12T13:27:01Z",

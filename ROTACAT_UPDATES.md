@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.610 | 12 Dec 2026 | 15:51 | Phone: page headings sit closer to the top and pinned bars stay in place |
 | v1.609 | 12 Dec 2026 | 15:27 | Phone: page headings sit lower and the roster's dates no longer cover the tab bar |
 | v1.608 | 12 Dec 2026 | 13:59 | Swaps is now a tab for admins on a phone, with tidier swap lists and a clearer tab bar |
 | v1.607 | 12 Dec 2026 | 13:55 | Weekend planner: weekends are no longer labelled Odd or Even |

@@ -117,6 +117,7 @@ export default {
           DEFAULT: 'rgb(var(--color-grid-head) / <alpha-value>)',
           weekend: 'rgb(var(--color-grid-head-weekend) / <alpha-value>)',
         },
+        'row-selected': 'rgb(var(--color-row-selected) / <alpha-value>)',
         'grid-weekday': 'rgb(var(--color-grid-weekday) / <alpha-value>)',
         'grid-weekend': 'rgb(var(--color-grid-weekend) / <alpha-value>)',
         approve: {

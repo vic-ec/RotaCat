@@ -100,7 +100,7 @@ describe('MonthCalendar: plain cells with one pill each', () => {
 })
 
 describe('YearGlance on a desktop: a row per month', () => {
-  it('shows 12 rows of squares, the four totals as buttons ("–" for none), and a darker free weekend', async () => {
+  it('shows 12 rows of squares, the four totals as buttons ("–" for none), and every day off as an empty outlined square', async () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })
     const totals = Array.from({ length: 12 }, (_, i) => ({ shifts: i === 2 ? 25 : 0, nights: i === 2 ? 10 : 0, leave: 0, sick: i === 2 ? 2 : 0 }))
     const onBreakdown = vi.fn()
@@ -114,10 +114,11 @@ describe('YearGlance on a desktop: a row per month', () => {
     expect(within(march).getByRole('button', { name: 'March leave breakdown' })).toHaveTextContent('–')
     await userEvent.click(within(march).getByRole('button', { name: 'March sick leave breakdown' }))
     expect(onBreakdown).toHaveBeenCalledWith(2, 'leave', expect.anything())
-    // Saturday 2 March against Friday 1 March.
-    const sat = march.querySelector('[data-date="2024-03-02"]').style.backgroundColor
-    const fri = march.querySelector('[data-date="2024-03-01"]').style.backgroundColor
-    expect(sat).not.toBe(fri)
+    // A free Saturday and a free Friday look the same: empty, outlined.
+    const sat = march.querySelector('[data-date="2024-03-02"]').style
+    const fri = march.querySelector('[data-date="2024-03-01"]').style
+    expect(sat.cssText).toBe(fri.cssText)
+    expect(fri.boxShadow).toContain('--square-off-line')
     // Another year: no month open until one is clicked; then its strip.
     expect(screen.queryByTestId('month-strip')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^March: open/ }))

@@ -58,9 +58,9 @@ function squareStyle(day, isToday = false, profileId = null) {
   }
   const start = shiftStart(day, profileId)
   if (start && SHIFT_SQUARE[start]) return { backgroundColor: SHIFT_SQUARE[start] }
-  // A free weekend day a shade darker than a weekday: in a row of 31 it is
-  // the only cue to where the weeks fall.
-  return { backgroundColor: day.weekend ? 'var(--square-weekend)' : 'var(--square-off)' }
+  // A day off, weekend or not: an empty square with a hairline outline, so
+  // only the shifts and leave carry colour.
+  return { backgroundColor: 'transparent', boxShadow: 'inset 0 0 0 1px var(--square-off-line)' }
 }
 
 function Square({ day, showLate, selected, onSelect, interactive, profileId = null }) {
@@ -179,7 +179,7 @@ export function Legend({ days, showLate, profileId = null, className = 'mt-4' })
         <li key={g.key} className="flex items-center gap-1.5"><LeaveTypeIcon groupKey={g.key} size="sm" />{g.label}</li>
       ))}
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className={sample} style={{ backgroundColor: 'var(--square-weekend)' }} />Weekend off
+        <span aria-hidden="true" className={sample} style={{ boxShadow: 'inset 0 0 0 1px var(--square-off-line)' }} />Off
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={`${sample} outline outline-1 -outline-offset-1 outline-ink`} />Public holiday
@@ -286,7 +286,7 @@ export default function YearGlance({ days, year, selectedDate, onSelect, showLat
             onClick={() => setOpenMonth(open ? null : i)}
             aria-expanded={open}
             aria-label={`${MONTH_NAMES[i]}: ${summary}. ${open ? 'Close' : 'Open'} the month to pick a day`}
-            className={`-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left active:bg-canvas-sunken ${open ? 'bg-accent-tint' : ''}`}
+            className={`-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left active:bg-row-selected ${open ? 'bg-row-selected' : ''}`}
           >
             <span className={`w-8 flex-shrink-0 text-xs ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'}`} data-current-month={i === currentMonth || undefined}>{MONTH_ABBR[i]}</span>
             <span className="grid min-w-0 flex-1 gap-[2px]" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
@@ -396,7 +396,7 @@ function DayStrip({ year, monthIndex, monthDays, selectedDate, onSelect, showLat
   const today = todayStr()
   const planner = plannerFor(year, monthIndex, monthDays)
   return (
-    <div className="my-1 rounded-lg border border-accent/40 bg-accent-tint/50 p-2.5" data-testid="month-strip">
+    <div className="my-1 rounded-lg border border-slate-line bg-canvas-raised p-2.5" data-testid="month-strip">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-sm font-semibold text-ink">{MONTH_NAMES[monthIndex]} {year}</span>
         <span className="text-xs text-ink-muted" data-testid="month-strip-totals">{monthTotalsLine(totals)}</span>
@@ -418,7 +418,7 @@ function DayStrip({ year, monthIndex, monthDays, selectedDate, onSelect, showLat
               data-today={isToday || undefined}
               onClick={() => onSelect(day.date)}
               className={`relative flex min-w-0 flex-col items-center rounded-md border px-0 pb-1 pt-0.5 ${
-                isToday ? 'border-accent bg-accent text-on-fill' : `border-slate-line ${day.weekend ? 'bg-canvas-sunken' : 'bg-canvas-raised'} hover:bg-canvas-sunken`
+                isToday ? 'border-accent bg-accent text-on-fill' : `border-slate-line ${day.weekend ? 'bg-ink/[0.05]' : 'bg-canvas-raised'} hover:bg-row-selected`
               } ${day.holidayName ? 'outline outline-1 -outline-offset-1 outline-ink' : ''} ${selected && !isToday ? 'ring-2 ring-ink ring-offset-1 ring-offset-canvas-raised' : ''}`}
             >
               <span className={`text-[9px] font-semibold leading-tight ${isToday ? '' : 'text-ink-muted'}`} aria-hidden="true">{WEEKDAY_LETTER[dayOfWeek(day.date)]}</span>
@@ -456,13 +456,13 @@ function MonthRows({ days, year, selectedDate, onSelect, showLate, profileId, to
           const t = totals?.[i]
           return (
             <div key={i}>
-              <div className={`grid items-center gap-x-[3px] rounded-md py-[2px] ${open ? 'bg-accent-tint' : ''}`} style={template} data-testid="month-row">
+              <div className={`grid items-center gap-x-[3px] rounded-md py-[2px] ${open ? 'bg-row-selected shadow-[inset_3px_0_0_rgb(var(--color-accent))]' : ''}`} style={template} data-testid="month-row">
                 <button
                   type="button"
                   onClick={() => setOpenMonth(open ? null : i)}
                   aria-expanded={open}
                   aria-label={`${MONTH_NAMES[i]}: ${open ? 'close' : 'open'} its day strip`}
-                  className={`sticky left-0 z-[1] h-full pl-1 text-left text-xs ${open ? 'bg-accent-tint' : 'bg-canvas-raised'} ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'} hover:underline`}
+                  className={`sticky left-0 z-[1] h-full pl-1 text-left text-xs ${open ? 'bg-row-selected pl-2' : 'bg-canvas-raised'} ${i === currentMonth ? 'font-bold text-accent' : 'font-semibold text-ink'} hover:underline`}
                   data-current-month={i === currentMonth || undefined}
                 >
                   {MONTH_ABBR[i]}

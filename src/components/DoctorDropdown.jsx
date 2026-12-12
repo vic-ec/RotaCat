@@ -40,7 +40,7 @@ function PickMark() {
 // `cancelLabel` (the shift menu passes "Back"), else Cancel.
 // `header` replaces the title row with the caller's own (the shift menu's:
 // who, and the action being carried out).
-export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, header = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [], onSelectOnLeave = null }) {
+export default function DoctorDropdown({ profiles, displayNames, search, onSearchChange, onSelect, onRemove, removeLabel = 'Remove', onClose, onBack = null, cancelLabel = null, header = null, date, shiftCode, locums = [], contacts = [], onSelectCover = null, onNewLocum = null, onLeaveProfiles = [], onSelectOnLeave = null, emptyLabel = 'No doctors found.' }) {
   const wide = useIsDesktop(768)
   const keyboardInset = useKeyboardInset()
   const matches = p => `${p.name} ${p.surname}`.toLowerCase().includes(search.toLowerCase())
@@ -155,7 +155,7 @@ export default function DoctorDropdown({ profiles, displayNames, search, onSearc
         {!confirmLeave && <>
         <div className="min-h-0 flex-1 overflow-y-auto md:max-h-64 md:flex-none">
           {filtered.length === 0 && locumRows.length === 0 && onLeaveRows.length === 0 && (
-            <p className="px-3 py-3 text-sm text-ink-muted">No doctors found.</p>
+            <p className="px-3 py-3 text-sm text-ink-muted">{emptyLabel}</p>
           )}
           {filtered.map(p => (
             <button

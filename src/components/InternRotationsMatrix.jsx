@@ -756,9 +756,22 @@ export default function InternRotationsMatrix({
     )
   }
 
+  // The picker only offers active doctors with no rotation on file at all,
+  // so an empty list usually means everyone already has one — say so, and
+  // where to go instead, rather than a bare "No doctors found". A search
+  // that matches nobody keeps the plain message.
+  const addDoctorCandidates = addDoctorFor
+    ? (addDoctorFor === 'all' ? allUnassigned() : unassignedInCategory(addDoctorFor))
+    : []
+  const addDoctorWho = { Intern: 'active intern', Registrar: 'active registrar', all: 'active intern and registrar' }[addDoctorFor]
+  const addDoctorEmptyLabel = addDoctorCandidates.length === 0
+    ? `Every ${addDoctorWho} already has rotations. To add a block, select the doctor in the list. For an inactive doctor, use the Completed tab.`
+    : 'No doctors found.'
+
   const addDoctorPicker = addDoctorFor && (
     <DoctorDropdown
-      profiles={addDoctorFor === 'all' ? allUnassigned() : unassignedInCategory(addDoctorFor)}
+      profiles={addDoctorCandidates}
+      emptyLabel={addDoctorEmptyLabel}
       displayNames={displayNames}
       search={addDoctorSearch}
       onSearchChange={setAddDoctorSearch}

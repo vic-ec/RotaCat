@@ -170,12 +170,12 @@ async function inspectorCopy(user, option) {
 // The clipboard bar's Paste… (the ⊕ carries one too, once it is open).
 async function openPasteFromBar(user) {
   await user.click((await screen.findAllByRole('button', { name: 'Paste…' }))[0])
-  return screen.findByRole('dialog', { name: /^Paste (weekend|months)$/ })
+  return screen.findByRole('dialog', { name: /^Paste (weekend|months?)$/ })
 }
 async function confirmPaste(user, dialog) {
   await within(dialog).findByTestId('paste-summary')
   await user.click(within(dialog).getByRole('button', { name: 'Paste' }))
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Paste (weekend|months)$/ })).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Paste (weekend|months?)$/ })).not.toBeInTheDocument())
 }
 
 describe('WeekendPlannerView', () => {
@@ -1169,7 +1169,7 @@ describe('WeekendPlannerView', () => {
       await view.findByText('September 2026')
 
       const dialog = await openPasteFromBar(user)
-      expect(dialog).toHaveAccessibleName('Paste months')
+      expect(dialog).toHaveAccessibleName('Paste month')
       // Where it came from, and the month on screen as where it goes.
       expect(within(dialog).getByTestId('paste-origin')).toHaveTextContent('Copied: August 2026 · 1 month · 5 weekends')
       expect(dialog).toHaveTextContent('Into September 2026')
@@ -1272,6 +1272,7 @@ describe('WeekendPlannerView', () => {
 
       expect(await screen.findByText('Aug-Oct 2026 copied')).toBeInTheDocument()
       const paste = await openPasteFromBar(user)
+      expect(paste).toHaveAccessibleName('Paste months')
       expect(within(paste).getByTestId('paste-origin')).toHaveTextContent('Copied: Aug-Oct 2026 · 3 months · 14 weekends')
       // The month on screen is one of the copied ones, so it starts after them.
       expect(paste).toHaveTextContent('Into Nov 2026-Jan 2027')
@@ -1485,7 +1486,7 @@ describe('WeekendPlannerView', () => {
       await user.click(within(await screen.findByRole('dialog', { name: 'Copy' })).getByRole('button', { name: /This month/ }))
       await screen.findByText('August 2026 copied')
       const dialog = await openPasteFromBar(user)
-      expect(dialog).toHaveAccessibleName('Paste months')
+      expect(dialog).toHaveAccessibleName('Paste month')
     })
 
     it('non-admin: no Clear weekend action on the mobile card or desktop inspector', async () => {

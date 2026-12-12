@@ -222,7 +222,7 @@ export default {
           '12': 'rgb(var(--color-shift-12) / <alpha-value>)',  // #C7E8E0
           '13': 'rgb(var(--color-shift-13) / <alpha-value>)',  // #C7E8E0, same as 12h (one midday)
           '15': 'rgb(var(--color-shift-15) / <alpha-value>)',  // #A5D6CB
-          '20': 'rgb(var(--color-shift-20) / <alpha-value>)',  // #D4B3CD, same as 22h (one night)
+          '20': 'rgb(var(--color-shift-20) / <alpha-value>)',  // #E6D3E2, lighter than 22h
           '22': 'rgb(var(--color-shift-22) / <alpha-value>)',  // #D4B3CD
           'night-ink': 'rgb(var(--color-shift-night-ink) / <alpha-value>)' // #5C1A4E
         },

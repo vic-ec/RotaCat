@@ -93,7 +93,7 @@ export default function WeekendPasteModal({
 
   return (
     <Modal
-      title={isWeekend ? 'Paste weekend' : 'Paste months'}
+      title={isWeekend ? 'Paste weekend' : sourceMonths.length > 1 ? 'Paste months' : 'Paste month'}
       onClose={onClose}
       footer={(
         <>
@@ -118,7 +118,7 @@ export default function WeekendPasteModal({
         </span>
       </div>
 
-      <p className="mb-2 mt-4 text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isWeekend ? 'Paste into' : 'Paste into, starting from'}</p>
+      <p className="mb-2 mt-4 text-[10px] font-bold uppercase tracking-wide text-ink-muted">{isWeekend || sourceMonths.length <= 1 ? 'Paste into' : 'Paste into, starting from'}</p>
       {isWeekend ? (
         <>
           <StepperShell

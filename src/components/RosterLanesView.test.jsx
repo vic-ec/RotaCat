@@ -195,7 +195,7 @@ describe('RosterLanesView', () => {
     // the same fill as the header cells, so the two blocks merged.
     renderLanes()
     const off = within(laneFor('Sathi')).getAllByText('·')
-    expect(off.some(td => td.className.includes('bg-canvas-cool'))).toBe(true)
+    expect(off.some(td => td.className.includes('bg-grid-weekend'))).toBe(true)
     expect(off.some(td => td.className.includes('bg-canvas-sunken'))).toBe(false)
   })
 })

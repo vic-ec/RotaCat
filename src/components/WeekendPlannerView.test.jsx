@@ -1225,8 +1225,7 @@ describe('WeekendPlannerView', () => {
       await view.findByText('October 2026')
       const modal = await openPasteFromBar(user)
       await within(modal).findByTestId('paste-summary')
-      expect(modal).toHaveTextContent('Odd weekends are pasted into odd weekends, and even into even.')
-      expect(modal).toHaveTextContent(/Left empty, because the copied month has no matching weekend for it: Sat 31 Oct - Sun 1 Nov 2026 \((odd|even)\)\./)
+      expect(modal).toHaveTextContent(/Sat 31 Oct - Sun 1 Nov 2026 \((odd|even)\) will stay empty: the copied month has no matching odd or even weekend\./)
       const fill = within(modal).getByRole('checkbox', { name: /Fill it with the same doctors as the (odd|even) weekend before it \(Sat 17 - Sun 18 Oct 2026\)/ })
       expect(fill).not.toBeChecked()
       expect(modal).toHaveTextContent('Will add 4 assignments across 4 weekends.')
@@ -1303,7 +1302,7 @@ describe('WeekendPlannerView', () => {
 
       const summary = (await within(dialog).findByTestId('paste-summary')).textContent
       expect(summary).toContain('Will add 3 assignments across 4 weekends.')
-      expect(summary).toContain('1 skipped (already assigned elsewhere that weekend).')
+      expect(summary).toContain('1 assignment skipped (already assigned elsewhere that weekend).')
 
       await user.click(within(dialog).getByRole('button', { name: 'Overwrite instead' }))
       const overwriteSummary = within(dialog).getByTestId('paste-summary').textContent

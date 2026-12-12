@@ -45,7 +45,7 @@ function Toast({ text, onDone }) {
 
 // One request as a row. `mode`: 'mine' (the viewer's own request), 'other'
 // (the viewer was asked or won it), 'admin' (both names, both shifts).
-function SwapRow({ request, mode, viewerId, selected, onOpen, desktop }) {
+function SwapRow({ request, mode, viewerId, selected, onOpen }) {
   const cover = request.kind === 'cover'
   const status = mode === 'other' ? statusForViewer(request, viewerId) : requestStatus(request)
   const name = mode === 'mine'
@@ -65,13 +65,11 @@ function SwapRow({ request, mode, viewerId, selected, onOpen, desktop }) {
         avatar={false}
         name={name} meta={meta}
         detail={mode === 'mine' || request.target_id ? null : askedSummary(request)}
-        trailing={desktop ? <span className="ml-2 mr-1 flex-shrink-0"><SwapStatusTag status={status} /></span> : null}
+        trailing={<span className="ml-2 mr-1 flex-shrink-0"><SwapStatusTag status={status} compact /></span>}
         actions={[{ icon: <Eye className="h-4 w-4" />, title: mode === 'admin' && request.status === 'awaiting_admin' ? 'Review' : 'View', label: `${mode === 'admin' && request.status === 'awaiting_admin' ? 'Review' : 'View'} the request from ${fullName(request.requester)}`, onClick: onOpen }]}
         onClick={onOpen}
       >
-        {/* On a phone the status sits under the lines, so the names keep the row's width. */}
         <span className="flex flex-wrap items-center gap-1.5">
-          {!desktop && <SwapStatusTag status={status} />}
           {request.status === 'awaiting_admin' && (mode === 'admin' || mode === 'mine') && (
             <SwapRuleTags findings={findingsFor(request.admin_reasons, viewerId, mode === 'admin')} kind={request.kind} context={mode === 'admin' ? 'admin' : 'waiting'} who={{ viewerId, people: peopleOf(request), admin: mode === 'admin' }} />
           )}
@@ -134,7 +132,7 @@ export default function SwapsPage() {
     if (message) { setToast(message); open(null) }
   }
 
-  const row = (r, mode) => <SwapRow key={r.id} request={r} mode={mode} viewerId={profile.id} selected={r.id === selectedId} onOpen={() => open(r.id)} desktop={desktop} />
+  const row = (r, mode) => <SwapRow key={r.id} request={r} mode={mode} viewerId={profile.id} selected={r.id === selectedId} onOpen={() => open(r.id)} />
   const listOf = (items, mode) => <div className="card divide-y divide-slate-line overflow-hidden">{items.map(r => row(r, typeof mode === 'function' ? mode(r) : mode))}</div>
   const requestButton = (
     <button type="button" className="btn-primary mt-3 inline-flex items-center gap-2" onClick={() => setSheet({})}>

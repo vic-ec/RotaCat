@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight, Eye } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import PageHeader from '../components/PageHeader'
 import PageTabs from '../components/PageTabs'
 import SectionBar from '../components/SectionBar'
 import RequestRow from '../components/RequestRow'
+import SelectMenu from '../components/SelectMenu'
 import NeedsReplyCard from '../components/swaps/NeedsReplyCard'
 import ShiftLink from '../components/swaps/ShiftLink'
 import SwapDetails from '../components/swaps/SwapDetails'
@@ -15,7 +16,7 @@ import SwapStatusTag from '../components/swaps/SwapStatusTag'
 import { useIsDesktop } from '../lib/useIsDesktop'
 import { useLiveRefresh } from '../lib/useLiveRefresh'
 import { notifyBadgesChanged } from '../lib/navBadges'
-import { todayStr, MONTH_ABBR } from '../lib/dateRange'
+import { todayStr } from '../lib/dateRange'
 import { swapParticipantProblem } from '../lib/swapRules'
 import {
   askedSummary, fetchSwapRequests, findingsFor, fullName, peopleOf, nameAndCategory, requestStatus, splitAdminSwaps, splitMySwaps, statusForViewer,
@@ -27,7 +28,8 @@ const STATUS_FILTERS = [
 ]
 
 const monthOf = r => (r.requester_entry?.date || r.created_at || '').slice(0, 7)
-const monthLabel = m => `${MONTH_ABBR[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const monthLabel = m => `${MONTH_NAMES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`
 
 function Toast({ text, onDone }) {
   useEffect(() => {
@@ -63,24 +65,29 @@ function SwapRow({ request, mode, viewerId, selected, onOpen }) {
         avatar={false}
         name={name} meta={meta}
         detail={mode === 'mine' || request.target_id ? null : askedSummary(request)}
-        trailing={<span className="ml-2 flex-shrink-0"><SwapStatusTag status={status} /></span>}
+        trailing={<span className="ml-2 mr-1 flex-shrink-0"><SwapStatusTag status={status} compact /></span>}
+        actions={[{ icon: <Eye className="h-4 w-4" />, title: mode === 'admin' && request.status === 'awaiting_admin' ? 'Review' : 'View', label: `${mode === 'admin' && request.status === 'awaiting_admin' ? 'Review' : 'View'} the request from ${fullName(request.requester)}`, onClick: onOpen }]}
         onClick={onOpen}
       >
-        {request.status === 'awaiting_admin' && (mode === 'admin' || mode === 'mine') && (
-          <SwapRuleTags findings={findingsFor(request.admin_reasons, viewerId, mode === 'admin')} kind={request.kind} context={mode === 'admin' ? 'admin' : 'waiting'} who={{ viewerId, people: peopleOf(request), admin: mode === 'admin' }} />
-        )}
+        <span className="flex flex-wrap items-center gap-1.5">
+          {request.status === 'awaiting_admin' && (mode === 'admin' || mode === 'mine') && (
+            <SwapRuleTags findings={findingsFor(request.admin_reasons, viewerId, mode === 'admin')} kind={request.kind} context={mode === 'admin' ? 'admin' : 'waiting'} who={{ viewerId, people: peopleOf(request), admin: mode === 'admin' }} />
+          )}
+        </span>
       </RequestRow>
     </div>
   )
 }
 
-function Section({ label, items, startCollapsed = false, children }) {
+// A collapsible section under the app's standard bar. With `empty`, the
+// section shows even with nothing in it, as a card that says so.
+function Section({ label, items, count = items.length, startCollapsed = false, empty = null, children }) {
   const [collapsed, setCollapsed] = useState(startCollapsed)
-  if (items.length === 0) return null
+  if (items.length === 0 && !empty) return null
   return (
     <section>
-      <SectionBar label={label} count={items.length} collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} />
-      {!collapsed && <div className="mt-2">{children}</div>}
+      <SectionBar label={label} count={count} collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} className="mb-2" />
+      {!collapsed && (items.length === 0 ? <div className="card p-10 text-center text-sm text-ink-muted">{empty}</div> : children)}
     </section>
   )
 }
@@ -93,8 +100,7 @@ export default function SwapsPage() {
   const [loadError, setLoadError] = useState(null)
   const [tab, setTab] = useState(isAdmin ? 'approval' : 'mine')
   const [statusFilter, setStatusFilter] = useState('')
-  const [monthFilter, setMonthFilter] = useState('')
-  const [sheet, setSheet] = useState(null) // { request? } while the request sheet is open
+    const [sheet, setSheet] = useState(null) // { request? } while the request sheet is open
   const [toast, setToast] = useState(null)
   const canSwap = swapParticipantProblem(profile) === null
   const selectedId = params.get('request')
@@ -118,7 +124,6 @@ export default function SwapsPage() {
 
   const mine = useMemo(() => splitMySwaps(requests, profile.id), [requests, profile.id])
   const admin = useMemo(() => splitAdminSwaps(requests), [requests])
-  const months = useMemo(() => [...new Set((requests || []).map(monthOf).filter(Boolean))].sort().reverse(), [requests])
   const selected = (requests || []).find(r => r.id === selectedId) || null
 
   function changed(message) {
@@ -128,13 +133,16 @@ export default function SwapsPage() {
   }
 
   const row = (r, mode) => <SwapRow key={r.id} request={r} mode={mode} viewerId={profile.id} selected={r.id === selectedId} onOpen={() => open(r.id)} />
-  const listOf = (items, mode) => <div className="card divide-y divide-slate-line overflow-hidden p-0">{items.map(r => row(r, typeof mode === 'function' ? mode(r) : mode))}</div>
+  const listOf = (items, mode) => <div className="card divide-y divide-slate-line overflow-hidden">{items.map(r => row(r, typeof mode === 'function' ? mode(r) : mode))}</div>
   const requestButton = (
     <button type="button" className="btn-primary mt-3 inline-flex items-center gap-2" onClick={() => setSheet({})}>
       <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />Request swap
     </button>
   )
 
+  // The one column width the app's request lists use (Leave's Requests
+  // tab); the review drawer opens over the space to its right.
+  const column = 'mx-auto md:max-w-2xl'
   const myCount = mine.needsReply.length + mine.mine.length + mine.history.length
   const mySections = (
     <div className="space-y-5">
@@ -156,16 +164,18 @@ export default function SwapsPage() {
     </div>
   )
 
-  const allFiltered = admin.all.filter(r => (!statusFilter || r.status === statusFilter) && (!monthFilter || monthOf(r) === monthFilter))
-  const empty = text => <p className="py-8 text-center text-sm text-ink-muted">{text}</p>
+  const allFiltered = admin.all.filter(r => !statusFilter || r.status === statusFilter)
+  const allMonths = [...new Set(allFiltered.map(monthOf).filter(Boolean))].sort().reverse()
+  const empty = text => <div className="card p-10 text-center text-sm text-ink-muted">{text}</div>
+  const swapsWord = n => `${n} ${n === 1 ? 'swap' : 'swaps'}`
 
   return (
-    <div className={selected && !sheet ? 'w-full max-w-4xl xl:pr-[536px] 2xl:mx-auto 2xl:max-w-none 2xl:pl-0' : 'mx-auto w-full max-w-4xl'}>
+    <div className="mx-auto w-full max-w-7xl">
       <PageHeader title="Swaps" action={canSwap ? { label: 'Request swap', showLabel: true, icon: <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />, onClick: () => setSheet({}) } : undefined} />
       {loadError && <p role="alert" className="mb-4 text-sm text-flagRed">Swap requests could not be loaded. {loadError}</p>}
       {requests === null && !loadError && <p className="text-sm text-ink-muted">Loading…</p>}
 
-      {requests !== null && !isAdmin && (canSwap || myCount > 0 ? mySections : empty('Swaps are for rostered doctors.'))}
+      {requests !== null && !isAdmin && <div className={column}>{canSwap || myCount > 0 ? mySections : empty('Swaps are for rostered doctors.')}</div>}
 
       {requests !== null && isAdmin && (
         <>
@@ -174,32 +184,34 @@ export default function SwapsPage() {
             active={tab}
             onChange={setTab}
             tabs={[
-              { key: 'approval', label: `For approval · ${admin.approval.length}`, badge: admin.approval.length, badgeColor: 'red' },
-              { key: 'progress', label: `In progress · ${admin.progress.length}` },
+              { key: 'approval', label: 'For approval', badge: admin.approval.length, badgeColor: 'red' },
+              { key: 'progress', label: 'In progress', badge: admin.progress.length },
               { key: 'all', label: 'All swaps' },
               ...(canSwap || myCount > 0 ? [{ key: 'mine', label: 'My swaps', badge: mine.needsReply.length }] : []),
             ]}
           />
-          <div className="mt-4">
+          <div className={`mt-4 ${column}`}>
             {tab === 'approval' && (
               <>
-                {admin.approval.length === 0 ? empty('Nothing is waiting for approval.') : listOf(admin.approval, 'admin')}
+                <Section label="Waiting for your decision" items={admin.approval} empty="Nothing is waiting for approval.">{listOf(admin.approval, 'admin')}</Section>
                 <p className="mt-3 text-xs text-ink-muted">Swaps that break no rule are applied automatically. You are told, and they appear under All swaps.</p>
               </>
             )}
-            {tab === 'progress' && (admin.progress.length === 0 ? empty('No request is waiting for a colleague to reply.') : listOf(admin.progress, 'admin'))}
+            {tab === 'progress' && (
+              <Section label="Waiting for a colleague" items={admin.progress} empty="No request is waiting for a colleague to reply.">{listOf(admin.progress, 'admin')}</Section>
+            )}
             {tab === 'all' && (
               <>
-                <div className="mb-3 flex flex-wrap gap-2">
-                  <select aria-label="Status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="input-field w-auto">
-                    {STATUS_FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
-                  <select aria-label="Month" value={monthFilter} onChange={e => setMonthFilter(e.target.value)} className="input-field w-auto">
-                    <option value="">Any month</option>
-                    {months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
-                  </select>
+                <div className="mb-4 w-56 max-w-full">
+                  <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTERS.map(([value, label]) => ({ value, label }))} />
                 </div>
-                {allFiltered.length === 0 ? empty('No swap requests yet') : listOf(allFiltered, 'admin')}
+                {allFiltered.length === 0 && empty(statusFilter ? 'No swaps with that status.' : 'No swap requests yet')}
+                <div className="space-y-3">
+                  {allMonths.map(m => {
+                    const rows = allFiltered.filter(r => monthOf(r) === m)
+                    return <Section key={m} label={monthLabel(m)} items={rows} count={swapsWord(rows.length)}>{listOf(rows, 'admin')}</Section>
+                  })}
+                </div>
               </>
             )}
             {tab === 'mine' && mySections}

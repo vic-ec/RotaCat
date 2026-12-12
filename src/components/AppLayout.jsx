@@ -30,6 +30,7 @@ const adminNav = [
   { to: '/',       label: 'Dashboard',   icon: HomeIcon,      end: true },
   { to: '/roster', label: 'Roster',      icon: CalendarIcon },
   { to: '/leave',  label: 'Planners',    icon: NotebookTabs },
+  { to: '/swaps',  label: 'Swaps',       icon: SwapIcon },
   { to: '/staff',  label: 'Staff',       icon: UsersRound },
   { to: '/account', label: 'Account',    icon: UserCog },
 ]
@@ -200,15 +201,10 @@ export default function AppLayout() {
   // My Year sits under Dashboard in the desktop sidebar, for anyone who has
   // a year page (doctors, and admins who are doctors). Not on the phone tab
   // bar — five tabs is its limit; the phone Dashboard has a My Year button.
-  // Swaps sits after Planners in an admin's desktop sidebar only: the phone
-  // tab bar stays at five, and the Dashboard's Needs attention list carries
-  // "n swaps need approval" there.
   const withYear = canSubmitLeave
     ? [navItems[0], { to: '/my-year', label: 'My Year', icon: Grid2x2Check }, ...navItems.slice(1)]
     : navItems
-  const sidebarItems = isAdmin
-    ? withYear.flatMap(item => (item.to === '/leave' ? [item, { to: '/swaps', label: 'Swaps', icon: SwapIcon }] : [item]))
-    : withYear
+  const sidebarItems = withYear
   const swipe = useSwipeNavigation(navItems)
   // Where this page was opened from, for the standard "‹ <page>" back.
   const backTarget = useBackTarget()

@@ -5,12 +5,16 @@ const ICONS = { Clock, Hourglass, MessageCircleCheck, MessageCircleMore, Message
 
 // A swap's status as the app's status pill, with its icon. `status` is
 // { label, tone, icon } from requestStatus() / targetStatus().
-export default function SwapStatusTag({ status }) {
+// `compact` (list rows): on a phone the pill keeps its colour and icon and
+// drops the words, so a row never wraps; the words stay for screen readers
+// and as the pill's hint.
+export default function SwapStatusTag({ status, compact = false }) {
   const Icon = status.icon ? ICONS[status.icon] : null
-  return (
+  const tag = (
     <Tag variant="status" tone={status.tone} className="gap-1">
       {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" data-icon={status.icon} />}
-      {status.label}
+      {compact && Icon ? <span className="sr-only md:not-sr-only">{status.label}</span> : status.label}
     </Tag>
   )
+  return compact ? <span title={status.label} className="inline-flex flex-shrink-0">{tag}</span> : tag
 }

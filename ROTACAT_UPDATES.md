@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.605 | 12 Dec 2026 | 13:28 | Weekend planner: the paste warning is now one short line, and the summary says "assignments skipped" |
 | v1.604 | 12 Dec 2026 | 13:12 | Weekend planner: paste warnings now explain that odd weekends go to odd and even to even |
 | v1.603 | 12 Dec 2026 | 12:56 | Weekend planner: pasting one copied month now says "Paste month" |
 | v1.602 | 12 Dec 2026 | 12:34 | Weekend planner: copying months asks for the first month, then the last, in clear steps |

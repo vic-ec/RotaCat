@@ -1,5 +1,11 @@
 [
   {
+    "number": 605,
+    "version": "v1.605",
+    "mergedAt": "2026-12-12T11:28:18Z",
+    "summary": "Weekend planner: the paste warning is now one short line, and the summary says \"assignments skipped\""
+  },
+  {
     "number": 604,
     "version": "v1.604",
     "mergedAt": "2026-12-12T11:12:49Z",

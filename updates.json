@@ -1,5 +1,11 @@
 [
   {
+    "number": 608,
+    "version": "v1.608",
+    "mergedAt": "2026-12-12T11:59:47Z",
+    "summary": "Swaps is now a tab for admins on a phone, with tidier swap lists and a clearer tab bar"
+  },
+  {
     "number": 607,
     "version": "v1.607",
     "mergedAt": "2026-12-12T11:55:38Z",

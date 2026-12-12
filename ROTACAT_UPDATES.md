@@ -4,6 +4,7 @@ Changes to RotaCat that users will notice, newest first. Added automatically whe
 
 | Version | Date | Time | Summary |
 |---|---|---|---|
+| v1.608 | 12 Dec 2026 | 13:59 | Swaps is now a tab for admins on a phone, with tidier swap lists and a clearer tab bar |
 | v1.607 | 12 Dec 2026 | 13:55 | Weekend planner: weekends are no longer labelled Odd or Even |
 | v1.606 | 12 Dec 2026 | 13:33 | Weekend planner: pasting months now says plainly how many copied weekends won't be pasted, and why |
 | v1.605 | 12 Dec 2026 | 13:28 | Weekend planner: the paste warning is now one short line, and the summary says "assignments skipped" |

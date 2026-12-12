@@ -40,6 +40,7 @@ export default function WeekendPasteModal({
   // On by default: a doctor on approved leave is not pasted onto it.
   const [leaveOut, setLeaveOut] = useState(true)
   const [showLeave, setShowLeave] = useState(false)
+  const [showUnmatched, setShowUnmatched] = useState(false)
 
   // A copied weekend: the month whose weekends are listed, and the one chosen.
   const usable = s => s && s !== clipboard.sourceSaturday && !isPastWeekend(s, today)
@@ -65,6 +66,7 @@ export default function WeekendPasteModal({
     : targetMonthList.map(m => saturdaysInMonth(m.year, m.month).filter(s => !isPastWeekend(s, today))),
   [isWeekend, targetSaturday, targetMonthList, today])
   const targetSaturdays = useMemo(() => targetMonths.flat(), [targetMonths])
+  const overCount = isWeekend ? 0 : targetMonthList.reduce((n, m) => n + saturdaysInMonth(m.year, m.month).filter(s => isPastWeekend(s, today)).length, 0)
   const targetLabel = isWeekend ? (targetSaturday ? formatWeekendRange(targetSaturday) : '') : monthRangeLabel(targetMonthList)
 
   // Everything on screen needs its current entries: the weekends listed or
@@ -201,18 +203,30 @@ export default function WeekendPasteModal({
         </p>
       ) : (
         <>
-          {(plan.unmatchedSourceCount > 0 || plan.unfilledTargets.length > 0) && (
-            <p className="mt-3 text-xs font-semibold text-ink">Odd weekends are pasted into odd weekends, and even into even.</p>
-          )}
           {plan.unmatchedSourceCount > 0 && (
-            <p className="mt-1 text-xs text-ink-muted">
-              Not pasted, because the month {plan.unmatchedSourceSaturdays.length === 1 ? 'it goes' : 'they go'} into has no matching weekend left: {plan.unmatchedSourceSaturdays.map(withParity).join(', ')}.
-            </p>
+            <div className="mt-3 text-xs text-ink-muted">
+              <p>
+                <span className="font-semibold text-ink">{plural(plan.unmatchedSourceCount, 'copied weekend')} won’t be pasted.</span>{' '}
+                {overCount > 0
+                  ? 'The weekends they would go into are already over, or have no odd or even match.'
+                  : 'Odd weekends go into odd weekends and even into even, and there is no match left.'}{' '}
+                <button type="button" onClick={() => setShowUnmatched(v => !v)} aria-expanded={showUnmatched} className="font-medium text-accent-dark underline hover:no-underline">
+                  {showUnmatched ? 'Hide' : 'Show'}
+                </button>
+              </p>
+              {showUnmatched && (
+                <ul className="mt-1 max-h-28 overflow-y-auto">
+                  {plan.unmatchedSourceSaturdays.map(s => <li key={s}>{withParity(s)}</li>)}
+                </ul>
+              )}
+            </div>
           )}
           {plan.unfilledTargets.length > 0 && (
-            <div className="mt-2 rounded-lg border border-flagAmber/40 bg-flagAmber-bg/40 px-3 py-2 text-xs text-ink">
+            <div className="mt-3 rounded-lg border border-flagAmber/40 bg-flagAmber-bg/40 px-3 py-2 text-xs text-ink">
               <p>
-                Left empty, because the copied month has no matching weekend for {plan.unfilledTargets.length === 1 ? 'it' : 'them'}: {plan.unfilledTargets.map(t => withParity(t.saturday)).join(', ')}.
+                {plan.unfilledTargets.length <= 2
+                  ? `${plan.unfilledTargets.map(t => withParity(t.saturday)).join(' and ')} will stay empty: the copied month has no matching odd or even weekend.`
+                  : `${plan.unfilledTargets.length} weekends will stay empty: the copied months have no matching odd or even weekend.`}
               </p>
               <label className="mt-2 flex cursor-pointer items-start gap-2">
                 <input type="checkbox" checked={fillExtra} onChange={e => setFillExtra(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-line text-accent focus:ring-accent" />
